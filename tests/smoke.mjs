@@ -21,8 +21,20 @@ const game = await openGame();
 const { page, errors } = game;
 
 try {
-  // --- 1. Real flow ------------------------------------------------------
+  // --- 1a. Shift+0 on splash starts the LEVEL_ZERO dev sandbox ----------
+  await page.keyboard.down('Shift');
+  await page.keyboard.press('Digit0');
+  await page.keyboard.up('Shift');
+  await page.waitForFunction(() => window.__game._state === 'station', null, { timeout: 5000 });
+  const sandboxLevel = await page.evaluate(() => window.__game._level);
+  if (sandboxLevel !== 0) failures.push(`Shift+0 on splash started level ${sandboxLevel}, expected 0`);
+  else console.log('ok    Shift+0 on splash → dev sandbox (level 0)');
+  await page.evaluate(() => { window.__game._resetGame(); window.__game._state = 'splash'; });
+
+  // --- 1b. Real flow: START → level 1 ------------------------------------
   await driveToPlaying(page);
+  const startLevel = await page.evaluate(() => window.__game._level);
+  if (startLevel !== 1) failures.push(`START began on level ${startLevel}, expected 1`);
   await page.keyboard.down('ArrowUp');
   for (let i = 0; i < 6; i++) {
     await page.keyboard.press('Space');

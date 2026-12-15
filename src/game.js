@@ -1,6 +1,6 @@
 import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHIP, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD } from './config.js';
 import UPGRADES from './upgrades.json';
-import { getLevel, LEVEL_ZERO } from './levels.js';
+import { getLevel } from './levels.js';
 import { Ship } from './entities/ship.js';
 import { Bullet } from './entities/bullet.js';
 import { Asteroid } from './entities/asteroid.js';
@@ -81,7 +81,7 @@ export class Game {
     this._wasThrusting  = false;
     this._state     = 'splash';
     this._menuIndex = 0;
-    this._level         = this._startLevel ?? (LEVEL_ZERO.enabled ? 0 : 1);
+    this._level         = this._startLevel ?? 1;
     this.asteroids = this._spawnInitialAsteroids(this._level);
     this._enterTimer    = 0;
     this._exitTimer     = 0;
@@ -241,7 +241,9 @@ export class Game {
     };
   }
 
-  _resetGame() {
+  // level: where the new game starts. Defaults to 1 (or ?level=N in dev);
+  // the Shift+0 dev shortcut passes 0 for the LEVEL_ZERO sandbox.
+  _resetGame(level = this._startLevel ?? 1) {
     stopThrust();
     stopMusic();
     this._wasThrusting = false;
@@ -281,7 +283,7 @@ export class Game {
     this._warpPhase     = 'none';
     this._warpTimer     = 0;
     this._invulnTimer   = INVULN.invulnDuration;
-    this._level         = this._startLevel ?? (LEVEL_ZERO.enabled ? 0 : 1);
+    this._level         = level;
     this.asteroids = this._spawnInitialAsteroids(this._level);
     this._enterTimer    = 0;
     this._exitTimer     = 0;
@@ -1556,6 +1558,16 @@ export class Game {
     const devW = this.input.consumeDevWormhole();
     const devG = this.input.consumeDevCoin();
     const devT = this.input.consumeDevBucks();
+    const devZero = this.input.consumeDevSandbox();
+
+    // Shift+0 on the splash screen: new game in the LEVEL_ZERO dev sandbox.
+    // Works without F2 so testing a new entity is one key press away.
+    if (devZero && this._state === 'splash') {
+      playMenuSelect();
+      this._resetGame(0);
+      this._startStation();
+      return;
+    }
 
     if (!this._devMode) return;
 

@@ -11,6 +11,7 @@ export class Input {
     this._devWormholePressed = false;
     this._devCoinPressed     = false;
     this._devBucksPressed    = false;
+    this._devSandboxPressed  = false;
     this.shift               = false;
 
     window.addEventListener('keydown', (e) => { if (!e.repeat) this.#set(e.code, true); });
@@ -50,6 +51,12 @@ export class Input {
   consumeDevCoin() {
     const pressed = this._devCoinPressed;
     this._devCoinPressed = false;
+    return pressed;
+  }
+
+  consumeDevSandbox() {
+    const pressed = this._devSandboxPressed;
+    this._devSandboxPressed = false;
     return pressed;
   }
 
@@ -93,6 +100,10 @@ export class Input {
         break;
       case 'KeyT':
         if (value && this.shift) this._devBucksPressed = true;
+        break;
+      case 'Digit0':
+      case 'Numpad0':
+        if (value && this.shift) this._devSandboxPressed = true;
         break;
       case 'ShiftLeft':
       case 'ShiftRight':

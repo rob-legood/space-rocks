@@ -613,14 +613,14 @@ export const ENDGAME_TEXT =
   'Welcome home.\n\n— Commander';
 
 // =============================================================
-// Dev sandbox level. Set enabled: true to load this before L1.
-// Clear it out and populate spawn[] with whatever entity you're
-// testing. Never counts toward the campaign — completing it drops
-// straight into the normal station flow for L1.
+// Dev sandbox level. Press Shift+0 on the title screen to start a
+// new game here (START always begins at L1). Populate spawn[] with
+// whatever entities you're testing; it's expected to change often.
+// Never counts toward the campaign — completing it drops straight
+// into the normal station flow for L1.
 // =============================================================
 export const LEVEL_ZERO = {
   id: 0,
-  enabled: true,
   title: 'Level 0: Dev Sandbox',
   spawn: [
 //    { type: 'enemy', count: 1, speed: 40, shotInterval: 2, minSpawnTime: 2, maxSpawnTime: 4, hp: 1, size: 15, shield: 2, minCoins: 5, maxCoins: 10 },

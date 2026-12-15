@@ -40,7 +40,7 @@ src/
   main.js          entry. Dev only: ?level=N, window.__game
   game.js          everything else: state machine, spawning, update/collision passes, render, HUD, station (~2.8k lines; grep for section comments)
   config.js        all tunables, one UPPERCASE export per system
-  levels.js        LEVELS[50], LEVEL_ZERO dev sandbox, getLevel(n), ENDGAME_TEXT
+  levels.js        LEVELS[50], LEVEL_ZERO dev sandbox (Shift+0 on title screen), getLevel(n), ENDGAME_TEXT
   upgrades.json    upgrade definitions
   input.js         keyboard state + consume*() one-shot flags
   audio.js         procedural Web Audio sound effects (play*())
@@ -58,5 +58,5 @@ tests/             unit/*.test.mjs (node:test), smoke.mjs, harness.mjs (Playwrig
 - `LEVELS.md`: level schema, spawn options per type, all 50 levels. Update it when levels or spawn types change.
 - `UPGRADE.md`: the upgrade system and the tier tables. Update it when upgrades change.
 - `SONGS.md`: the music system and every track. Update it when tracks change.
-- `DEVTOOLS.md`: dev-mode cheat keys (F2, then Shift+W/G/T). Update it when you add a dev key.
+- `DEVTOOLS.md`: the Shift+0 dev sandbox and the dev-mode cheat keys (F2, then Shift+W/G/T). Update it when you add a dev key.
 - `FUTURE.md`: the backlog. Remove items as they're implemented.

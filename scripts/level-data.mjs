@@ -72,9 +72,6 @@ export function analyzeLevels() {
   for (const [type, labels] of plannedUse) {
     warnings.push(`planned type '${type}' not implemented yet; these levels will crash on load: ${[...labels].join(', ')}`);
   }
-  if (LEVEL_ZERO.enabled) {
-    warnings.push('LEVEL_ZERO.enabled is true: the game starts in the dev sandbox, including in production builds');
-  }
 
   return { levelCount: LEVELS.length, supported, planned, crashingLevels, errors, warnings };
 }

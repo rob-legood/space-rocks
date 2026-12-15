@@ -1,6 +1,16 @@
 ## DEVTOOLS
 
-Once Dev-Tools mode is activated by pressing F2, the following commands will be activated. For all commands, press Shift + the letter.
+### Dev sandbox (Level 0)
+
+On the title screen, press **Shift + 0** to start a new game in the Level 0 dev sandbox instead of Level 1. This works without Dev-Tools mode. START always begins at Level 1.
+
+Level 0's spawn list is `LEVEL_ZERO` in `src/levels.js`. Change it freely to test new entities and combinations. Finishing Level 0 continues to the normal station flow for Level 1.
+
+On the dev server (`npm run dev`) only, you can also add `?level=N` to the URL to make every new game start on level N.
+
+### Dev-Tools mode
+
+Once Dev-Tools mode is activated by pressing F2, the following commands become available. For all commands, press Shift + the letter.
 
 W - immediately spawn the wormhole to the next level
 G - Add one spacebuck to the player total

@@ -8,7 +8,7 @@ Detailed notes on *why* the code is shaped the way it is. CLAUDE.md links here; 
 
 **State machine.** `Game._state` is one of `'splash' | 'station' | 'entering' | 'playing' | 'levelcomplete' | 'exiting' | 'gameover'`. `update` and `render` branch on it at the top and return early.
 
-- **Flow:** splash → (START) `_resetGame` + `_startStation` → station → (LAUNCH) `_startEntering` → entering → playing → levelcomplete (exit wormhole appears) → exiting → `_advanceLevel` → station …
+- **Flow:** splash → (START) `_resetGame()` (level 1) + `_startStation`, or (Shift+0) `_resetGame(0)` for the LEVEL_ZERO sandbox → station → (LAUNCH) `_startEntering` → entering → playing → levelcomplete (exit wormhole appears) → exiting → `_advanceLevel` → station …
 - **Station sub-phases** (`_stationPhase`): `'docking' | 'storytext' | 'docked' | 'launching'`, plus `_stationScreen` `'menu' | 'upgrade'`.
 - **Spawning:** `_advanceLevel` (and `_resetGame`) spawns the next level's entities up front; they stay frozen until `'playing'`.
 - **Render isolation:** each `_render*` helper wraps its body in `ctx.save()` / `ctx.restore()`, so `textAlign`, `font` and similar state can't leak into the game render.
