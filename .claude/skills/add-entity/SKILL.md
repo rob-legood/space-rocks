@@ -1,0 +1,38 @@
+---
+name: add-entity
+description: Implement a new spawnable entity, enemy, hazard or pickup in space-rocks (e.g. the planned salvage, beacon, shielded, mothership, doppel types). Use whenever a level needs a spawn type that doesn't exist yet, or the task asks for a new enemy, boss, hazard or environmental effect.
+argument-hint: "[entity type and behaviour]"
+---
+
+# Add a new entity type
+
+Task: $ARGUMENTS
+
+Follow the pattern of the closest existing entity. Good references are `src/entities/plasmacloud.js` (hazard), `civilian.js` (friendly), `drone.js` / `bomber.js` (enemies) and `cargo.js` (loot).
+
+## Read first
+- The closest reference entity file, and its config block in `src/config.js`.
+- In `src/game.js`, grep for that entity's array (e.g. `_plasmaClouds`) to find every place it's wired in. There are usually 8–10 places.
+- The levels that will spawn it (`LEVELS.md` / `src/levels.js`).
+
+## Checklist (every item, in this order)
+1. **Config:** add an UPPERCASE export block in `src/config.js` holding every tunable (sizes, speeds, timers, colours, loot). No magic numbers in the entity file.
+2. **Class:** create `src/entities/<name>.js` exposing `pos`, `radius`, `update(dt, bounds)` (calls `wrap`) and `draw(ctx, bounds)` (uses `drawAtWrappedPositions`). Spawn options are passed as `opts`, with defaults taken from config.
+3. **game.js:**
+   - import the class and the config block
+   - initialise the array in the constructor, `_resetGame` **and** `_advanceLevel` (all three, or entities leak between levels)
+   - add an `else if (entry.type === '<name>')` branch in `_spawnInitialAsteroids`, using the safe-radius placement loop
+   - update pass in `update()`
+   - collision passes with `circlesOverlap(a, b, this.bounds)`: player bullets, ship (respect `ship.dead` and `_invulnTimer`), free civilians if hostile
+   - render call in `render()`, ordered sensibly against the other layers
+   - if it must be destroyed to finish the level, add it to the level-complete condition (`// Level complete:` in `update()`)
+   - if it's an enemy, review the `playMusic('enemy' | 'playing')` switching
+   - if it should keep animating behind GAME OVER, add it to `_updateGameOver` / `_renderGameOver`
+4. **Audio (optional):** add a `play<Name>…()` function to `src/audio.js` (procedural Web Audio, same style as its neighbours).
+5. **Levels:** in the `src/levels.js` header comment, mark the type `- DONE!` so `check:levels` treats it as built.
+6. **Docs:** add a spawn-options table and notes to `LEVELS.md`. Remove the item from `FUTURE.md` if it's listed there.
+7. **Dev sandbox (optional):** to try it in isolation, put it in `LEVEL_ZERO.spawn` (and set `enabled: true` locally). Revert before committing.
+
+## Verify
+- `npm test`: the level sweep will now exercise every level that uses the new type. Its "known crash" entries for this type should disappear.
+- `npm run screenshot -- <a level that uses it> 4`, then look at the PNG to judge the visuals.

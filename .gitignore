@@ -3,4 +3,7 @@ dist
 .DS_Store
 *.log
 .vite
-.claude/
+test-results/
+
+# Claude Code: share skills, hooks and settings.json; keep personal settings local
+.claude/settings.local.json
