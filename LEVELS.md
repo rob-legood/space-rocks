@@ -83,9 +83,9 @@ No changes to `game.js` or `config.js` are needed unless the spawn introduces a 
 
 Dev-only level gated by `LEVEL_ZERO.enabled`. Never counts toward the campaign — completing it drops straight into the normal station flow for L1.
 
-| Spawn | 1 large asteroid · 3 enemies · 3 cargo crates |
-|-------|------------------------------------------------|
-| Story | none                                           |
+| Spawn | 2 large · 2 civilians · 5 drones · 1 plasmacloud (size 110, speed 18) |
+|-------|----------------------------------------------------------------------|
+| Story | none                                                                 |
 
 ---
 
@@ -134,6 +134,7 @@ Dev-only level gated by `LEVEL_ZERO.enabled`. Never counts toward the campaign �
 - L11 introduces cargo crates alongside standard rocks.
 - L12 introduces dangerous asteroids (red; 1 shot → 12 tiny fast shards, `dyingDuration` countdown).
 - L15 introduces the blackhole environmental hazard (DONE — stationary gravity well; pulls ship toward center, instant kill at event horizon; indestructible) and the boss The Tug.
+- `plasmacloud` (DONE) — drifting, shape-shifting, indestructible cloud. Optional per-spawn `size` (px radius) and `speed` (px/s drift). Inside it the ship cannot fire; after 1 s a warning flashes, and 3 s of continuous exposure destroys the ship (timers in `PLASMACLOUD` config).
 - L16–L17 introduce civilian ships (not yet implemented).
 - L19 introduces bomber enemies (not yet implemented).
 - L20 is the Act II boss fight — The Acquisitions Officer.

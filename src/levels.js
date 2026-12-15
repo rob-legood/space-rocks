@@ -27,7 +27,7 @@
 //   'drone'      — small fast enemy in swarms - DONE!
 //   'shielded'   — asteroid with regenerating shield bubble - DONE!
 //   'blackhole'  — env hazard, pulls everything toward it - DONE!
-//   'plasmacloud'— env hazard, damages over time
+//   'plasmacloud'— env hazard, weapons offline inside; kills after 3s exposure - DONE!
 //   'beacon'     — interactable object that triggers a wave
 //   'salvage'    — slow wreckage that drops parts/coins
 //   'mothership' — boss-class, periodically spawns drones
@@ -626,9 +626,10 @@ export const LEVEL_ZERO = {
 //    { type: 'enemy', count: 1, speed: 40, shotInterval: 2, minSpawnTime: 2, maxSpawnTime: 4, hp: 1, size: 15, shield: 2, minCoins: 5, maxCoins: 10 },
     { type: 'large', count: 2 },
     { type: 'civilian', count: 2, reward: 50 },
+//    { type: 'drone', count: 5 },
+    { type: 'plasmacloud', count: 1, size: 110, speed: 60 },
 
 //    { type: 'stealth', count: 3 },
-//    { type: 'drone', count: 5 },
 //    { type: 'large', count: 0, maxCoins: 10, maxCoins: 10, minPlatinum: 0, maxPlatinum: 0, minDilithium: 0, maxDilithium: 0 },
 //    { type: 'small', count: 1, maxCoins: 1, maxCoins: 3, minPlatinum: 0, maxPlatinum: 0, minDilithium: 0, maxDilithium: 0 },
 //    { type: 'enemy', count: 1, speed: 60, shotInterval: 1.2, minSpawnTime: 8, maxSpawnTime: 14, hp: 1, maxCoins: 0, maxCoins: 0, minPlatinum: 0, maxPlatinum: 0, minDilithium: 2, maxDilithium: 5 },

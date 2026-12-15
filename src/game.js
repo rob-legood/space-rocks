@@ -1,4 +1,4 @@
-import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHIP, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN } from './config.js';
+import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHIP, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD } from './config.js';
 import UPGRADES from './upgrades.json';
 import { getLevel, LEVEL_ZERO } from './levels.js';
 import { Ship } from './entities/ship.js';
@@ -12,6 +12,7 @@ import { Cargo } from './entities/cargo.js';
 import { Mine } from './entities/mine.js';
 import { Comet } from './entities/comet.js';
 import { Blackhole } from './entities/blackhole.js';
+import { PlasmaCloud } from './entities/plasmacloud.js';
 import { Civilian } from './entities/civilian.js';
 import { Wormhole } from './entities/wormhole.js';
 import { Starfield } from './entities/starfield.js';
@@ -66,6 +67,9 @@ export class Game {
     this._comets              = [];
     this._cometTrail          = [];
     this._blackholes          = [];
+    this._plasmaClouds        = [];
+    this._inPlasma            = false;
+    this._plasmaExposure      = 0;
     this._civilians           = [];
     this._score        = 0;
     this._lives       = HUD.lives;
@@ -265,6 +269,9 @@ export class Game {
     this._comets              = [];
     this._cometTrail          = [];
     this._blackholes          = [];
+    this._plasmaClouds        = [];
+    this._inPlasma            = false;
+    this._plasmaExposure      = 0;
     this._civilians           = [];
     this.ship.radius = SHIP.size * 0.7;
     this._score        = 0;
@@ -440,6 +447,9 @@ export class Game {
     this._comets              = [];
     this._cometTrail          = [];
     this._blackholes          = [];
+    this._plasmaClouds        = [];
+    this._inPlasma            = false;
+    this._plasmaExposure      = 0;
     this._civilians           = [];
     this.ship.radius = SHIP.size * 0.7;
     this._warpPhase           = 'none';
@@ -468,6 +478,7 @@ export class Game {
     this._entryWormhole.update(dt);
     for (const a of this.asteroids) a.update(dt, this.bounds);
     for (const bh of this._blackholes) bh.update(dt);
+    for (const pc of this._plasmaClouds) pc.update(dt, this.bounds);
     for (const c of this._cargos) c.update(dt, this.bounds);
     for (const c of this._civilians) c.update(dt, this.bounds);
     if (this._enterTimer >= WORMHOLE.enterDuration) {
@@ -487,6 +498,8 @@ export class Game {
     ctx.lineWidth   = CANVAS.lineWidth;
     ctx.lineCap     = 'round';
     ctx.lineJoin    = 'round';
+
+    for (const pc of this._plasmaClouds) pc.draw(ctx, this.bounds);
 
     for (const bh of this._blackholes) bh.draw(ctx);
     for (const a of this.asteroids) a.draw(ctx, this.bounds);
@@ -552,6 +565,7 @@ export class Game {
   _updateGameOver(dt) {
     for (const a of this.asteroids) a.update(dt, this.bounds);
     for (const bh of this._blackholes) bh.update(dt);
+    for (const pc of this._plasmaClouds) pc.update(dt, this.bounds);
 
     for (const f of this._fragments) {
       f.pos.x += f.vel.x * dt;
@@ -591,6 +605,8 @@ export class Game {
     ctx.lineWidth = CANVAS.lineWidth;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+
+    for (const pc of this._plasmaClouds) pc.draw(ctx, this.bounds);
 
     for (const bh of this._blackholes) bh.draw(ctx);
     for (const a of this.asteroids) a.draw(ctx, this.bounds);
@@ -740,6 +756,14 @@ export class Game {
             y = Math.random() * CANVAS.height;
           } while (Math.hypot(x - shipX, y - shipY) < ASTEROID.safeRadius);
           this._blackholes.push(new Blackhole(x, y));
+        }
+      } else if (entry.type === 'plasmacloud') {
+        for (let i = 0; i < (entry.count ?? 1); i++) {
+          this._plasmaClouds.push(new PlasmaCloud(
+            Math.random() * CANVAS.width,
+            Math.random() * CANVAS.height,
+            { size: entry.size, speed: entry.speed },
+          ));
         }
       } else if (entry.type === 'stealth') {
         for (let i = 0; i < (entry.count ?? 1); i++) {
@@ -1557,7 +1581,7 @@ export class Game {
     this._fireTimer += dt;
     const fired    = this.input.consumeFire();
     const cooldown = this._getUpgradeValue('rechargeCooldown');
-    if (!this.ship.dead && fired && this._fireTimer >= cooldown) {
+    if (!this.ship.dead && fired && this._fireTimer >= cooldown && !this._inPlasma) {
       this.bullets.push(new Bullet(this.ship));
       playFire();
       this._fireTimer = 0;
@@ -1607,6 +1631,24 @@ export class Game {
       p.age   += dt;
     }
     this._cometTrail = this._cometTrail.filter(p => p.age < p.maxAge);
+
+    // Plasma clouds drift and morph; indestructible. While the ship is inside
+    // one its weapons are offline, and continuous exposure past killTime
+    // destroys it. Exposure doesn't build during invuln, so a respawn that
+    // lands in a cloud isn't an instant re-death.
+    for (const pc of this._plasmaClouds) pc.update(dt, this.bounds);
+    this._inPlasma = !this.ship.dead && this._state === 'playing' &&
+      this._plasmaClouds.some(pc => pc.contains(this.ship.pos, this.bounds));
+    if (this._inPlasma && this._invulnTimer <= 0) {
+      this._plasmaExposure += dt;
+      if (this._plasmaExposure >= PLASMACLOUD.killTime) {
+        this._plasmaExposure = 0;
+        this._inPlasma       = false;
+        this._killShip();
+      }
+    } else if (!this._inPlasma) {
+      this._plasmaExposure = 0;
+    }
 
     // Update black holes and apply gravity pull to the ship.
     for (const bh of this._blackholes) {
@@ -2365,6 +2407,7 @@ export class Game {
     ctx.fillRect(0, 0, CANVAS.width, CANVAS.height);
 
     this.starfield.draw(ctx);
+    for (const pc of this._plasmaClouds) pc.draw(ctx, this.bounds);
 
     ctx.strokeStyle = CANVAS.stroke;
     ctx.lineWidth = CANVAS.lineWidth;
@@ -2375,8 +2418,19 @@ export class Game {
       const hidden =
         this._invulnTimer > 0 &&
         Math.floor((INVULN.invulnDuration - this._invulnTimer) / INVULN.blinkInterval) % 2 !== 0;
+      const plasmaWarn = this._plasmaExposure >= PLASMACLOUD.warnTime;
+      // 0 at warning start → 1 at death; drives flash rate and countdown ring.
+      const warnT = plasmaWarn
+        ? (this._plasmaExposure - PLASMACLOUD.warnTime) / (PLASMACLOUD.killTime - PLASMACLOUD.warnTime)
+        : 0;
       if (!hidden) {
+        const flashHz = PLASMACLOUD.warnFlashMin + (PLASMACLOUD.warnFlashMax - PLASMACLOUD.warnFlashMin) * warnT;
+        ctx.save();
+        if (plasmaWarn && Math.floor(this._plasmaExposure * flashHz * 2) % 2 === 0) {
+          ctx.strokeStyle = PLASMACLOUD.warnColor;
+        }
         this.ship.draw(ctx);
+        ctx.restore();
         for (const c of this._civilians.filter(c => c.attached)) {
           const ox = this.ship.pos.x + Math.cos(c.orbitAngle) * CIVILIAN.orbitRadius;
           const oy = this.ship.pos.y + Math.sin(c.orbitAngle) * CIVILIAN.orbitRadius;
@@ -2409,6 +2463,31 @@ export class Game {
           ctx.stroke();
           ctx.restore();
         }
+      }
+      if (this._inPlasma) {
+        ctx.save();
+        ctx.fillStyle    = plasmaWarn ? PLASMACLOUD.warnColor : PLASMACLOUD.arcColor;
+        ctx.font         = '11px "Courier New", monospace';
+        ctx.textAlign    = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(
+          plasmaWarn ? 'PLASMA CRITICAL' : 'WEAPONS OFFLINE',
+          this.ship.pos.x, this.ship.pos.y + PLASMACLOUD.labelOffset,
+        );
+        if (plasmaWarn) {
+          // Countdown ring shrinks from full circle to nothing at death.
+          ctx.strokeStyle = PLASMACLOUD.warnColor;
+          ctx.lineWidth   = 2;
+          ctx.beginPath();
+          ctx.arc(
+            this.ship.pos.x, this.ship.pos.y,
+            SHIP.size + 14,
+            -Math.PI / 2,
+            -Math.PI / 2 + (1 - warnT) * Math.PI * 2,
+          );
+          ctx.stroke();
+        }
+        ctx.restore();
       }
     } else if (this._warpPhase !== 'none') {
       const dur = this._warpPhase === 'out' ? WARP.outDuration : WARP.inDuration;
@@ -2531,6 +2610,7 @@ export class Game {
       ctx.fill();
     }
     ctx.restore();
+
 
     for (const bh of this._blackholes) bh.draw(ctx);
     for (const m of this._mines) m.draw(ctx, this.bounds);

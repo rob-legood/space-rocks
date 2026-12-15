@@ -174,6 +174,35 @@ export const BLACKHOLE = {
   particleColors:    ['#ff6600', '#ff9933', '#ffcc44', '#dd44ff', '#9922ee', '#ff3377'],
 };
 
+export const PLASMACLOUD = {
+  size:           110,      // px — default base radius (override per spawn with `size`)
+  speed:          18,       // px/s — default drift speed (override per spawn with `speed`)
+  outlinePoints:  48,       // vertices in the morphing outer boundary
+  harmonics:      4,        // number of sine waves summed to deform the boundary
+  harmonicAmp:    0.09,     // max radius deformation per harmonic (fraction of size)
+  morphSpeedMin:  0.3,      // rad/s — slowest boundary wave travel
+  morphSpeedMax:  0.9,      // rad/s — fastest boundary wave travel
+  blobCount:      7,        // inner glowing lobes that orbit and swell
+  blobOrbitMax:   0.55,     // max lobe orbit distance (fraction of size)
+  blobRadiusMin:  0.35,     // lobe radius range (fraction of size)
+  blobRadiusMax:  0.6,
+  blobOrbitSpeed: 0.35,     // rad/s — max lobe orbit speed (random sign)
+  blobPulseFreq:  1.2,      // rad/s — lobe swell rate
+  arcInterval:    0.35,     // s — average time between crackling arcs
+  arcLifetime:    0.12,     // s — how long each arc flickers
+  arcSegments:    6,        // jagged segments per arc
+  edgeColor:      'rgba(200,120,255,0.55)',
+  fillColor:      'rgba(120,40,200,0.10)',
+  blobColors:     ['rgba(190,70,255,0.22)', 'rgba(255,60,200,0.18)', 'rgba(90,120,255,0.20)'],
+  arcColor:       '#e8c8ff',
+  killTime:       3,        // s — continuous exposure inside a cloud that destroys the ship
+  warnTime:       1,        // s — exposure at which the warning (flash + countdown ring) begins
+  warnColor:      '#ff44cc',
+  warnFlashMin:   4,        // Hz — ship flash rate when the warning starts
+  warnFlashMax:   14,       // Hz — flash rate just before death
+  labelOffset:    30,       // px below ship centre for the status label
+};
+
 export const STARS = {
   count:     80,
   minRadius: 0.5,   // px — smallest pinprick
