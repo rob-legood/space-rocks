@@ -1,0 +1,74 @@
+# Architecture & design decisions
+
+Detailed notes on *why* the code is shaped the way it is. CLAUDE.md links here; read the relevant section before changing that system. Corrected for v0.17.
+
+## Game loop & timing
+
+**Frame-rate independent updates.** `dt = Math.min((time - lastTime) / 1000, 1/30)`. The 1/30 cap stops entities teleporting after a tab-restore pause. Ship friction uses `Math.pow(SHIP.friction, dt)` for correct exponential decay at any frame rate.
+
+**State machine.** `Game._state` is one of `'splash' | 'station' | 'entering' | 'playing' | 'levelcomplete' | 'exiting' | 'gameover'`. `update` and `render` branch on it at the top and return early.
+
+- **Flow:** splash → (START) `_resetGame` + `_startStation` → station → (LAUNCH) `_startEntering` → entering → playing → levelcomplete (exit wormhole appears) → exiting → `_advanceLevel` → station …
+- **Station sub-phases** (`_stationPhase`): `'docking' | 'storytext' | 'docked' | 'launching'`, plus `_stationScreen` `'menu' | 'upgrade'`.
+- **Spawning:** `_advanceLevel` (and `_resetGame`) spawns the next level's entities up front; they stay frozen until `'playing'`.
+- **Render isolation:** each `_render*` helper wraps its body in `ctx.save()` / `ctx.restore()`, so `textAlign`, `font` and similar state can't leak into the game render.
+
+## Input
+
+**Edge-triggered input.** `Input` suppresses OS key-repeat (`if (!e.repeat)`) on keydown. The `consume*()` methods (`consumeFire`, `consumeUp`, `consumeDown`, and the dev-key ones) each return and clear a one-shot flag.
+
+Every state drains every consume flag every frame, even the ones it doesn't use. For example, `_updateGameOver` drains Up/Down. Otherwise a press made while dead or on another screen would replay later, e.g. a queued menu jump on return to splash, or a shot on the respawn frame.
+
+## Rendering
+
+**Dual-edge wrap rendering.** `drawAtWrappedPositions(pos, radius, bounds, drawFn)` in `canvas.js` takes the Cartesian product of up to two x-positions and two y-positions (normal + mirror), so it makes up to four draw calls and an entity slides smoothly across edges and corners. For asteroids the threshold radius is `radius * (1 + ASTEROID.jaggedness)`, the furthest a jittered vertex can reach.
+
+**drawPolygon convention.** Shapes are defined in local space with the front at +x. `drawPolygon(ctx, points, {x, y, angle, scale})` translates, rotates, then strokes. The ship's nose is at `{x: SHIP.size, y: 0}`, and bullets spawn at `ship.pos + fromAngle(ship.angle) * SHIP.size`.
+
+**Colour isolation.** `drawPolygon`'s internal save/restore covers only the transform. Wrap any coloured stroke (e.g. the ship's flame) in your own `ctx.save()` / `ctx.restore()`, or the colour leaks into later draws. Coin `globalAlpha` follows the same rule.
+
+## Collision
+
+**Toroidal collision.** `circlesOverlap(a, b, bounds)` wraps each axis delta at the halfway point before squaring, which matches the visual wrap exactly. There's no sqrt: the comparison is done in squared space. Every collision pass uses it.
+
+**Bullets vs asteroids.** Each bullet hits at most one asteroid (`break`). Hits are gathered into a `Map` (asteroid → `{damage, impactPos}`) and applied after the loop, so two bullets hitting one asteroid in the same frame stack their damage but split it only once. Asteroids with `dyingDuration` run a countdown before exploding and are immune while `dying`.
+
+**Pass ordering matters.** Bullet-vs-coin runs before the bullet filter, so a bullet already spent on an asteroid can't also hit a coin in the same frame.
+
+## Ship life cycle
+
+**Invuln blink phase.** The blink comes from *elapsed* invuln time: `Math.floor((INVULN.invulnDuration - invulnTimer) / INVULN.blinkInterval) % 2`. That guarantees the ship is visible at the moment of respawn; counting down instead hit a floating-point quirk that started the ship hidden. The first life also starts with full invuln, to match every later respawn.
+
+**Warp respawn.** On a non-final death, `_killShip` sets `ship.dead = true` and `_warpPhase = 'out'`.
+- At `WARP.outDuration` the ship teleports to a random position and the phase becomes `'in'`.
+- At `WARP.inDuration` the ship comes back to life with full invuln.
+- Rendering scales the hull around its centre (1→0 on the way out, 0→1 on the way in) and draws two expanding cyan rings.
+- The HUD shows `_lives + (warpPhase === 'out' ? 1 : 0)`, so the life icon drops when the ship visually vanishes rather than at impact.
+
+**Final death.**
+- **Fragments:** `Ship.explode(ship, FRAGMENT)` (static, in `ship.js` so the shape stays in one place) turns `SHIP_SHAPE`'s edges into world-space line fragments that wrap and persist until GAME OVER is dismissed.
+- **Particles:** 55 are spawned in a red→yellow palette, with alpha `(1 - age/maxAge)^1.5` so they stay bright, then snap off. They don't wrap.
+- **Game-over scene:** `_state` becomes `'gameover'` immediately. `_updateGameOver` keeps asteroids, hazards, fragments and particles animating, and `_renderGameOver` draws the live scene, then a dim overlay, then the text.
+
+## Economy
+
+**Coins.** Small asteroids, enemies and cargo drop § coins, plain objects that drift, wrap and spin (`ctx.scale(|cos(rotAngle)|, 1)` fakes the 3D flip).
+- **Lifetime:** 15 s. Alpha pulses slowly from 10 s and quickly from 13 s, to signal urgency.
+- **Ship contact:** collects the coin (+1 `_score`).
+- **Bullet contact:** destroys the coin with a gold spark burst (same `(1-t)^1.5` fade).
+
+Platinum (₧) and dilithium (♦) follow the same pattern; dilithium is indestructible by bullets. The score shows top-left as `§ N` in `COIN.color`.
+
+**Upgrades.**
+- **Definitions:** `src/upgrades.json`; see `UPGRADE.md`.
+- **Reading values:** `_getUpgradeValue(id)` returns the value for the current tier.
+- **State:** `_upgradeState` (id → tier) persists across levels and resets only in `_resetGame`.
+- **Fire cooldown:** `_fireTimer` advances every frame, resets on each shot, and starts at 999 so the first shot is immediate.
+
+## Entities
+
+Class instances, managed in arrays in `game.js`: ship, asteroids, enemies, drones, stealth, bombers, cargo, mines, comets, blackholes, plasma clouds, civilians, wormholes.
+
+Plain objects, integrated directly in `game.js`: particles, fragments, coins and other pickups, sparks, missiles, shockwaves, comet trail.
+
+`Starfield` is draw-only, generated once per level.

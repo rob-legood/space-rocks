@@ -25,7 +25,7 @@
 //   'bomber'     — slow enemy with heavy, slow projectiles - DONE!
 //   'stealth'    — enemy that cloaks between shots - DONE!
 //   'drone'      — small fast enemy in swarms - DONE!
-//   'shielded'   — asteroid with regenerating shield bubble - DONE!
+//   'shielded'   — asteroid with regenerating shield bubble (shields exist on enemies only)
 //   'blackhole'  — env hazard, pulls everything toward it - DONE!
 //   'plasmacloud'— env hazard, weapons offline inside; kills after 3s exposure - DONE!
 //   'beacon'     — interactable object that triggers a wave

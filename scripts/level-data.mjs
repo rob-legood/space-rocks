@@ -1,0 +1,80 @@
+// Level-data analysis shared by scripts/check-levels.mjs and tests/smoke.mjs.
+//
+// Supported spawn types are derived from the code itself so this never drifts:
+// every `entry.type === '<name>'` branch in game.js's _spawnInitialAsteroids,
+// plus every key of ASTEROID.sizes (the fallback branch constructs an Asteroid,
+// which throws on an unknown size).
+//
+// Planned-but-unbuilt types are those listed in the levels.js header comment
+// (`//   'name' — description`) without "DONE". The campaign was written ahead
+// of the entities, so referencing one is a warning, not an error, but that
+// level will crash on load until the type is implemented.
+
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { LEVELS, LEVEL_ZERO, getLevel } from '../src/levels.js';
+import { ASTEROID } from '../src/config.js';
+
+const read = (rel) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
+
+export function analyzeLevels() {
+  const entityTypes = [...read('../src/game.js').matchAll(/entry\.type === '(\w+)'/g)].map((m) => m[1]);
+  const supported = new Set([...entityTypes, ...Object.keys(ASTEROID.sizes)]);
+  const planned = new Set(
+    [...read('../src/levels.js').matchAll(/^\/\/\s+'(\w+)'\s*—(.*)$/gm)]
+      .filter((m) => !/DONE/.test(m[2]) && !supported.has(m[1]))
+      .map((m) => m[1]),
+  );
+
+  const errors = [];
+  const warnings = [];
+  const plannedUse = new Map();   // type → Set of level labels
+  const crashingLevels = new Set(); // level numbers that reference a planned type
+
+  function checkLevel(level, n, label) {
+    if (typeof level.title !== 'string' || !level.title) errors.push(`${label}: missing title`);
+    if (!Array.isArray(level.spawn)) {
+      errors.push(`${label}: spawn is not an array`);
+      return;
+    }
+    if (level.storytext !== null && typeof level.storytext !== 'string') {
+      errors.push(`${label}: storytext must be a string or null`);
+    }
+    level.spawn.forEach((entry, i) => {
+      const where = `${label} spawn[${i}]`;
+      if (planned.has(entry.type)) {
+        if (!plannedUse.has(entry.type)) plannedUse.set(entry.type, new Set());
+        plannedUse.get(entry.type).add(label);
+        crashingLevels.add(n);
+      } else if (!supported.has(entry.type)) {
+        errors.push(`${where}: unknown type '${entry.type}' (would crash: falls through to new Asteroid())`);
+      }
+      if (entry.count !== undefined && (!Number.isInteger(entry.count) || entry.count < 0)) {
+        errors.push(`${where}: count must be a non-negative integer, got ${entry.count}`);
+      }
+      for (const [lo, hi] of [['minSpawnTime', 'maxSpawnTime'], ['minCoins', 'maxCoins'],
+                              ['minPlatinum', 'maxPlatinum'], ['minDilithium', 'maxDilithium']]) {
+        if (entry[lo] !== undefined && entry[hi] !== undefined && entry[lo] > entry[hi]) {
+          errors.push(`${where}: ${lo} (${entry[lo]}) > ${hi} (${entry[hi]})`);
+        }
+      }
+    });
+  }
+
+  LEVELS.forEach((level, i) => {
+    if (level.id !== i + 1) errors.push(`LEVELS[${i}]: id is ${level.id}, expected ${i + 1}`);
+    checkLevel(level, i + 1, `L${i + 1}`);
+  });
+  checkLevel(LEVEL_ZERO, 0, 'L0');
+  const extra = LEVELS.length + 1;
+  checkLevel(getLevel(extra), extra, `L${extra} (generated)`);
+
+  for (const [type, labels] of plannedUse) {
+    warnings.push(`planned type '${type}' not implemented yet; these levels will crash on load: ${[...labels].join(', ')}`);
+  }
+  if (LEVEL_ZERO.enabled) {
+    warnings.push('LEVEL_ZERO.enabled is true: the game starts in the dev sandbox, including in production builds');
+  }
+
+  return { levelCount: LEVELS.length, supported, planned, crashingLevels, errors, warnings };
+}

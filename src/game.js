@@ -32,7 +32,9 @@ import {
 import { playMusic, stopMusic } from './music.js';
 
 export class Game {
-  constructor(canvas) {
+  // opts.startLevel: begin every new game on this level (dev/testing; see main.js).
+  constructor(canvas, { startLevel } = {}) {
+    this._startLevel = startLevel;
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.canvas.width = CANVAS.width;
@@ -79,7 +81,7 @@ export class Game {
     this._wasThrusting  = false;
     this._state     = 'splash';
     this._menuIndex = 0;
-    this._level         = LEVEL_ZERO.enabled ? 0 : 1;
+    this._level         = this._startLevel ?? (LEVEL_ZERO.enabled ? 0 : 1);
     this.asteroids = this._spawnInitialAsteroids(this._level);
     this._enterTimer    = 0;
     this._exitTimer     = 0;
@@ -279,7 +281,7 @@ export class Game {
     this._warpPhase     = 'none';
     this._warpTimer     = 0;
     this._invulnTimer   = INVULN.invulnDuration;
-    this._level         = LEVEL_ZERO.enabled ? 0 : 1;
+    this._level         = this._startLevel ?? (LEVEL_ZERO.enabled ? 0 : 1);
     this.asteroids = this._spawnInitialAsteroids(this._level);
     this._enterTimer    = 0;
     this._exitTimer     = 0;
