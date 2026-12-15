@@ -81,11 +81,12 @@ No changes to `game.js` or `config.js` are needed unless the spawn introduces a 
 
 ## Level 0: Dev Sandbox
 
-Dev-only level gated by `LEVEL_ZERO.enabled`. Never counts toward the campaign — completing it drops straight into the normal station flow for L1.
+A scratch level for testing new entities and combinations. Its contents change often, so they aren't listed here; see `LEVEL_ZERO.spawn` in `src/levels.js`.
 
-| Spawn | 2 large · 2 civilians · 5 drones · 1 plasmacloud (size 110, speed 18) |
-|-------|----------------------------------------------------------------------|
-| Story | none                                                                 |
+- **Start it:** press **Shift + 0** on the title screen. START always begins at L1, so the sandbox never reaches players by accident.
+- **Finish it:** completing it drops straight into the normal station flow for L1. It never counts toward the campaign.
+- **Story:** none (`storytext: null`).
+- **Checks:** `npm run check:levels` and the smoke test cover L0 like any other level, so a typo in a spawn type is still caught.
 
 ---
 

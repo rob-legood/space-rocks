@@ -18,7 +18,7 @@ Task: $ARGUMENTS
 - Only use supported spawn types. An unknown type falls through to `new Asteroid(type)` and **crashes the level on load**. Types listed as planned in the levels.js header (not marked DONE) also crash until they're built; to build one, use the `add-entity` skill first.
 - A spawn option that isn't listed in LEVELS.md for that type is silently ignored. Check `_spawnInitialAsteroids` if unsure.
 - Story text: match the existing voice (dry, sardonic Commander narrator). Use `\n\n` between paragraphs and keep it a similar length to its neighbours.
-- `LEVEL_ZERO` is the dev sandbox. Don't leave `enabled: true` in a commit unless the user asks for it.
+- `LEVEL_ZERO` is the user's personal dev sandbox (Shift+0 on the title screen). Its spawn list changes constantly, so don't tidy or "fix" it unless asked, and don't document its contents in LEVELS.md.
 
 ## Steps
 1. Edit `src/levels.js`.
