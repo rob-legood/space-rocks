@@ -929,6 +929,12 @@ export class Game {
         }
       } else {
         const { type, count } = entry;
+        // Planned spawn types that aren't built yet (see the levels.js header)
+        // are skipped so the rest of the level still loads.
+        if (!ASTEROID.sizes[type]) {
+          console.warn(`Level ${level}: spawn type '${type}' is not implemented yet; skipping ${count ?? 1}.`);
+          continue;
+        }
         let spawned = 0;
         while (spawned < count) {
           const x = Math.random() * CANVAS.width;

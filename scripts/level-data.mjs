@@ -7,8 +7,9 @@
 //
 // Planned-but-unbuilt types are those listed in the levels.js header comment
 // (`//   'name' — description`) without "DONE". The campaign was written ahead
-// of the entities, so referencing one is a warning, not an error, but that
-// level will crash on load until the type is implemented.
+// of the entities, so referencing one is a warning, not an error: the game
+// skips those spawns (with a console warning) until the type is implemented.
+// Any other unknown type is an error (most likely a typo).
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -29,7 +30,7 @@ export function analyzeLevels() {
   const errors = [];
   const warnings = [];
   const plannedUse = new Map();   // type → Set of level labels
-  const crashingLevels = new Set(); // level numbers that reference a planned type
+  const incompleteLevels = new Set(); // level numbers that reference a planned type
 
   function checkLevel(level, n, label) {
     if (typeof level.title !== 'string' || !level.title) errors.push(`${label}: missing title`);
@@ -45,9 +46,9 @@ export function analyzeLevels() {
       if (planned.has(entry.type)) {
         if (!plannedUse.has(entry.type)) plannedUse.set(entry.type, new Set());
         plannedUse.get(entry.type).add(label);
-        crashingLevels.add(n);
+        incompleteLevels.add(n);
       } else if (!supported.has(entry.type)) {
-        errors.push(`${where}: unknown type '${entry.type}' (would crash: falls through to new Asteroid())`);
+        errors.push(`${where}: unknown type '${entry.type}' (the game would skip it)`);
       }
       if (entry.count !== undefined && (!Number.isInteger(entry.count) || entry.count < 0)) {
         errors.push(`${where}: count must be a non-negative integer, got ${entry.count}`);
@@ -70,8 +71,8 @@ export function analyzeLevels() {
   checkLevel(getLevel(extra), extra, `L${extra} (generated)`);
 
   for (const [type, labels] of plannedUse) {
-    warnings.push(`planned type '${type}' not implemented yet; these levels will crash on load: ${[...labels].join(', ')}`);
+    warnings.push(`planned type '${type}' not implemented yet; these levels skip it for now: ${[...labels].join(', ')}`);
   }
 
-  return { levelCount: LEVELS.length, supported, planned, crashingLevels, errors, warnings };
+  return { levelCount: LEVELS.length, supported, planned, incompleteLevels, errors, warnings };
 }

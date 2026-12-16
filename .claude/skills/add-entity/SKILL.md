@@ -34,5 +34,5 @@ Follow the pattern of the closest existing entity. Good references are `src/enti
 7. **Dev sandbox:** to try it in isolation, add it to `LEVEL_ZERO.spawn`. The user launches that with Shift+0 on the title screen. Tell them it's there; don't remove their existing sandbox entries without asking.
 
 ## Verify
-- `npm test`: the level sweep will now exercise every level that uses the new type. Its "known crash" entries for this type should disappear.
+- `npm test`: the level sweep will now exercise every level that uses the new type. Levels using this type drop out of its "missing planned spawn types" warning, and the `check:levels` warning for the type disappears.
 - `npm run screenshot -- <a level that uses it> 4`, then look at the PNG to judge the visuals.

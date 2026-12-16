@@ -4,8 +4,8 @@
 //    flies and shoots for a few seconds.
 // 2. Sweeps every level (0 … LEVELS.length + 1): spawns it and steps the
 //    simulation ~20 s of game time with the ship invulnerable, rendering as it
-//    goes. Any thrown error fails the test, except on levels that reference a
-//    planned-but-unbuilt spawn type (reported as known crashes).
+//    goes. Any thrown error fails the test. Levels that reference a
+//    planned-but-unbuilt spawn type must still load (those spawns are skipped).
 //
 // On failure a screenshot is written to test-results/smoke-failure.png.
 
@@ -13,9 +13,8 @@ import { mkdirSync } from 'node:fs';
 import { openGame, driveToPlaying } from './harness.mjs';
 import { analyzeLevels } from '../scripts/level-data.mjs';
 
-const { levelCount, crashingLevels } = analyzeLevels();
+const { levelCount, incompleteLevels } = analyzeLevels();
 const failures = [];
-const knownCrashes = [];
 
 const game = await openGame();
 const { page, errors } = game;
@@ -70,7 +69,6 @@ try {
     const error = result.ok ? async.join('\n') : result.error;
 
     if (!error) console.log(`ok    level ${n} (ended in '${result.state}')`);
-    else if (crashingLevels.has(n)) knownCrashes.push(n);
     else failures.push(`level ${n}: ${error}`);
   }
 } catch (e) {
@@ -83,9 +81,9 @@ try {
   await game.close();
 }
 
-if (knownCrashes.length) {
-  console.warn(`warn  known crashes (planned spawn types not built yet): levels ${knownCrashes.join(', ')}`);
+if (incompleteLevels.size) {
+  console.warn(`warn  levels missing planned spawn types (skipped, not built yet): ${[...incompleteLevels].join(', ')}`);
 }
 for (const f of failures) console.error(`FAIL  ${f}`);
-console.log(`smoke: ${failures.length ? 'FAILED' : 'passed'} (${failures.length} failure(s), ${knownCrashes.length} known crash(es))`);
+console.log(`smoke: ${failures.length ? 'FAILED' : 'passed'} (${failures.length} failure(s))`);
 process.exit(failures.length ? 1 : 0);

@@ -109,7 +109,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 **Notes:**
 - L5 introduces the first named boss — The Wrangler.
-- L6 introduces salvage (not yet implemented; currently treated as unknown spawn type).
+- L6 introduces salvage (not yet implemented; its spawns are skipped until it is built).
 - L7 introduces the beacon entity (not yet implemented).
 - L9 introduces fragile asteroids (purple; 1 shot → 10 small shards).
 - L10 is the first Act I boss fight — The Hollow.
