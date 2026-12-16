@@ -1,4 +1,4 @@
-import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD } from './config.js';
+import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD } from './config.js';
 import UPGRADES from './upgrades.json';
 import { getLevel } from './levels.js';
 import { Ship } from './entities/ship.js';
@@ -30,6 +30,8 @@ import {
   startThrust, stopThrust,
 } from './audio.js';
 import { playMusic, stopMusic } from './music.js';
+
+const LAUNCH_INDEX = STATION.menuItems.indexOf('LAUNCH');
 
 export class Game {
   // opts.startLevel: begin every new game on this level (dev/testing; see main.js).
@@ -90,10 +92,13 @@ export class Game {
 
     this._stationPhase     = 'docking';
     this._stationTimer     = 0;
-    this._stationMenuIndex = 3; // default to LAUNCH
-    this._stationScreen    = 'menu'; // 'menu' | 'upgrade'
+    this._stationMenuIndex = LAUNCH_INDEX; // default to LAUNCH
+    this._stationScreen    = 'menu'; // 'menu' | 'buy' | 'upgrade'
     this._upgradeMenuIndex = 0;
+    this._buyMenuIndex     = 0;
     this._upgradeState     = {}; // upgrade id → current tier index
+    this._owned            = {}; // BUY item id → true once bought (e.g. magnet)
+    this._lifePurchases    = 0;  // extra lives bought this run (raises the price)
     this._fireTimer        = 999; // time since last shot; 999 allows immediate first shot
     this._fireBuffer       = 0;   // s left on a buffered fire tap (BULLET.fireBuffer)
 
@@ -292,10 +297,13 @@ export class Game {
     this._exitWormhole  = null;
     this._stationPhase     = 'docking';
     this._stationTimer     = 0;
-    this._stationMenuIndex = 3;
+    this._stationMenuIndex = LAUNCH_INDEX;
     this._stationScreen    = 'menu';
     this._upgradeMenuIndex = 0;
+    this._buyMenuIndex     = 0;
     this._upgradeState     = {};
+    this._owned            = {};
+    this._lifePurchases    = 0;
     this._fireTimer        = 999;
     this._fireBuffer       = 0;
   }
@@ -306,25 +314,29 @@ export class Game {
     this._wasThrusting    = false;
     this._stationPhase    = 'docking';
     this._stationTimer    = 0;
-    this._stationMenuIndex = 3;
+    this._stationMenuIndex = LAUNCH_INDEX;
     this._stationScreen   = 'menu';
     this._upgradeMenuIndex = 0;
+    this._buyMenuIndex     = 0;
     this.ship.vel  = { x: 0, y: 0 };
     this.ship.dead = false;
     this._state    = 'station';
   }
 
-  // Blend a pickup's velocity toward the ship when it is within MAGNET.radius
-  // (shortest toroidal path). Pull speeds up as the pickup closes in.
+  // Blend a pickup's velocity toward the ship when it is within the magnet's
+  // radius (shortest toroidal path). Pull speeds up as the pickup closes in.
+  // Does nothing until the magnet is bought at the station.
   _applyMagnet(item, dt) {
+    if (!this._owned.magnet) return;
+    const radius = this._getUpgradeValue('magnetRadius');
     let dx = this.ship.pos.x - item.pos.x;
     let dy = this.ship.pos.y - item.pos.y;
     const w = this.bounds.width, h = this.bounds.height;
     if (dx >  w / 2) dx -= w; else if (dx < -w / 2) dx += w;
     if (dy >  h / 2) dy -= h; else if (dy < -h / 2) dy += h;
     const dist = Math.hypot(dx, dy);
-    if (dist >= MAGNET.radius || dist < 1e-3) return;
-    const closeness = 1 - dist / MAGNET.radius;
+    if (dist >= radius || dist < 1e-3) return;
+    const closeness = 1 - dist / radius;
     const speed     = MAGNET.speed * (1 + (MAGNET.boost - 1) * closeness);
     const keep      = Math.pow(MAGNET.grip, dt);
     item.vel.x = item.vel.x * keep + (dx / dist) * speed * (1 - keep);
@@ -337,90 +349,146 @@ export class Game {
     return def.levels[tier];
   }
 
-  _updateUpgradeScreen() {
-    const items = [...UPGRADES.upgrades, { id: '_back', name: 'BACK' }];
+  // Upgrades shown in the shop: those whose `requires` item has been bought.
+  _availableUpgrades() {
+    return UPGRADES.upgrades.filter(u => !u.requires || this._owned[u.requires]);
+  }
+
+  // BUY screen items, with live prices. `maxed` items can't be bought.
+  _getBuyItems() {
+    const lifeCost = SHOP.lifeBaseCost + SHOP.lifeCostStep * this._lifePurchases;
+    return [
+      {
+        id: 'life', name: 'EXTRA LIFE', cost: lifeCost,
+        maxed: this._lives >= SHOP.maxLives,
+        detail: this._lives >= SHOP.maxLives
+          ? `${this._lives}  [MAX]`
+          : `${this._lives} -> ${this._lives + 1}`,
+      },
+      {
+        id: 'magnet', name: 'SHIP MAGNET', cost: SHOP.magnetCost,
+        maxed: !!this._owned.magnet,
+        detail: this._owned.magnet ? '[OWNED]' : '',
+      },
+    ];
+  }
+
+  _buyItem(item) {
+    if (item.id === 'life') {
+      this._lives += 1;
+      this._lifePurchases += 1;
+    } else {
+      this._owned[item.id] = true;
+    }
+  }
+
+  // Shared up/down/select handling for the BUY and UPGRADE lists. `items`
+  // excludes BACK, which is appended. Returns the chosen item, 'back' or null.
+  _navigateShopList(indexKey, count) {
+    const total = count + 1;
     if (this.input.consumeUp()) {
-      this._upgradeMenuIndex = (this._upgradeMenuIndex - 1 + items.length) % items.length;
+      this[indexKey] = (this[indexKey] - 1 + total) % total;
       playMenuNav();
     }
     if (this.input.consumeDown()) {
-      this._upgradeMenuIndex = (this._upgradeMenuIndex + 1) % items.length;
+      this[indexKey] = (this[indexKey] + 1) % total;
       playMenuNav();
     }
-    if (this.input.consumeFire()) {
-      const item = items[this._upgradeMenuIndex];
-      if (item.id === '_back') {
+    if (!this.input.consumeFire()) return null;
+    return this[indexKey] === count ? 'back' : this[indexKey];
+  }
+
+  _leaveShopScreen(menuLabel) {
+    playMenuSelect();
+    this._stationScreen    = 'menu';
+    this._stationMenuIndex = STATION.menuItems.indexOf(menuLabel);
+  }
+
+  _updateBuyScreen() {
+    const items  = this._getBuyItems();
+    const choice = this._navigateShopList('_buyMenuIndex', items.length);
+    if (choice === null) return;
+    if (choice === 'back') { this._leaveShopScreen('BUY'); return; }
+    const item = items[choice];
+    if (!item.maxed && this._score >= item.cost) {
+      this._score -= item.cost;
+      this._buyItem(item);
+      playMenuSelect();
+    }
+  }
+
+  _updateUpgradeScreen() {
+    const items  = this._availableUpgrades();
+    const choice = this._navigateShopList('_upgradeMenuIndex', items.length);
+    if (choice === null) return;
+    if (choice === 'back') { this._leaveShopScreen('UPGRADE'); return; }
+    const item     = items[choice];
+    const nextTier = (this._upgradeState[item.id] ?? 0) + 1;
+    if (nextTier < item.levels.length) {
+      const cost = item.costs[nextTier];
+      if (this._score >= cost) {
+        this._score -= cost;
+        this._upgradeState[item.id] = nextTier;
         playMenuSelect();
-        this._stationScreen    = 'menu';
-        this._stationMenuIndex = 0; // land on UPGRADE
-      } else {
-        const tier     = this._upgradeState[item.id] ?? 0;
-        const nextTier = tier + 1;
-        if (nextTier < item.levels.length) {
-          const cost = item.costs[nextTier];
-          if (this._score >= cost) {
-            this._score -= cost;
-            this._upgradeState[item.id] = nextTier;
-            playMenuSelect();
-          }
-        }
       }
     }
   }
 
+  _renderBuyScreen(ctx) {
+    const rows = this._getBuyItems().map(item => {
+      if (item.maxed) return { label: `${item.name}  ${item.detail}`, maxed: true };
+      const detail = item.detail ? `${item.detail}  ` : '';
+      return {
+        label: `${item.name}  ${detail}(${HUD.scoreSymbol}${item.cost})`,
+        canAfford: this._score >= item.cost,
+      };
+    });
+    this._renderShopList(ctx, 'BUY', rows, this._buyMenuIndex);
+  }
+
   _renderUpgradeScreen(ctx) {
-    const { x: px, y: py, w: pw, h: ph } = STATION.pane;
+    const rows = this._availableUpgrades().map(item => {
+      const tier   = this._upgradeState[item.id] ?? 0;
+      const curVal = item.levels[tier];
+      const u      = item.unit ?? '';
+      if (tier >= item.levels.length - 1) {
+        return { label: `${item.name}  ${curVal}${u}  [MAX]`, maxed: true };
+      }
+      const cost = item.costs[tier + 1];
+      return {
+        label: `${item.name}  ${curVal}${u} -> ${item.levels[tier + 1]}${u}  (${HUD.scoreSymbol}${cost})`,
+        canAfford: this._score >= cost,
+      };
+    });
+    this._renderShopList(ctx, 'UPGRADES', rows, this._upgradeMenuIndex);
+  }
+
+  // Draws a shop list under the station pane. rows: { label, maxed?, canAfford? };
+  // a BACK row is appended. Affordable = bright, unaffordable = dim gold, maxed = grey.
+  _renderShopList(ctx, title, rows, selectedIndex) {
+    const { x: px, y: py, h: ph } = STATION.pane;
     const menuX      = px + 24;
     const menuStartY = py + ph + 14;
-    const items      = [...UPGRADES.upgrades, { id: '_back', name: 'BACK' }];
 
+    ctx.save();
     ctx.textAlign    = 'left';
     ctx.textBaseline = 'middle';
     ctx.font         = 'bold 18px "Courier New", monospace';
     ctx.fillStyle    = STATION.borderColor;
-    ctx.fillText('UPGRADES', menuX, menuStartY);
+    ctx.fillText(title, menuX, menuStartY);
 
-    items.forEach((item, i) => {
+    ctx.font = '20px "Courier New", monospace';
+    [...rows, { label: 'BACK', back: true }].forEach((row, i) => {
       const itemY    = menuStartY + 36 + i * 46;
-      const selected = i === this._upgradeMenuIndex;
-
-      ctx.textAlign    = 'left';
-      ctx.textBaseline = 'middle';
-
-      if (item.id === '_back') {
-        ctx.font      = '20px "Courier New", monospace';
-        ctx.fillStyle = selected ? CANVAS.stroke : 'rgba(255,255,255,0.28)';
-        ctx.fillText('BACK', menuX, itemY);
-        if (selected) ctx.fillText('>', px + 8, itemY);
-        return;
-      }
-
-      const tier    = this._upgradeState[item.id] ?? 0;
-      const maxTier = item.levels.length - 1;
-      const maxed   = tier >= maxTier;
-      const curVal  = item.levels[tier];
-      const u       = item.unit ?? '';
-
-      let label;
-      let canAfford = false;
-      if (maxed) {
-        label = `${item.name}  ${curVal}${u}  [MAX]`;
-      } else {
-        const nextVal = item.levels[tier + 1];
-        const cost    = item.costs[tier + 1];
-        canAfford     = this._score >= cost;
-        label = `${item.name}  ${curVal}${u} -> ${nextVal}${u}  (${HUD.scoreSymbol}${cost})`;
-      }
-
-      ctx.font = '20px "Courier New", monospace';
-      if (maxed) {
+      const selected = i === selectedIndex;
+      if (row.maxed) {
         ctx.fillStyle = selected ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.2)';
-      } else if (!canAfford) {
+      } else if (!row.back && !row.canAfford) {
         ctx.fillStyle = selected ? 'rgba(255,180,0,0.45)' : 'rgba(255,180,0,0.2)';
       } else {
         ctx.fillStyle = selected ? CANVAS.stroke : 'rgba(255,255,255,0.28)';
       }
-      ctx.fillText(label, menuX, itemY);
+      ctx.fillText(row.label, menuX, itemY);
       if (selected) ctx.fillText('>', px + 8, itemY);
     });
 
@@ -429,6 +497,7 @@ export class Game {
     ctx.font         = '13px "Courier New", monospace';
     ctx.fillStyle    = 'rgba(255,255,255,0.3)';
     ctx.fillText('↑ ↓  NAVIGATE     SPACE  SELECT', CANVAS.width / 2, CANVAS.height - 12);
+    ctx.restore();
   }
 
   _startEntering() {
@@ -1203,6 +1272,10 @@ export class Game {
         this._updateUpgradeScreen();
         return;
       }
+      if (this._stationScreen === 'buy') {
+        this._updateBuyScreen();
+        return;
+      }
 
       const items = STATION.menuItems;
       if (this.input.consumeUp()) {
@@ -1222,8 +1295,11 @@ export class Game {
           playMenuSelect();
           this._stationScreen    = 'upgrade';
           this._upgradeMenuIndex = 0;
+        } else if (items[this._stationMenuIndex] === 'BUY') {
+          playMenuSelect();
+          this._stationScreen = 'buy';
+          this._buyMenuIndex  = 0;
         }
-        // SELL / BUY: placeholder — no action yet
       }
       return;
     }
@@ -1525,6 +1601,8 @@ export class Game {
     if (this._stationPhase === 'docked') {
       if (this._stationScreen === 'upgrade') {
         this._renderUpgradeScreen(ctx);
+      } else if (this._stationScreen === 'buy') {
+        this._renderBuyScreen(ctx);
       } else {
         const menuX      = px + 24;
         const menuStartY = py + ph + 30;
@@ -1550,8 +1628,8 @@ export class Game {
           }
         });
 
-        // Separator line before LAUNCH — positioned midway between BUY and LAUNCH
-        const sepY = menuStartY + 2 * 44 + 32;
+        // Separator line before LAUNCH — midway between the item above and LAUNCH
+        const sepY = menuStartY + (LAUNCH_INDEX - 1) * 44 + 32;
         ctx.strokeStyle = 'rgba(255,255,255,0.15)';
         ctx.lineWidth   = 1;
         ctx.beginPath();

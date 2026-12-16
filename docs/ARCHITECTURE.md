@@ -9,7 +9,7 @@ Detailed notes on *why* the code is shaped the way it is. CLAUDE.md links here; 
 **State machine.** `Game._state` is one of `'splash' | 'station' | 'entering' | 'playing' | 'levelcomplete' | 'exiting' | 'gameover'`. `update` and `render` branch on it at the top and return early.
 
 - **Flow:** splash → (START) `_resetGame()` (level 1) + `_startStation`, or (Shift+0) `_resetGame(0)` for the LEVEL_ZERO sandbox → station → (LAUNCH) `_startEntering` → entering → playing → levelcomplete (exit wormhole appears) → exiting → `_advanceLevel` → station …
-- **Station sub-phases** (`_stationPhase`): `'docking' | 'storytext' | 'docked' | 'launching'`, plus `_stationScreen` `'menu' | 'upgrade'`.
+- **Station sub-phases** (`_stationPhase`): `'docking' | 'storytext' | 'docked' | 'launching'`, plus `_stationScreen` `'menu' | 'buy' | 'upgrade'`. The station menu is BUY / UPGRADE / LAUNCH; see `UPGRADE.md` for the shop.
 - **Spawning:** `_advanceLevel` (and `_resetGame`) spawns the next level's entities up front; they stay frozen until `'playing'`.
 - **Render isolation:** each `_render*` helper wraps its body in `ctx.save()` / `ctx.restore()`, so `textAlign`, `font` and similar state can't leak into the game render.
 
@@ -54,7 +54,7 @@ Every state drains every consume flag every frame, even the ones it doesn't use.
 
 **Coins.** Small asteroids, enemies and cargo drop § coins, plain objects that drift, wrap and spin (`ctx.scale(|cos(rotAngle)|, 1)` fakes the 3D flip).
 - **Lifetime:** 15 s. Alpha pulses slowly from 10 s and quickly from 13 s, to signal urgency.
-- **Magnet:** within `MAGNET.radius` of the live ship, a pickup's velocity blends toward the ship (shortest toroidal path), faster as it closes. `_applyMagnet()` runs on coins, platinum and dilithium before they move.
+- **Magnet:** off until the SHIP MAGNET is bought at the station (`_owned.magnet`). Then, within the `magnetRadius` upgrade value of the live ship, a pickup's velocity blends toward the ship (shortest toroidal path), faster as it closes. `_applyMagnet()` runs on coins, platinum and dilithium before they move.
 - **Ship contact:** collects the coin (+1 `_score`).
 - **Bullet contact:** none. Bullets pass through all pickups, so hold-to-fire doesn't shred the economy.
 

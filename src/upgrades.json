@@ -12,6 +12,14 @@
       "name": "THRUST POWER",
       "levels": [250, 300, 350, 410, 470, 540],
       "costs": [0, 10, 24, 42, 64, 90]
+    },
+    {
+      "id": "magnetRadius",
+      "name": "MAGNET STRENGTH",
+      "unit": "px",
+      "requires": "magnet",
+      "levels": [20, 35, 50, 70, 90, 110, 140],
+      "costs": [0, 10, 20, 35, 50, 70, 95]
     }
   ]
 }

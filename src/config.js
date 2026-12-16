@@ -79,10 +79,10 @@ export const COIN = {
   shine:         '#7a4d00', // darker inner circle
 };
 
-// Pickup magnet: coins, platinum and dilithium inside `radius` of the live ship
-// are steered toward it.
+// Pickup magnet: once bought at the station (SHOP.magnetCost), coins, platinum
+// and dilithium inside the pull radius of the live ship are steered toward it.
+// The radius is the `magnetRadius` upgrade in upgrades.json.
 export const MAGNET = {
-  radius: 110,  // px — pull range, measured centre to centre
   speed:  420,  // px/s — pull speed at the edge of the range
   boost:  2.0,  // pull speed multiplier at point blank (scales up linearly as it closes)
   grip:   0.001, // velocity blend toward the pull per second (lower = snappier turn)
@@ -411,5 +411,13 @@ export const STATION = {
   dockDuration:   2.0,  // seconds for docking animation
   launchDuration: 1.6,  // seconds for launch animation
   borderColor: '#4af',
-  menuItems:   ['UPGRADE', 'SELL', 'BUY', 'LAUNCH'],
+  menuItems:   ['BUY', 'UPGRADE', 'LAUNCH'],
+};
+
+// Station BUY screen: one-off purchases (upgrades live in upgrades.json).
+export const SHOP = {
+  lifeBaseCost: 5,   // § for the first extra life
+  lifeCostStep: 5,   // § added per extra life already bought this run
+  maxLives:     9,   // can't buy a life past this many
+  magnetCost:   15,  // § to unlock the pickup magnet
 };

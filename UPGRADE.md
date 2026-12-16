@@ -1,6 +1,15 @@
-# UPGRADE.md — Ship Upgrade System
+# UPGRADE.md — Station Shop and Ship Upgrades
 
-Upgrades are purchased with space bucks (§) at the Space Station between levels. They persist for the entire run; starting a new game resets all upgrades.
+Space bucks (§) are spent at the Space Station between levels. The station menu is **BUY**, **UPGRADE**, **LAUNCH**. Everything bought persists for the entire run; starting a new game resets it all (`_resetGame`).
+
+## BUY screen
+
+One-off purchases. Prices are in `SHOP` in `src/config.js`; the items are built by `_getBuyItems()` in `game.js`.
+
+| Item        | Effect | Cost |
+|-------------|--------|------|
+| EXTRA LIFE  | +1 life. Can't be bought past `SHOP.maxLives` (9). | `lifeBaseCost + lifeCostStep × lives bought this run`: §5, §10, §15, … |
+| SHIP MAGNET | Unlocks the pickup magnet (`_owned.magnet`) at 20 px pull radius, and adds MAGNET STRENGTH to the UPGRADE screen. Shows `[OWNED]` once bought. | §15 (`magnetCost`) |
 
 ## Upgrade definitions
 
@@ -13,6 +22,7 @@ All upgrades are defined in `src/upgrades.json`. Each entry has:
 | `unit`   | string     | Optional suffix appended to values in the UI (e.g. `s`) |
 | `levels` | number[]   | Value at each tier; `levels[0]` is the default (free)   |
 | `costs`  | number[]   | Space bucks to reach each tier; `costs[0]` is always 0  |
+| `requires` | string   | Optional BUY item id; the upgrade is hidden until that item is owned |
 
 To add a new upgrade, add an entry to `upgrades.json` and apply its value in `game.js` via `this._getUpgradeValue(id)`.
 
@@ -45,9 +55,23 @@ Acceleration applied each frame when thrusting, in px/s². Higher values let the
 | 4    | 470   | §64  |
 | 5    | 540   | §90  |
 
+### MAGNET STRENGTH (`magnetRadius`, requires SHIP MAGNET)
+
+Pull radius in px: coins, platinum and dilithium inside it are steered toward the ship. Pull speed and grip are in `MAGNET` in `src/config.js`. Placeholder values, to be tuned.
+
+| Tier | Value | Cost |
+|------|-------|------|
+| 0    | 20px  | free (with SHIP MAGNET) |
+| 1    | 35px  | §10  |
+| 2    | 50px  | §20  |
+| 3    | 70px  | §35  |
+| 4    | 90px  | §50  |
+| 5    | 110px | §70  |
+| 6    | 140px | §95  |
+
 ## UI flow
 
-1. At the Space Station, select **UPGRADE** from the main menu.
+1. At the Space Station, select **UPGRADE** (or **BUY**) from the main menu. BUY uses the same list layout and colours.
 2. The upgrade list shows each upgrade with its current → next value and cost:
    - Affordable upgrades are shown at full brightness.
    - Unaffordable upgrades are dimmed gold.
