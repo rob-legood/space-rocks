@@ -64,7 +64,7 @@ export const LEVELS = [
     id: 3,
     title: 'Level 3: The Paperwork',
     spawn: [{ type: 'massive', count: 2 }, { type: 'large', count: 1 }],
-    storytext: 'I spent the night filling out Form 7-J ("Unexplained Currency Emission from Inorganic Bodies"). The Federation requires it in triplicate. One copy must be notarized by a being with a face.\n\nWe have no faces on staff. The cat does not count, regardless of what the cat says.\n\nThree large asteroids inbound today. Make it look easy. The crew is taking bets — I\'ve got money on you. I\'ve got money on you NOT exploding. Just to be clear.',
+    storytext: 'I spent the night filling out Form 7-J ("Unexplained Currency Emission from Inorganic Bodies"). The Federation requires it in triplicate. One copy must be notarized by a being with a face.\n\nWe have no faces on staff. The cat does not count, regardless of what the cat says.\n\nThree asteroids inbound today. Two of them are the size of a small moon, and the third is merely large, which is how low our standards have sunk. Make it look easy. The crew is taking bets — I\'ve got money on you. I\'ve got money on you NOT exploding. Just to be clear.',
   },
 
   {
