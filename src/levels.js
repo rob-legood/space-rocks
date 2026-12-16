@@ -57,6 +57,8 @@ export const LEVELS = [
 
       You've made it back alive! Large Space Rocks.. asteroids if you will.. are littering our warp tunnels, destroying ships and preventing travel anywhere in the Federation.
 
+      We've been able to get your thrusters and laser dots back online. Barely.
+
       No time to settle in — long-range sensors have picked up a large asteroid drifting toward the station. One rock, but it's a big one. Intercept and destroy it before it reaches us. I know your ship isn't our finest model, but it's all we've got!
 
       Good luck out there.
