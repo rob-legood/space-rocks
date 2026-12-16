@@ -96,7 +96,18 @@ Enemies do not count toward level completion (all non-optional asteroid types mu
 
 ### Story text
 
-`storytext` supports `\n` for paragraph breaks and is word-wrapped automatically to fit the right-side story panel. A `null` value skips the story phase entirely. The panel uses an "INCOMING TRANSMISSION" heading and is dismissed with **Space**.
+`storytext` is written with the `story` tag from `src/utils/story.js`, so you can type plain prose with no escaping:
+
+```js
+storytext: story`
+  First paragraph. Wrap lines wherever you like; they're joined with spaces.
+  Apostrophes and "quotes" need no escaping.
+
+  A blank line starts a new paragraph.
+`,
+```
+
+Indentation and line wrapping in the source don't matter: the game word-wraps the text to fit the right-side story panel. A `null` value skips the story phase entirely. The panel uses an "INCOMING TRANSMISSION" heading and is dismissed with **Space**.
 
 ## `getLevel(n)` fallback
 
@@ -106,7 +117,7 @@ Enemies do not count toward level completion (all non-optional asteroid types mu
 
 1. Append an entry to the `LEVELS` array in `src/levels.js`. Keep `id` equal to the 1-based array position.
 2. Set `spawn` to the list of objects you want at level start.
-3. Write a `storytext` string (or `null` if no story text is needed).
+3. Write the `storytext` with the `story` tag (or `null` if no story text is needed).
 4. Update this file with the new level entry below.
 
 No changes to `game.js` or `config.js` are needed unless the spawn introduces a new entity type.

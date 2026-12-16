@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { circlesOverlap } from '../../src/utils/collision.js';
 import { add, scale, fromAngle, magnitude } from '../../src/utils/vector.js';
 import { wrap, drawAtWrappedPositions } from '../../src/utils/canvas.js';
+import { story } from '../../src/utils/story.js';
 
 const bounds = { width: 800, height: 600 };
 const circle = (x, y, radius) => ({ pos: { x, y }, radius });
@@ -54,4 +55,14 @@ test('drawAtWrappedPositions: one draw in the middle, four in a corner', () => {
   drawAtWrappedPositions({ x: 10, y: 590 }, 20, bounds, (x, y) => calls.push([x, y]));
   assert.equal(calls.length, 4);
   assert.deepEqual(calls.sort(), [[10, -10], [10, 590], [810, -10], [810, 590]].sort());
+});
+
+test('story: joins wrapped lines, keeps paragraph breaks, trims indentation', () => {
+  const text = story`
+    It's a "test", Captain.
+    Same paragraph.
+
+      Second paragraph.
+  `;
+  assert.equal(text, 'It\'s a "test", Captain. Same paragraph.\n\nSecond paragraph.');
 });
