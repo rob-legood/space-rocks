@@ -19,9 +19,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          # Match local dev (Node 24 / npm 11): npm 10 rejects this lock file's
-          # optional rolldown wasm deps, which broke `npm ci` in v0.17.0.
-          node-version: 24
+          node-version: 24   # match local dev (Node 24 / npm 11)
           cache: npm
 
       - name: Install dependencies
