@@ -29,7 +29,7 @@
 //   'blackhole'  — env hazard, pulls everything toward it - DONE!
 //   'plasmacloud'— env hazard, weapons offline inside; kills after 3s exposure - DONE!
 //   'beacon'     — interactable object that triggers a wave
-//   'salvage'    — slow wreckage that drops parts/coins
+//   'salvage'    — derelict ship; fly close and the salvage beam strips it for loot + optional data-core message - DONE!
 //   'mothership' — boss-class, periodically spawns drones
 //   'doppel'     — special enemy: AI copy of the player ship
 //
@@ -89,7 +89,7 @@ export const LEVELS = [
     title: 'Level 6: Salvage Rights',
     spawn: [
       { type: 'large', count: 3 },
-      { type: 'salvage', count: 4 },
+      { type: 'salvage', count: 4, message: 'Wrangler audio log: "Hold position. New orders follow." Voice match to Rusty Lemon captain: 97%. Probably a glitch.' },
     ],
     storytext: 'The Wrangler is debris. It left a TRAIL of strange material. Glittery. Heavier than gold. Quartermaster called it "platinum." ₧ Sales floor called it "Tuesday." Either way: pricier coins. Spend better.\n\nHalf a starfield of debris floated this way after the Wrangler went down. Drifting cargo, scorched hull plating, a teapot. A whole teapot. Out here.\n\nGet out there and collect what you can. Some of it might be valuable. Some of it might be a teapot.',
   },
@@ -323,7 +323,7 @@ export const LEVELS = [
     title: 'Level 27: The Underground',
     spawn: [
       { type: 'large', count: 2 },
-      { type: 'salvage', count: 2 },
+      { type: 'salvage', count: 2, message: 'Patrol log, final entry: "Route 7 coordinates do not match the charts. Requesting clarification." Clarification received 4 minutes later. Log ends.' },
       { type: 'civilian', count: 1, reward: 100 },
       { type: 'stealth', count: 1 },
     ],
@@ -428,7 +428,7 @@ export const LEVELS = [
     title: 'Level 36: The Recording',
     spawn: [
       { type: 'large', count: 3 },
-      { type: 'salvage', count: 3 },
+      { type: 'salvage', count: 3, message: 'Recording 4,112 of 9,880: "Seal the tunnel behind them. Nobody needs to know." Speaker: you. Date: before you were born.' },
     ],
     storytext: 'The Queen is dead. Whatever that means here. Her body is dispersing into the void, like ink in water. The crew was silent for a long time afterward.\n\nIn the debris we found a transmitter. A Federation transmitter. Ancient. Still active. It was talking to her. It was talking to her in YOUR VOICE.\n\nWe pulled the transmitter apart. The audio archive is... extensive. Decades of recordings. Coordinates. Orders. Sacrificial routes for warp tunnels. All in your voice, going back further than you\'ve been alive.\n\nDr. Penn has a theory. The theory has the word "clone" in it, and not in a fun science-fair way.',
   },
@@ -485,7 +485,7 @@ export const LEVELS = [
     spawn: [
       { type: 'large', count: 3 },
       { type: 'comet', count: 2 },
-      { type: 'salvage', count: 2 },
+      { type: 'salvage', count: 2, message: 'Personal log, unsent: "If you are reading this, you are me. Sorry about the ship. Look after the cat."' },
     ],
     storytext: 'He\'s gone. The Original is gone. He went easy at the end — almost like he wanted to. His last transmission was three words: "thank you, finally."\n\nWe held a funeral. For all of you. For the Captain we\'re standing in for. The crew read every name out of the archive. It took six hours. The cat sat through the whole thing. The cat understood, somehow.\n\nThe Federation\'s leadership wants a meeting. They\'re begging. They\'re terrified. We\'re not meeting. We\'re BROADCASTING. Every recording, every coordinate, every receipt. To everyone.\n\nIt\'ll take twenty-four hours to upload. Twenty-four hours of holding the station. You ready, Captain?',
   },
@@ -624,10 +624,11 @@ export const LEVEL_ZERO = {
   title: 'Level 0: Dev Sandbox',
   spawn: [
 //    { type: 'enemy', count: 1, speed: 40, shotInterval: 2, minSpawnTime: 2, maxSpawnTime: 4, hp: 1, size: 15, shield: 2, minCoins: 5, maxCoins: 10 },
-    { type: 'large', count: 2 },
-    { type: 'civilian', count: 2, reward: 50 },
+//    { type: 'large', count: 2 },
+//    { type: 'civilian', count: 2, reward: 50 },
 //    { type: 'drone', count: 5 },
-    { type: 'plasmacloud', count: 1, size: 110, speed: 60 },
+//    { type: 'plasmacloud', count: 1, size: 110, speed: 60 },
+    { type: 'salvage', count: 3, message: 'Sandbox data core: this is a test message long enough to wrap onto a second line of the banner.' },
 
 //    { type: 'stealth', count: 3 },
 //    { type: 'large', count: 0, maxCoins: 10, maxCoins: 10, minPlatinum: 0, maxPlatinum: 0, minDilithium: 0, maxDilithium: 0 },

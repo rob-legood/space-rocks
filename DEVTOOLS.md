@@ -2,7 +2,7 @@
 
 ### Dev sandbox (Level 0)
 
-On the title screen, press **Shift + 0** to start a new game in the Level 0 dev sandbox instead of Level 1. This works without Dev-Tools mode. START always begins at Level 1.
+On the title screen, press **Shift + 0** to start a new game in the Level 0 dev sandbox instead of Level 1. This works without Dev-Tools mode, and the sandbox game starts with § 10,000 (`HUD.sandboxStartBucks` in `src/config.js`) so you can try the shop straight away. START always begins at Level 1.
 
 Level 0's spawn list is `LEVEL_ZERO` in `src/levels.js`. Change it freely to test new entities and combinations. Finishing Level 0 continues to the normal station flow for Level 1.
 

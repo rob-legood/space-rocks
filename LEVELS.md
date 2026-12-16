@@ -15,7 +15,7 @@ Each entry in the `LEVELS` array has:
 
 ### `spawn` entries
 
-Each entry in `spawn` is `{ type: string, count: number, ...options }`. `type` is either an `ASTEROID.sizes` key (`'large'`, `'medium'`, `'small'`, etc.), `'enemy'`, `'cargo'`, or `'mine'`. Multiple entries are supported — e.g., a mix of large asteroids and an enemy on the same level.
+Each entry in `spawn` is `{ type: string, count: number, ...options }`. `type` is either an `ASTEROID.sizes` key (`'large'`, `'medium'`, `'small'`, etc.), `'enemy'`, `'cargo'`, `'salvage'`, `'mine'`, or another entity type below. Multiple entries are supported — e.g., a mix of large asteroids and an enemy on the same level.
 
 **Asteroid entries** — placed at random positions at least `ASTEROID.safeRadius` px from the ship start point. Spawn is called once when `_advanceLevel` runs; the objects drift in place until the player launches.
 
@@ -51,6 +51,23 @@ Enemies do not count toward level completion (all non-optional asteroid types mu
 | `maxPlatinum`    | number | 0       | Max platinum dropped when shot              |
 | `minDilithium`   | number | 0       | Min dilithium dropped when shot             |
 | `maxDilithium`   | number | 0       | Max dilithium dropped when shot             |
+
+**Salvage entries**: slow drifting derelict ships (three hull shapes, picked at random), placed at random safe positions at level start. Fly within `salvageRadius` of a wreck and the ship fires a crackling salvage beam from its nose that cuts the hull open, throwing sparks, while a progress ring around the wreck fills over `salvageTime`. Only the nearest wreck in range is beamed. When the beam breaks off, the ring drains over `SALVAGE.drainTime`. When the ring is full, the wreck is stripped: it drops its loot and a chime plays. If the entry has a `message`, **one wreck in the group** (picked at random, marked by a blinking cyan light) carries a data core, and salvaging it shows the message in a banner at the bottom of the screen. Shooting a wreck scraps it for a few coins, and its loot and data core are lost. The hull is solid: ramming a wreck costs a life (respecting invulnerability), and the wreck survives. Its collision radius (`SALVAGE.radius`) is smaller than its drawn size (`SALVAGE.size`) because the hulls are narrow. While the beam is locked on, a looping hum plays that rises in pitch as the cut progresses. Salvage is `optional = true`, so it never blocks level completion, and the player can keep salvaging after the exit wormhole opens. Defaults live in `SALVAGE` in `src/config.js`.
+
+| Salvage option   | Type   | Default | Description                                               |
+|------------------|--------|---------|-----------------------------------------------------------|
+| `count`          | number | —       | Number of wrecks to place                                 |
+| `message`        | string | none    | Data-core text, carried by one wreck of this entry. For several cores, add several entries |
+| `salvageRadius`  | number | 80      | Beam range, ship centre to wreck centre (px)              |
+| `salvageTime`    | number | 2.5     | Seconds of beaming to complete                            |
+| `minCoins`       | number | 8       | Min space bucks on a completed salvage                    |
+| `maxCoins`       | number | 14      | Max space bucks on a completed salvage                    |
+| `minPlatinum`    | number | 1       | Min platinum on a completed salvage                       |
+| `maxPlatinum`    | number | 2       | Max platinum on a completed salvage                       |
+| `minDilithium`   | number | 0       | Min dilithium on a completed salvage                      |
+| `maxDilithium`   | number | 0       | Max dilithium on a completed salvage                      |
+| `scrapMinCoins`  | number | 1       | Min space bucks when the wreck is shot instead            |
+| `scrapMaxCoins`  | number | 2       | Max space bucks when the wreck is shot instead            |
 
 **Mine entries** — slowly drifting hazards placed at random safe positions at level start. When shot or collided with, the mine is destroyed and an expanding shockwave ring erupts outward. The shockwave kills the player when the ring sweeps over the ship. Mines do not drop loot. All mines must be destroyed for the exit wormhole to appear.
 
@@ -109,7 +126,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 **Notes:**
 - L5 introduces the first named boss — The Wrangler.
-- L6 introduces salvage (not yet implemented; its spawns are skipped until it is built).
+- L6 introduces salvage: fly close to a derelict and the ship's salvage beam cuts it open. Each salvage level (6, 27, 36, 41) carries one data-core message.
 - L7 introduces the beacon entity (not yet implemented).
 - L9 introduces fragile asteroids (purple; 1 shot → 10 small shards).
 - L10 is the first Act I boss fight — The Hollow.

@@ -212,6 +212,88 @@ export function playCivilianAttach() {
   });
 }
 
+// Salvage beam hum: looping while the beam is locked on. Two detuned saws
+// through a lowpass, with a fast tremolo for a crackling-energy feel.
+// setSalvageHumProgress(0..1) raises the pitch as the cut nears completion.
+let _hum = null;
+const HUM_BASE_FREQ = 90;
+const HUM_PITCH_RISE = 1.0; // octaves gained from 0 to full progress
+
+export function startSalvageHum() {
+  if (_hum) return;
+  const c = ac();
+  const t = c.currentTime;
+  const oscA = c.createOscillator();
+  const oscB = c.createOscillator();
+  oscA.type = 'sawtooth';
+  oscB.type = 'sawtooth';
+  oscA.frequency.value = HUM_BASE_FREQ;
+  oscB.frequency.value = HUM_BASE_FREQ;
+  oscB.detune.value = 14;
+  const filt = c.createBiquadFilter();
+  filt.type = 'lowpass';
+  filt.frequency.value = 700;
+  filt.Q.value = 4;
+  const trem = c.createGain();
+  trem.gain.value = 0.7;
+  const lfo = c.createOscillator();
+  const lfoDepth = c.createGain();
+  lfo.frequency.value = 16;
+  lfoDepth.gain.value = 0.3;
+  lfo.connect(lfoDepth);
+  lfoDepth.connect(trem.gain);
+  const gain = c.createGain();
+  gain.gain.setValueAtTime(0.001, t);
+  gain.gain.linearRampToValueAtTime(0.07, t + 0.08);
+  oscA.connect(filt);
+  oscB.connect(filt);
+  filt.connect(trem);
+  trem.connect(gain);
+  gain.connect(c.destination);
+  oscA.start(t);
+  oscB.start(t);
+  lfo.start(t);
+  _hum = { oscs: [oscA, oscB, lfo], tuned: [oscA, oscB], filt, gain };
+}
+
+export function setSalvageHumProgress(p) {
+  if (!_hum) return;
+  const t = ac().currentTime;
+  const freq = HUM_BASE_FREQ * Math.pow(2, HUM_PITCH_RISE * Math.min(1, p));
+  for (const o of _hum.tuned) o.frequency.setTargetAtTime(freq, t, 0.05);
+  _hum.filt.frequency.setTargetAtTime(700 + 900 * p, t, 0.05);
+}
+
+export function stopSalvageHum() {
+  if (!_hum) return;
+  const { oscs, gain } = _hum;
+  const t = ac().currentTime;
+  gain.gain.setValueAtTime(gain.gain.value, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+  for (const o of oscs) o.stop(t + 0.1);
+  _hum = null;
+}
+
+export function playSalvageComplete() {
+  // Metallic clunk, then a three-note rising chime: wreck stripped.
+  noiseBurst(500, 3, 0.1, 0.25);
+  const c = ac();
+  [523, 784, 1047].forEach((freq, i) => {
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.connect(g);
+    g.connect(c.destination);
+    o.type = 'triangle';
+    o.frequency.value = freq;
+    const onset = c.currentTime + 0.06 + i * 0.07;
+    g.gain.setValueAtTime(0, onset);
+    g.gain.linearRampToValueAtTime(0.2, onset + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.001, onset + 0.18);
+    o.start(onset);
+    o.stop(onset + 0.18);
+  });
+}
+
 // ── Menu sounds ───────────────────────────────────────────────────────────────
 
 export function playMenuNav() {

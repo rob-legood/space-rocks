@@ -1,4 +1,4 @@
-import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD } from './config.js';
+import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE } from './config.js';
 import UPGRADES from './upgrades.json';
 import { getLevel } from './levels.js';
 import { Ship } from './entities/ship.js';
@@ -9,6 +9,7 @@ import { Drone } from './entities/drone.js';
 import { Stealth } from './entities/stealth.js';
 import { Bomber } from './entities/bomber.js';
 import { Cargo } from './entities/cargo.js';
+import { Salvage } from './entities/salvage.js';
 import { Mine } from './entities/mine.js';
 import { Comet } from './entities/comet.js';
 import { Blackhole } from './entities/blackhole.js';
@@ -25,7 +26,8 @@ import {
   playStealthFire, playStealthDestroy, playDroneDestroy,
   playMissileLaunch, playMissileExplode, playBomberDestroy,
   playWarpOut, playWarpIn,
-  playCivilianWarp, playCivilianDestroy, playCivilianAttach,
+  playCivilianWarp, playCivilianDestroy, playCivilianAttach, playSalvageComplete,
+  startSalvageHum, stopSalvageHum, setSalvageHumProgress,
   playMenuNav, playMenuSelect,
   startThrust, stopThrust,
 } from './audio.js';
@@ -75,6 +77,8 @@ export class Game {
     this._inPlasma            = false;
     this._plasmaExposure      = 0;
     this._civilians           = [];
+    this._salvage             = [];
+    this._salvageMessage      = null; // { text, timer } data-core banner
     this._score        = 0;
     this._lives       = HUD.lives;
     this._warpPhase   = 'none'; // 'none' | 'out' | 'in'
@@ -203,6 +207,7 @@ export class Game {
 
   _killShip() {
     stopThrust();
+    stopSalvageHum();
     this._wasThrusting = false;
     this._lives -= 1;
     if (this._lives <= 0) {
@@ -251,6 +256,7 @@ export class Game {
   // the Shift+0 dev shortcut passes 0 for the LEVEL_ZERO sandbox.
   _resetGame(level = this._startLevel ?? 1) {
     stopThrust();
+    stopSalvageHum();
     stopMusic();
     this._wasThrusting = false;
     this.ship = new Ship(CANVAS.width / 2, CANVAS.height / 2);
@@ -283,8 +289,10 @@ export class Game {
     this._inPlasma            = false;
     this._plasmaExposure      = 0;
     this._civilians           = [];
+    this._salvage             = [];
+    this._salvageMessage      = null; // { text, timer } data-core banner
     this.ship.radius = SHIP.size * 0.7;
-    this._score        = 0;
+    this._score        = level === 0 ? HUD.sandboxStartBucks : 0;
     this._lives       = HUD.lives;
     this._warpPhase     = 'none';
     this._warpTimer     = 0;
@@ -310,6 +318,7 @@ export class Game {
 
   _startStation() {
     stopThrust();
+    stopSalvageHum();
     playMusic('station');
     this._wasThrusting    = false;
     this._stationPhase    = 'docking';
@@ -502,6 +511,7 @@ export class Game {
 
   _startEntering() {
     stopThrust();
+    stopSalvageHum();
     this._wasThrusting    = false;
     this._enterTimer      = 0;
     this._enterSoundFired = false;
@@ -544,6 +554,8 @@ export class Game {
     this._inPlasma            = false;
     this._plasmaExposure      = 0;
     this._civilians           = [];
+    this._salvage             = [];
+    this._salvageMessage      = null; // { text, timer } data-core banner
     this.ship.radius = SHIP.size * 0.7;
     this._warpPhase           = 'none';
     this._warpTimer           = 0;
@@ -573,6 +585,7 @@ export class Game {
     for (const bh of this._blackholes) bh.update(dt);
     for (const pc of this._plasmaClouds) pc.update(dt, this.bounds);
     for (const c of this._cargos) c.update(dt, this.bounds);
+    for (const s of this._salvage) s.update(dt, this.bounds);
     for (const c of this._civilians) c.update(dt, this.bounds);
     if (this._enterTimer >= WORMHOLE.enterDuration) {
       this._entryWormhole = null;
@@ -596,6 +609,7 @@ export class Game {
 
     for (const bh of this._blackholes) bh.draw(ctx);
     for (const a of this.asteroids) a.draw(ctx, this.bounds);
+    for (const s of this._salvage) s.draw(ctx, this.bounds);
     for (const c of this._cargos) c.draw(ctx, this.bounds);
     for (const c of this._civilians) if (!c.attached) c.draw(ctx, this.bounds);
 
@@ -782,12 +796,47 @@ export class Game {
     }
 
     ctx.restore();
+    if (this._salvageMessage) this._renderSalvageMessage(ctx);
+  }
+
+  // Data-core banner: prefix line plus the word-wrapped message, bottom centre, fading in and out.
+  _renderSalvageMessage(ctx) {
+    const { text, timer } = this._salvageMessage;
+    const elapsed = SALVAGE.messageDuration - timer;
+    const alpha = Math.max(0, Math.min(1, elapsed / SALVAGE.messageFade, timer / SALVAGE.messageFade));
+    ctx.save();
+    ctx.globalAlpha  = alpha;
+    ctx.font         = SALVAGE.messageFont;
+    ctx.fillStyle    = SALVAGE.messageColor;
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'bottom';
+    const lines = [];
+    let line = '';
+    for (const word of text.split(' ')) {
+      const test = line ? `${line} ${word}` : word;
+      if (line && ctx.measureText(test).width > SALVAGE.messageMaxWidth) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = test;
+      }
+    }
+    if (line) lines.push(line);
+    lines.unshift(`[ ${SALVAGE.messagePrefix} ]`);
+    const cx = CANVAS.width / 2;
+    let y = CANVAS.height - SALVAGE.messageBottom - (lines.length - 1) * SALVAGE.messageLineHeight;
+    for (const l of lines) {
+      ctx.fillText(l, cx, y);
+      y += SALVAGE.messageLineHeight;
+    }
+    ctx.restore();
   }
 
   _spawnInitialAsteroids(level) {
     const asteroids = [];
     this._pendingEnemySpawns = [];
     this._cargos = [];
+    this._salvage = [];
     const shipX = CANVAS.width / 2;
     const shipY = CANVAS.height / 2;
     const lvl = getLevel(level);
@@ -819,6 +868,18 @@ export class Game {
             y = Math.random() * CANVAS.height;
           } while (Math.hypot(x - shipX, y - shipY) < ASTEROID.safeRadius);
           this._cargos.push(new Cargo(x, y, entry));
+        }
+      } else if (entry.type === 'salvage') {
+        // `message` goes to one wreck of the group (its data core); the rest carry none.
+        const count = entry.count ?? 1;
+        const coreIndex = Math.floor(Math.random() * count);
+        for (let i = 0; i < count; i++) {
+          let x, y;
+          do {
+            x = Math.random() * CANVAS.width;
+            y = Math.random() * CANVAS.height;
+          } while (Math.hypot(x - shipX, y - shipY) < ASTEROID.safeRadius);
+          this._salvage.push(new Salvage(x, y, { ...entry, message: i === coreIndex ? entry.message : null }));
         }
       } else if (entry.type === 'mine') {
         for (let i = 0; i < (entry.count ?? 1); i++) {
@@ -1214,6 +1275,87 @@ export class Game {
         color:  CARGO.splinterColors[Math.floor(Math.random() * CARGO.splinterColors.length)],
       });
     }
+  }
+
+  // Shortest toroidal offset from a to b.
+  _wrappedDelta(a, b) {
+    let x = b.x - a.x;
+    let y = b.y - a.y;
+    if (x >  this.bounds.width  / 2) x -= this.bounds.width;
+    if (x < -this.bounds.width  / 2) x += this.bounds.width;
+    if (y >  this.bounds.height / 2) y -= this.bounds.height;
+    if (y < -this.bounds.height / 2) y += this.bounds.height;
+    return { x, y };
+  }
+
+  // Beam endpoints: the ship's nose and the near side of the wreck's hull,
+  // both in the ship's frame (the target may sit across a wrap edge).
+  _salvageBeamEnds(s) {
+    const nose = {
+      x: this.ship.pos.x + Math.cos(this.ship.angle) * SHIP.size,
+      y: this.ship.pos.y + Math.sin(this.ship.angle) * SHIP.size,
+    };
+    const d = this._wrappedDelta(nose, s.pos);
+    const len = Math.hypot(d.x, d.y) || 1;
+    const back = Math.min(len, s.radius * 0.5);
+    return { nose, impact: { x: nose.x + d.x - (d.x / len) * back, y: nose.y + d.y - (d.y / len) * back } };
+  }
+
+  _spawnSalvageSparks(s, dt) {
+    const { impact } = this._salvageBeamEnds(s);
+    const count = Math.floor(SALVAGE.sparkRate * dt + Math.random());
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = SALVAGE.sparkMinSpeed + Math.random() * (SALVAGE.sparkMaxSpeed - SALVAGE.sparkMinSpeed);
+      this._splinterParticles.push({
+        pos:    { x: impact.x, y: impact.y },
+        vel:    { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed },
+        age:    0,
+        maxAge: SALVAGE.sparkMinAge + Math.random() * (SALVAGE.sparkMaxAge - SALVAGE.sparkMinAge),
+        radius: 0.6 + Math.random() * 1.2,
+        color:  SALVAGE.sparkColors[Math.floor(Math.random() * SALVAGE.sparkColors.length)],
+      });
+    }
+  }
+
+  // Crackling beam from the ship's nose to the wreck: a straight bright core,
+  // a jittered outer arc re-rolled every frame, and a glow at the impact point.
+  _renderSalvageBeam(ctx) {
+    const s = this._salvage.find(w => w.beaming);
+    if (!s || this.ship.dead) return;
+    const { nose, impact } = this._salvageBeamEnds(s);
+    const dx = impact.x - nose.x;
+    const dy = impact.y - nose.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const px = -dy / len;
+    const py =  dx / len;
+    const flicker = 0.65 + 0.35 * Math.abs(Math.sin(performance.now() / 1000 * SALVAGE.beamFlickerHz * Math.PI));
+    drawAtWrappedPositions(nose, len, this.bounds, (x, y) => {
+      ctx.save();
+      ctx.globalAlpha = flicker;
+      ctx.lineWidth   = SALVAGE.beamWidth;
+      ctx.strokeStyle = SALVAGE.beamColor;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      for (let i = 1; i < SALVAGE.beamSegments; i++) {
+        const t = i / SALVAGE.beamSegments;
+        const j = (Math.random() * 2 - 1) * SALVAGE.beamJitter;
+        ctx.lineTo(x + dx * t + px * j, y + dy * t + py * j);
+      }
+      ctx.lineTo(x + dx, y + dy);
+      ctx.stroke();
+      ctx.lineWidth   = 1;
+      ctx.strokeStyle = SALVAGE.beamCoreColor;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + dx, y + dy);
+      ctx.stroke();
+      ctx.fillStyle = SALVAGE.beamCoreColor;
+      ctx.beginPath();
+      ctx.arc(x + dx, y + dy, SALVAGE.beamImpactRadius * flicker, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
   }
 
   _spawnCometTrail(comet, dt) {
@@ -1741,6 +1883,7 @@ export class Game {
     for (const b of this.bullets) b.update(dt, this.bounds);
     for (const a of this.asteroids) a.update(dt, this.bounds);
     for (const c of this._cargos) c.update(dt, this.bounds);
+    for (const s of this._salvage) s.update(dt, this.bounds);
     for (const c of this._civilians) c.update(dt, this.bounds);
     for (const c of this._civilians.filter(c => c.attached)) c.orbitAngle += CIVILIAN.orbitSpeed * dt;
     for (const m of this._mines) m.update(dt, this.bounds);
@@ -2182,6 +2325,57 @@ export class Game {
     }
     this._cargos = this._cargos.filter(c => !deadCargos.has(c));
 
+    // Bullets vs salvage: shooting a wreck scraps it for a few coins; loot and data core are lost.
+    const scrapped = new Set();
+    for (const b of this.bullets) {
+      if (b.dead) continue;
+      for (const s of this._salvage) {
+        if (!scrapped.has(s) && circlesOverlap(b, s, this.bounds)) {
+          b.dead = true;
+          scrapped.add(s);
+          this._spawnSplinterParticles(s.pos);
+          this._spawnResources(s.pos, s.scrap);
+          playCargoDestroy();
+          break;
+        }
+      }
+    }
+    if (scrapped.size > 0) this._salvage = this._salvage.filter(s => !scrapped.has(s));
+
+    // Salvage beam: the live ship locks onto the nearest wreck within its salvageRadius.
+    // That wreck's ring fills and throws sparks; every other wreck's ring drains.
+    let beamTarget = null;
+    let beamDist = Infinity;
+    if (!this.ship.dead) {
+      for (const s of this._salvage) {
+        const d = this._wrappedDelta(this.ship.pos, s.pos);
+        const dist = Math.hypot(d.x, d.y);
+        if (dist < s.salvageRadius && dist < beamDist) { beamTarget = s; beamDist = dist; }
+      }
+    }
+    if (beamTarget) {
+      startSalvageHum();
+      setSalvageHumProgress(beamTarget.progress);
+    } else {
+      stopSalvageHum();
+    }
+    const salvaged = new Set();
+    for (const s of this._salvage) {
+      s.beaming = s === beamTarget;
+      if (s.beaming) this._spawnSalvageSparks(s, dt);
+      if (s.tickSalvage(dt)) {
+        salvaged.add(s);
+        this._spawnResources(s.pos, s);
+        if (s.message) this._salvageMessage = { text: s.message, timer: SALVAGE.messageDuration };
+        playSalvageComplete();
+      }
+    }
+    if (salvaged.size > 0) this._salvage = this._salvage.filter(s => !salvaged.has(s));
+    if (this._salvageMessage) {
+      this._salvageMessage.timer -= dt;
+      if (this._salvageMessage.timer <= 0) this._salvageMessage = null;
+    }
+
     // Bullets vs mines: trigger shockwave, spent bullet.
     const triggeredMines = new Set();
     for (const b of this.bullets) {
@@ -2285,6 +2479,15 @@ export class Game {
         if (circlesOverlap(this.ship, a, this.bounds)) {
           this._killShip();
           break;
+        }
+      }
+      // Ship vs salvage wrecks: the hull is solid; ramming it costs a life. The wreck survives.
+      if (!this.ship.dead) {
+        for (const w of this._salvage) {
+          if (circlesOverlap(this.ship, w, this.bounds)) {
+            this._killShip();
+            break;
+          }
         }
       }
       // Enemy bullets vs ship.
@@ -2492,6 +2695,7 @@ export class Game {
         this.ship.radius = SHIP.size * 0.7;
         playWarpOut();
         stopThrust();
+        stopSalvageHum();
         this._wasThrusting = false;
       }
     }
@@ -2622,6 +2826,8 @@ export class Game {
     ctx.globalAlpha = 1;
 
     for (const a of this.asteroids) a.draw(ctx, this.bounds);
+    for (const s of this._salvage) s.draw(ctx, this.bounds);
+    this._renderSalvageBeam(ctx);
     for (const c of this._cargos) c.draw(ctx, this.bounds);
     for (const c of this._civilians) {
       if (!c.attached) c.draw(ctx, this.bounds);

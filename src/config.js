@@ -56,6 +56,7 @@ export const HUD = {
   iconPadding:  20,   // px from canvas right/top edges
   scorePadding: 16,   // px from canvas left/top edges
   scoreSymbol:  '§',  // space bucks currency glyph
+  sandboxStartBucks: 10000, // starting § for a new game on Level 0 (dev sandbox)
 };
 
 export const COIN = {
@@ -135,6 +136,64 @@ export const CARGO = {
   maxPlatinum:  0,
   minDilithium: 0,
   maxDilithium: 0,
+};
+
+export const SALVAGE = {
+  // Drifting derelict ship. Stay within salvageRadius and the ship fires a salvage
+  // beam that cuts it open, filling the progress ring; when full it drops its loot
+  // (plus the data-core message, if it carries one). Only the nearest wreck in range is beamed.
+  // Shooting it scraps it: a few coins, no loot, no message. Always optional.
+  size:             24,    // hull drawing scale (px per shape unit)
+  radius:           15,    // collision radius vs bullets and the ship (the hulls are narrow)
+  speedMin:         6,     // px/s drift
+  speedMax:         18,
+  rotationMin:      0.05,  // rad/s
+  rotationMax:      0.2,
+  salvageRadius:    80,    // px, ship centre to wreck centre, for the beam to lock on
+  salvageTime:      2.5,   // seconds of beaming to complete
+  drainTime:        1.5,   // seconds for a full ring to drain once the ship leaves
+  color:            '#8fa3b8', // steel grey hull
+  hullLineWidth:    1.5,
+  detailColor:      '#5a6a7a', // panel lines, windows, scorch marks
+  ringColor:        '#6cf',    // progress arc
+  ringWidth:        3,
+  ringGap:          9,     // px between hull radius and the progress ring
+  // Salvage beam from the ship nose to the wreck while in range.
+  beamColor:        '#6cf',
+  beamCoreColor:    '#e8fbff',
+  beamWidth:        2,
+  beamSegments:     9,     // jagged segments in the crackling outer beam
+  beamJitter:       4,     // px max sideways offset per segment
+  beamFlickerHz:    18,    // alpha flicker rate
+  beamImpactRadius: 4,     // glow dot where the beam meets the hull
+  sparkRate:        60,    // sparks per second at the impact point
+  sparkMinSpeed:    30,    // px/s
+  sparkMaxSpeed:    110,
+  sparkMinAge:      0.15,  // seconds
+  sparkMaxAge:      0.45,
+  sparkColors:      ['#fff', '#cff', '#6cf', '#fd8'],
+  coreColor:        '#0ff',    // blinking light on wrecks carrying a data core
+  coreRadius:       2.5,
+  coreBlinkHz:      1.5,
+  // Loot on a completed salvage (per-spawn overridable: minCoins, maxCoins, ...).
+  minCoins:         8,
+  maxCoins:         14,
+  minPlatinum:      1,
+  maxPlatinum:      2,
+  minDilithium:     0,
+  maxDilithium:     0,
+  // Loot when shot instead (per-spawn overridable: scrapMinCoins, scrapMaxCoins).
+  scrapMinCoins:    1,
+  scrapMaxCoins:    2,
+  // Data-core message banner, shown at the bottom of the screen.
+  messagePrefix:    'DATA CORE RECOVERED',
+  messageDuration:  7,     // seconds on screen (including fades)
+  messageFade:      0.6,   // seconds of fade in / fade out
+  messageColor:     '#0ff',
+  messageFont:      '14px "Courier New", monospace',
+  messageLineHeight: 18,
+  messageMaxWidth:  560,   // px before wrapping
+  messageBottom:    24,    // px from the bottom edge to the last line
 };
 
 export const COMET = {
