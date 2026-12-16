@@ -1,13 +1,12 @@
 // Tagged template for multi-line story text in src/levels.js.
 //
 //   storytext: story`
-//     First paragraph. Wrap the lines wherever you like,
-//     and use 'quotes' and "quotes" freely.
+//     First paragraph, all on one line (turn on word wrap with Alt+Z to read it). Use 'quotes' and "quotes" freely.
 //
 //     A blank line starts a new paragraph.
 //   `,
 //
-// Each line is trimmed, lines within a paragraph are joined with a space,
+// Each line is trimmed. A stray line break inside a paragraph is harmless: those lines are joined with a space,
 // and paragraphs are joined with a blank line ('\n\n'), which is the format
 // the station's story panel expects. Leading and trailing blank lines are
 // dropped.

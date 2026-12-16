@@ -100,14 +100,13 @@ Enemies do not count toward level completion (all non-optional asteroid types mu
 
 ```js
 storytext: story`
-  First paragraph. Wrap lines wherever you like; they're joined with spaces.
-  Apostrophes and "quotes" need no escaping.
+  First paragraph, all on one line. Apostrophes and "quotes" need no escaping.
 
   A blank line starts a new paragraph.
 `,
 ```
 
-Indentation and line wrapping in the source don't matter: the game word-wraps the text to fit the right-side story panel. A `null` value skips the story phase entirely. The panel uses an "INCOMING TRANSMISSION" heading and is dismissed with **Space**.
+Keep each paragraph on one line and turn on the editor's word wrap (Alt+Z in VS Code) to read it. Indentation doesn't matter, and an accidental line break inside a paragraph is joined back with a space. The game word-wraps the text to fit the right-side story panel. A `null` value skips the story phase entirely. The panel uses an "INCOMING TRANSMISSION" heading and is dismissed with **Space**.
 
 ## `getLevel(n)` fallback
 

@@ -17,7 +17,7 @@ Task: $ARGUMENTS
 - `id` must equal the 1-based array position.
 - Only use supported spawn types. An unknown type is **skipped at runtime with only a console warning**, and `check:levels` reports it as an error. Types listed as planned in the levels.js header (not marked DONE) are skipped until they're built; to build one, use the `add-entity` skill first.
 - A spawn option that isn't listed in LEVELS.md for that type is silently ignored. Check `_spawnInitialAsteroids` if unsure.
-- Story text: match the existing voice (dry, sardonic Commander narrator). Write it as a ``story`...` `` tagged template (see any existing level): plain prose, a blank line between paragraphs, no `\n` or quote escaping. Keep it a similar length to its neighbours.
+- Story text: match the existing voice (dry, sardonic Commander narrator). Write it as a ``story`...` `` tagged template (see any existing level): plain prose, each paragraph on one line, a blank line between paragraphs, no `\n` or quote escaping. Keep it a similar length to its neighbours.
 - `LEVEL_ZERO` is the user's personal dev sandbox (Shift+0 on the title screen). Its spawn list changes constantly, so don't tidy or "fix" it unless asked, and don't document its contents in LEVELS.md.
 
 ## Steps
