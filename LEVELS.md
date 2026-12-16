@@ -15,7 +15,7 @@ Each entry in the `LEVELS` array has:
 
 ### `spawn` entries
 
-Each entry in `spawn` is `{ type: string, count: number, ...options }`. `type` is either an `ASTEROID.sizes` key (`'large'`, `'medium'`, `'small'`, etc.), `'enemy'`, `'cargo'`, `'salvage'`, `'mine'`, or another entity type below. Multiple entries are supported — e.g., a mix of large asteroids and an enemy on the same level.
+Each entry in `spawn` is `{ type: string, count: number, ...options }`. `type` is either an `ASTEROID.sizes` key (`'large'`, `'medium'`, `'small'`, etc.), `'enemy'`, `'cargo'`, `'salvage'`, `'beacon'`, `'mine'`, or another entity type below. Multiple entries are supported — e.g., a mix of large asteroids and an enemy on the same level.
 
 **Asteroid entries** — placed at random positions at least `ASTEROID.safeRadius` px from the ship start point. Spawn is called once when `_advanceLevel` runs; the objects drift in place until the player launches.
 
@@ -69,6 +69,21 @@ Enemies do not count toward level completion (all non-optional asteroid types mu
 | `scrapMinCoins`  | number | 1       | Min space bucks when the wreck is shot instead            |
 | `scrapMaxCoins`  | number | 2       | Max space bucks when the wreck is shot instead            |
 
+**Beacon entries**: a fake distress beacon, the lure for an ambush. It's a slowly drifting cyan diamond with an antenna, pulsing rings and a faint dashed circle showing its `triggerRadius`, placed well clear of the ship's start. Hover inside that circle and a hail arc fills over `hailTime`, with a sonar beep that speeds up and rises in pitch; leave and it drains over `BEACON.hailDrainTime`. When the arc is full the trap springs: the beacon turns red and stops drifting, a glitchy sting plays, and a blinking red marker appears at each landing point on a ring `BEACON.waveRadius` px around it (never closer than `BEACON.waveMinShipDist` to the ship). After `BEACON.springTime` the `wave` lands on the markers. At that moment a **jackpot** appears above the beacon: a § value and a bar that drain from full to `jackpotFloor` over `jackpotDrainTime`. When every wave member is dead, the jackpot pays out at the beacon as coins, platinum and dilithium (scaled by what's left), with a rising arpeggio. Bullets and the ship pass through the beacon. **A beacon blocks level completion** until it has been sprung and its wave beaten. Wave members are built the same way as top-level spawns of their type and carry their own loot options. Defaults live in `BEACON` in `src/config.js`.
+
+| Beacon option       | Type   | Default | Description                                                     |
+|---------------------|--------|---------|-----------------------------------------------------------------|
+| `count`             | number | —       | Number of beacons to place                                      |
+| `wave`              | array  | `[]`    | Spawn entries that land when the trap springs. Types: `enemy`, `drone`, `bomber`, `stealth` (`BEACON.waveTypes`); `minSpawnTime`/`maxSpawnTime` are ignored. `check:levels` validates them |
+| `triggerRadius`     | number | 110     | Hail range, ship centre to beacon centre (px)                   |
+| `hailTime`          | number | 2.0     | Seconds in range to spring the trap                             |
+| `speed`             | number | 8       | Drift speed before it springs (px/s)                            |
+| `jackpotCoins`      | number | 40      | Full jackpot coins                                              |
+| `jackpotPlatinum`   | number | 4       | Full jackpot platinum                                           |
+| `jackpotDilithium`  | number | 0       | Full jackpot dilithium                                          |
+| `jackpotDrainTime`  | number | 25      | Seconds for the jackpot to drain from full to the floor         |
+| `jackpotFloor`      | number | 0.25    | Fraction of the jackpot paid however slow the clear             |
+
 **Mine entries** — slowly drifting hazards placed at random safe positions at level start. When shot or collided with, the mine is destroyed and an expanding shockwave ring erupts outward. The shockwave kills the player when the ring sweeps over the ship. Mines do not drop loot. All mines must be destroyed for the exit wormhole to appear.
 
 | Mine option         | Type   | Default   | Description                                   |
@@ -119,7 +134,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 | 4     | Welcome Aboard the Rusty Lemon  | 4 large                                                                             |
 | 5     | The Wrangler                    | 3 large · **boss** (hp 12, speed 25, spawns 6–10 s, drops 25–35 coins + 2–4 ₧)    |
 | 6     | Salvage Rights                  | 3 large · 4 salvage                                                                 |
-| 7     | Distress Becomes You            | 1 beacon · 2 large · 3 enemies (hp 1, spawns 8–14 s)                               |
+| 7     | Distress Becomes You            | 1 beacon (wave: 3 enemies, hp 1) · 2 large                                          |
 | 8     | The Suit From Sector 12         | 2 large · 5 enemies (hp 1, spawns 4–10 s)                                          |
 | 9     | Pretty in Purple                | 2 large · 3 fragile                                                                 |
 | 10    | The Hollow                      | 2 fragile · 2 large · **boss** (hp 25, spawns 5–8 s) · 3 enemies (spawns 12–20 s) |
@@ -127,7 +142,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 **Notes:**
 - L5 introduces the first named boss — The Wrangler.
 - L6 introduces salvage: fly close to a derelict and the ship's salvage beam cuts it open. Each salvage level (6, 27, 36, 41) carries one data-core message.
-- L7 introduces the beacon entity (not yet implemented).
+- L7 introduces the beacon: a fake distress call that springs an ambush of 3 enemies, with a draining jackpot for a fast clear.
 - L9 introduces fragile asteroids (purple; 1 shot → 10 small shards).
 - L10 is the first Act I boss fight — The Hollow.
 

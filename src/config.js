@@ -196,6 +196,54 @@ export const SALVAGE = {
   messageBottom:    24,    // px from the bottom edge to the last line
 };
 
+export const BEACON = {
+  // Fake distress beacon: a lure. Hover within triggerRadius and the hail bar fills;
+  // when full the beacon turns red, marks spawn points around itself for springTime,
+  // then the per-spawn `wave` warps in. A jackpot appears the moment the wave lands
+  // and drains while it lives: clear the wave fast to bank more. Must be triggered
+  // (and its wave cleared) to finish the level. Bullets and the ship pass through it.
+  size:             12,    // diamond half-height (px)
+  radius:           12,    // nominal radius (wrapped drawing / placement)
+  speed:            8,     // px/s drift
+  triggerRadius:    110,   // px, ship centre to beacon centre, for hailing
+  hailTime:         2.0,   // seconds inside triggerRadius to spring the trap
+  hailDrainTime:    1.2,   // seconds for a full hail bar to drain once the ship leaves
+  springTime:       1.4,   // seconds of telegraph (red beacon + spawn markers) before the wave lands
+  waveRadius:       190,   // px from the beacon where wave members appear
+  waveMinShipDist:  140,   // px: wave members never land closer than this to the ship
+  waveTypes:        ['enemy', 'drone', 'bomber', 'stealth'], // spawn types allowed in `wave`
+  // Jackpot (per-spawn overridable: jackpotCoins, jackpotPlatinum, jackpotDilithium, jackpotDrainTime, jackpotFloor)
+  jackpotCoins:     40,    // full value when the wave lands
+  jackpotPlatinum:  4,
+  jackpotDilithium: 0,
+  jackpotDrainTime: 25,    // seconds to drain from full to the floor
+  jackpotFloor:     0.25,  // fraction still paid however slow you are
+  // Look
+  color:            '#4ef',    // friendly cyan while idle / hailing
+  trapColor:        '#f43',    // red once sprung
+  pulseHz:          0.8,       // idle ring pulses per second (speeds up with hail progress)
+  pulseHzMax:       4,
+  pulseRings:       2,         // concentric expanding rings
+  pulseMaxRadius:   60,        // px, how far a pulse ring expands
+  antennaLength:    10,        // px mast above the diamond
+  triggerRingAlpha: 0.15,      // faint dashed circle showing triggerRadius
+  hailRingGap:      8,         // px between the diamond and the hail progress arc
+  hailRingWidth:    3,
+  markerRadius:     16,        // spawn-point telegraph circle
+  markerBlinkHz:    8,
+  markerDimAlpha:   0.35,      // marker alpha on the off-beat of its blink
+  pingInterval:     0.5,       // seconds between hail beeps at 0 progress …
+  pingIntervalMin:  0.08,      // … shrinking to this at full progress
+  // Jackpot readout above the beacon
+  jackpotColor:     '#fd4',
+  jackpotFont:      'bold 14px "Courier New", monospace',
+  jackpotOffset:    34,        // px above the beacon centre
+  jackpotBarWidth:  70,
+  jackpotBarHeight: 4,
+  jackpotBarGap:    6,         // px between text baseline and bar
+  jackpotEdgeMargin: 20,       // px the readout keeps from the screen edges
+};
+
 export const COMET = {
   radius:       8,        // visual + collision radius px
   speedMin:     320,      // px/s

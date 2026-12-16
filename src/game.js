@@ -1,4 +1,4 @@
-import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE } from './config.js';
+import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON } from './config.js';
 import UPGRADES from './upgrades.json';
 import { getLevel } from './levels.js';
 import { Ship } from './entities/ship.js';
@@ -10,6 +10,7 @@ import { Stealth } from './entities/stealth.js';
 import { Bomber } from './entities/bomber.js';
 import { Cargo } from './entities/cargo.js';
 import { Salvage } from './entities/salvage.js';
+import { Beacon } from './entities/beacon.js';
 import { Mine } from './entities/mine.js';
 import { Comet } from './entities/comet.js';
 import { Blackhole } from './entities/blackhole.js';
@@ -28,6 +29,7 @@ import {
   playWarpOut, playWarpIn,
   playCivilianWarp, playCivilianDestroy, playCivilianAttach, playSalvageComplete,
   startSalvageHum, stopSalvageHum, setSalvageHumProgress,
+  playBeaconPing, playBeaconSpring, playBeaconJackpot,
   playMenuNav, playMenuSelect,
   startThrust, stopThrust,
 } from './audio.js';
@@ -78,6 +80,7 @@ export class Game {
     this._plasmaExposure      = 0;
     this._civilians           = [];
     this._salvage             = [];
+    this._beacons             = [];
     this._salvageMessage      = null; // { text, timer } data-core banner
     this._score        = 0;
     this._lives       = HUD.lives;
@@ -290,6 +293,7 @@ export class Game {
     this._plasmaExposure      = 0;
     this._civilians           = [];
     this._salvage             = [];
+    this._beacons             = [];
     this._salvageMessage      = null; // { text, timer } data-core banner
     this.ship.radius = SHIP.size * 0.7;
     this._score        = level === 0 ? HUD.sandboxStartBucks : 0;
@@ -555,6 +559,7 @@ export class Game {
     this._plasmaExposure      = 0;
     this._civilians           = [];
     this._salvage             = [];
+    this._beacons             = [];
     this._salvageMessage      = null; // { text, timer } data-core banner
     this.ship.radius = SHIP.size * 0.7;
     this._warpPhase           = 'none';
@@ -586,6 +591,7 @@ export class Game {
     for (const pc of this._plasmaClouds) pc.update(dt, this.bounds);
     for (const c of this._cargos) c.update(dt, this.bounds);
     for (const s of this._salvage) s.update(dt, this.bounds);
+    for (const b of this._beacons) b.update(dt, this.bounds);
     for (const c of this._civilians) c.update(dt, this.bounds);
     if (this._enterTimer >= WORMHOLE.enterDuration) {
       this._entryWormhole = null;
@@ -610,6 +616,7 @@ export class Game {
     for (const bh of this._blackholes) bh.draw(ctx);
     for (const a of this.asteroids) a.draw(ctx, this.bounds);
     for (const s of this._salvage) s.draw(ctx, this.bounds);
+    for (const b of this._beacons) b.draw(ctx, this.bounds);
     for (const c of this._cargos) c.draw(ctx, this.bounds);
     for (const c of this._civilians) if (!c.attached) c.draw(ctx, this.bounds);
 
@@ -837,6 +844,7 @@ export class Game {
     this._pendingEnemySpawns = [];
     this._cargos = [];
     this._salvage = [];
+    this._beacons = [];
     const shipX = CANVAS.width / 2;
     const shipY = CANVAS.height / 2;
     const lvl = getLevel(level);
@@ -919,63 +927,23 @@ export class Game {
             { size: entry.size, speed: entry.speed },
           ));
         }
-      } else if (entry.type === 'stealth') {
+      } else if (entry.type === 'stealth' || entry.type === 'drone' || entry.type === 'bomber') {
         for (let i = 0; i < (entry.count ?? 1); i++) {
           let x, y;
           do {
             x = Math.random() * CANVAS.width;
             y = Math.random() * CANVAS.height;
           } while (Math.hypot(x - shipX, y - shipY) < ASTEROID.safeRadius);
-          this._stealth.push(new Stealth(x, y, {
-            hp:           entry.hp           ?? STEALTH.hp,
-            speed:        entry.speed        ?? 60,
-            shotInterval: entry.shotInterval ?? STEALTH.shotInterval,
-            minCoins:     entry.minCoins     ?? 0,
-            maxCoins:     entry.maxCoins     ?? 0,
-            minPlatinum:  entry.minPlatinum  ?? 0,
-            maxPlatinum:  entry.maxPlatinum  ?? 0,
-            minDilithium: entry.minDilithium ?? 0,
-            maxDilithium: entry.maxDilithium ?? 0,
-          }));
+          this._spawnHostile(entry.type, x, y, entry);
         }
-      } else if (entry.type === 'drone') {
+      } else if (entry.type === 'beacon') {
         for (let i = 0; i < (entry.count ?? 1); i++) {
           let x, y;
           do {
             x = Math.random() * CANVAS.width;
             y = Math.random() * CANVAS.height;
-          } while (Math.hypot(x - shipX, y - shipY) < ASTEROID.safeRadius);
-          this._drones.push(new Drone(x, y, {
-            hp:           entry.hp           ?? DRONE.hp,
-            speed:        entry.speed        ?? DRONE.speed,
-            accel:        entry.accel        ?? DRONE.accel,
-            turnRate:     entry.turnRate     ?? DRONE.turnRate,
-            minCoins:     entry.minCoins     ?? 0,
-            maxCoins:     entry.maxCoins     ?? 0,
-            minPlatinum:  entry.minPlatinum  ?? 0,
-            maxPlatinum:  entry.maxPlatinum  ?? 0,
-            minDilithium: entry.minDilithium ?? 0,
-            maxDilithium: entry.maxDilithium ?? 0,
-          }));
-        }
-      } else if (entry.type === 'bomber') {
-        for (let i = 0; i < (entry.count ?? 1); i++) {
-          let x, y;
-          do {
-            x = Math.random() * CANVAS.width;
-            y = Math.random() * CANVAS.height;
-          } while (Math.hypot(x - shipX, y - shipY) < ASTEROID.safeRadius);
-          this._bombers.push(new Bomber(x, y, {
-            hp:           entry.hp           ?? BOMBER.hp,
-            speed:        entry.speed        ?? BOMBER.speed,
-            shotInterval: entry.shotInterval ?? BOMBER.shotInterval,
-            minCoins:     entry.minCoins     ?? 0,
-            maxCoins:     entry.maxCoins     ?? 0,
-            minPlatinum:  entry.minPlatinum  ?? 0,
-            maxPlatinum:  entry.maxPlatinum  ?? 0,
-            minDilithium: entry.minDilithium ?? 0,
-            maxDilithium: entry.maxDilithium ?? 0,
-          }));
+          } while (Math.hypot(x - shipX, y - shipY) < ASTEROID.safeRadius + BEACON.triggerRadius);
+          this._beacons.push(new Beacon(x, y, entry));
         }
       } else if (entry.type === 'civilian') {
         for (let i = 0; i < (entry.count ?? 1); i++) {
@@ -1008,6 +976,142 @@ export class Game {
       }
     }
     return asteroids;
+  }
+
+  _lootOpts(src) {
+    return {
+      minCoins:     src.minCoins     ?? 0,
+      maxCoins:     src.maxCoins     ?? 0,
+      minPlatinum:  src.minPlatinum  ?? 0,
+      maxPlatinum:  src.maxPlatinum  ?? 0,
+      minDilithium: src.minDilithium ?? 0,
+      maxDilithium: src.maxDilithium ?? 0,
+    };
+  }
+
+  // Build a hostile from a spawn entry, add it to its array and return it.
+  // Shared by level spawns, timed enemy spawns and beacon waves (BEACON.waveTypes).
+  _spawnHostile(type, x, y, entry) {
+    const loot = this._lootOpts(entry);
+    switch (type) {
+      case 'enemy': {
+        const e = new Enemy(x, y, {
+          speed:        entry.speed        ?? 60,
+          shotInterval: entry.shotInterval ?? 1,
+          hp:           entry.hp           ?? 1,
+          size:         entry.size         ?? undefined,
+          shield:       entry.shield       ?? 0,
+          ...loot,
+        });
+        this._enemies.push(e);
+        return e;
+      }
+      case 'stealth': {
+        const s = new Stealth(x, y, {
+          hp:           entry.hp           ?? STEALTH.hp,
+          speed:        entry.speed        ?? 60,
+          shotInterval: entry.shotInterval ?? STEALTH.shotInterval,
+          ...loot,
+        });
+        this._stealth.push(s);
+        return s;
+      }
+      case 'drone': {
+        const d = new Drone(x, y, {
+          hp:       entry.hp       ?? DRONE.hp,
+          speed:    entry.speed    ?? DRONE.speed,
+          accel:    entry.accel    ?? DRONE.accel,
+          turnRate: entry.turnRate ?? DRONE.turnRate,
+          ...loot,
+        });
+        this._drones.push(d);
+        return d;
+      }
+      case 'bomber': {
+        const b = new Bomber(x, y, {
+          hp:           entry.hp           ?? BOMBER.hp,
+          speed:        entry.speed        ?? BOMBER.speed,
+          shotInterval: entry.shotInterval ?? BOMBER.shotInterval,
+          ...loot,
+        });
+        this._bombers.push(b);
+        return b;
+      }
+      default:
+        console.warn(`Spawn type '${type}' can't be spawned as a hostile; skipping.`);
+        return null;
+    }
+  }
+
+  _hostileAlive(h) {
+    return this._enemies.includes(h) || this._drones.includes(h) ||
+           this._stealth.includes(h) || this._bombers.includes(h);
+  }
+
+  // Landing points for a beacon's wave: evenly spaced on a ring around it,
+  // nudged round the ring when a point would land on top of the ship.
+  _beaconMarkers(b) {
+    const n = b.wave.reduce((sum, e) => sum + (e.count ?? 1), 0);
+    const markers = [];
+    const base = Math.random() * Math.PI * 2;
+    for (let i = 0; i < n; i++) {
+      let angle = base + (i / n) * Math.PI * 2;
+      let p;
+      for (let tries = 0; tries < 16; tries++) {
+        p = {
+          x: b.pos.x + Math.cos(angle) * BEACON.waveRadius,
+          y: b.pos.y + Math.sin(angle) * BEACON.waveRadius,
+        };
+        wrap(p, this.bounds.width, this.bounds.height);
+        const d = this._wrappedDelta(this.ship.pos, p);
+        if (Math.hypot(d.x, d.y) >= BEACON.waveMinShipDist) break;
+        angle += 0.4;
+      }
+      markers.push(p);
+    }
+    return markers;
+  }
+
+  // Beacons: hail while the ship is in range → telegraph → wave lands → jackpot
+  // drains until the wave is cleared, then pays out at the beacon.
+  _updateBeacons(dt) {
+    for (const b of this._beacons) {
+      if (b.state === 'idle') {
+        let inRange = false;
+        if (!this.ship.dead) {
+          const d = this._wrappedDelta(this.ship.pos, b.pos);
+          inRange = Math.hypot(d.x, d.y) < b.triggerRadius;
+        }
+        const r = b.tickHail(dt, inRange);
+        if (r === 'ping') playBeaconPing(b.progress);
+        if (r === 'sprung') { b.spring(this._beaconMarkers(b)); playBeaconSpring(); }
+      } else if (b.state === 'springing') {
+        b.springTimer -= dt;
+        if (b.springTimer <= 0) {
+          const hadEnemies = this._enemies.length + this._drones.length + this._stealth.length + this._bombers.length > 0;
+          let k = 0;
+          for (const entry of b.wave) {
+            for (let i = 0; i < (entry.count ?? 1); i++) {
+              const m = b.markers[k++];
+              const h = this._spawnHostile(entry.type, m.x, m.y, entry);
+              if (h) b.members.push(h);
+            }
+          }
+          b.markers = [];
+          b.state = 'ambush';
+          playWarpIn();
+          if (!hadEnemies && b.members.length > 0) playMusic('enemy');
+        }
+      } else if (b.state === 'ambush') {
+        b.members = b.members.filter(h => this._hostileAlive(h));
+        if (b.members.length === 0) {
+          this._spawnResources(b.pos, b.jackpotLoot());
+          playBeaconJackpot();
+          b.state = 'done';
+        }
+      }
+    }
+    this._beacons = this._beacons.filter(b => b.state !== 'done');
   }
 
   splitAsteroid(asteroid) {
@@ -1884,6 +1988,7 @@ export class Game {
     for (const a of this.asteroids) a.update(dt, this.bounds);
     for (const c of this._cargos) c.update(dt, this.bounds);
     for (const s of this._salvage) s.update(dt, this.bounds);
+    for (const b of this._beacons) b.update(dt, this.bounds);
     for (const c of this._civilians) c.update(dt, this.bounds);
     for (const c of this._civilians.filter(c => c.attached)) c.orbitAngle += CIVILIAN.orbitSpeed * dt;
     for (const m of this._mines) m.update(dt, this.bounds);
@@ -1960,7 +2065,7 @@ export class Game {
           x = Math.random() * CANVAS.width;
           y = Math.random() * CANVAS.height;
         } while (Math.hypot(x - this.ship.pos.x, y - this.ship.pos.y) < ASTEROID.safeRadius);
-        this._enemies.push(new Enemy(x, y, { speed: p.speed, shotInterval: p.shotInterval, hp: p.hp, size: p.size, shield: p.shield, minCoins: p.minCoins, maxCoins: p.maxCoins, minPlatinum: p.minPlatinum, maxPlatinum: p.maxPlatinum, minDilithium: p.minDilithium, maxDilithium: p.maxDilithium }));
+        this._spawnHostile('enemy', x, y, p);
       }
       if (!hadEnemies && this._enemies.length > 0) playMusic('enemy');
     }
@@ -2371,6 +2476,8 @@ export class Game {
       }
     }
     if (salvaged.size > 0) this._salvage = this._salvage.filter(s => !salvaged.has(s));
+
+    if (this._state === 'playing') this._updateBeacons(dt);
     if (this._salvageMessage) {
       this._salvageMessage.timer -= dt;
       if (this._salvageMessage.timer <= 0) this._salvageMessage = null;
@@ -2665,7 +2772,7 @@ export class Game {
     }
     this._civilians = this._civilians.filter(c => !c.dead);
 
-    // Level complete: all required asteroids, enemies, drones, stealth, mines, and comets cleared.
+    // Level complete: all required asteroids, enemies, drones, stealth, mines and comets cleared, and every beacon sprung and its wave beaten.
     if (this._state === 'playing' &&
         this.asteroids.filter(a => !a.optional).length === 0 &&
         this._enemies.length === 0 &&
@@ -2675,7 +2782,8 @@ export class Game {
         this._bombers.length === 0 &&
         this._missiles.length === 0 &&
         this._mines.length === 0 &&
-        this._comets.length === 0) {
+        this._comets.length === 0 &&
+        this._beacons.length === 0) {
       this._state = 'levelcomplete';
       this._exitWormhole = this._spawnExitWormhole();
       playMusic('victory');
@@ -2828,6 +2936,7 @@ export class Game {
     for (const a of this.asteroids) a.draw(ctx, this.bounds);
     for (const s of this._salvage) s.draw(ctx, this.bounds);
     this._renderSalvageBeam(ctx);
+    for (const b of this._beacons) b.draw(ctx, this.bounds);
     for (const c of this._cargos) c.draw(ctx, this.bounds);
     for (const c of this._civilians) {
       if (!c.attached) c.draw(ctx, this.bounds);

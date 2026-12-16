@@ -1,18 +1,76 @@
-## FUTURE.md
+# FUTURE.md
 
-This files contains a list of features that I need to prioritze and build
+The backlog: ideas worth building, roughly grouped. When something ships, delete it from here.
+When a brainstorm produces ideas that don't get built straight away, add them here so they aren't lost.
 
-Not yet implemented: 
-**Enemies**
-- Have enemies eventuall spawn that shoot back 
-**hyperspace**
-- A power of the ship to instantly warp to another location
-**high scores**
-- Keep track of high scores
-- Don't forget to display final score on the game over screen! 
-**Different targets**
-- Things other than asteroids to kill for money
-**Asteroids have health**
-- Give asteroids health so that they're harder to kill
+---
 
+## Next up
 
+### Beacon loot crate
+The beacon (v0.21) pays a draining jackpot. A second reward idea to layer on:
+- When a beacon's wave is cleared, it also drops a **crate** (shoot it or fly into it to open).
+- The crate holds a guaranteed dilithium **or** a temporary power-up, e.g. spread shot for 20 s.
+- This is a cheap way to try the build-changing upgrades (see Upgrades) before building the full system.
+- A spawn option such as `crate: 'spread' | 'dilithium' | 'random'` would let a level choose.
+
+### Other beacon ideas (not built)
+- **Jam it:** shooting the beacon before it finishes hailing jams it, for a smaller wave and a smaller reward.
+- **Greed bonus:** trigger it while rocks are still alive for a bigger multiplier.
+- **Ambush multiplier:** kills during the ambush pay ×2 coins.
+- **Lore:** some beacons carry a data-core message (Captain Chen thread), as salvage wrecks do.
+- **Off-screen edge arrow** pointing at an unsprung beacon (only matters if the world ever outgrows the screen).
+
+---
+
+## Entities
+
+### Defend target ("outpost" / "survivor pod" / "relay"): separate from the beacon
+A stationary object with an HP bar that enemies target. Survive N seconds, or clear the wave, while it lives, for a bonus.
+It's different from `civilian`, which is an escort that attaches to the ship. A natural payoff for the "the fifth beacon was real" story beat in a later act.
+- Could start life as a beacon with `real: true` that releases the pod instead of an ambush.
+
+### Remaining planned spawn types
+`mothership`, `shielded`, `doppel`. `npm run check:levels` lists the levels that are waiting on each.
+
+---
+
+## Feel and pace (from the "game feels slow / not modern" review)
+Hold-to-fire, faster thrust and the coin magnet shipped in v0.18. The rest:
+- **Juice:** small screen shake on asteroid breaks, a 30–50 ms hit-stop on large kills, pitch-varied fire sounds at high fire rates, and a coin-pickup sound that rises in pitch as you chain pickups.
+- **Dead-time fixes:** auto-collect (or global magnet) leftover coins when the level clears; spawn the exit wormhole near the ship.
+- **Early-level density:** once the faster fire rate has had some play, check whether L1–4 (1–4 large rocks) still feel empty. Consider large + a few smalls, or bringing drones in sooner.
+- **Heat/ammo meter (optional):** bursts of ~6 fast shots and a short reload, if the ship should feel "rusty" again.
+
+---
+
+## Upgrades
+- **Upgrades that change how you play** (the biggest remaining "modern feel" item):
+  - spread shot (2 → 3 → 5 bullets)
+  - piercing (bullets pass through smalls)
+  - rear gun
+  - ricochet (bounce to the nearest rock)
+  - damage +1 (large rocks in 2 hits, then 1)
+- **Delivery, a design decision to settle first:**
+  - cheaper, more frequent station purchases, **or**
+  - Archero-style "pick 1 of 3" perks at each level end that last for the current run, on top of the permanent station upgrades
+- Rebalance upgrade prices now that each tier is a smaller step (flagged after v0.18).
+
+---
+
+## Ship abilities
+- **Hyperspace:** instantly warp to another location (classic panic button; maybe a cooldown or a cost).
+
+---
+
+## Meta
+- **High scores:** keep and display them (localStorage), and show the final score on the game-over screen.
+
+---
+
+## Housekeeping
+- `package.json` still says `"name": "asteroids"`, `"version": "0.1.0"`.
+- README.md still says "Asteroids… a modern take on the 1979 arcade classic".
+- LEVELS.md says L16–17 civilians are "not yet implemented", but `civilian` exists.
+- Split `game.js` (~3k lines): state modules, `particles.js`, a spawn registry, named collision passes. Do this on a branch with the tests as a safety net.
+- Remove the now-unused coin-shot effects (`_spawnCoinParticles`, `_spawnPlatinumParticles`, `playCoinDestroy`) once v0.18 pace is settled.

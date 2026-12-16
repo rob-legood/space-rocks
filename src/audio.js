@@ -294,6 +294,51 @@ export function playSalvageComplete() {
   });
 }
 
+export function playBeaconPing(progress) {
+  // Short sonar blip; pitch climbs as the hail bar fills.
+  const f = 880 * Math.pow(2, progress);
+  sweep('sine', f, f * 0.98, 0.07, 0.12);
+}
+
+export function playBeaconSpring() {
+  // Glitchy trap sting: a stuttering square drop over a noise crackle.
+  const c = ac();
+  [0, 0.07, 0.14].forEach((delay, i) => {
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.connect(g);
+    g.connect(c.destination);
+    o.type = 'square';
+    const onset = c.currentTime + delay;
+    o.frequency.setValueAtTime(700 - i * 180, onset);
+    o.frequency.exponentialRampToValueAtTime(90, onset + 0.18);
+    g.gain.setValueAtTime(0.14, onset);
+    g.gain.exponentialRampToValueAtTime(0.001, onset + 0.18);
+    o.start(onset);
+    o.stop(onset + 0.18);
+  });
+  noiseBurst(1800, 1.5, 0.35, 0.18);
+}
+
+export function playBeaconJackpot() {
+  // Bright five-note arpeggio: the ambush is cleared and the jackpot pays out.
+  const c = ac();
+  [523, 659, 784, 1047, 1319].forEach((freq, i) => {
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.connect(g);
+    g.connect(c.destination);
+    o.type = 'triangle';
+    o.frequency.value = freq;
+    const onset = c.currentTime + i * 0.06;
+    g.gain.setValueAtTime(0, onset);
+    g.gain.linearRampToValueAtTime(0.2, onset + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.001, onset + 0.22);
+    o.start(onset);
+    o.stop(onset + 0.22);
+  });
+}
+
 // ── Menu sounds ───────────────────────────────────────────────────────────────
 
 export function playMenuNav() {

@@ -28,7 +28,7 @@
 //   'shielded'   — asteroid with regenerating shield bubble (shields exist on enemies only)
 //   'blackhole'  — env hazard, pulls everything toward it - DONE!
 //   'plasmacloud'— env hazard, weapons offline inside; kills after 3s exposure - DONE!
-//   'beacon'     — interactable object that triggers a wave
+//   'beacon'     — fake distress beacon; hover to hail, springs an ambush wave, pays a draining jackpot - DONE!
 //   'salvage'    — derelict ship; fly close and the salvage beam strips it for loot + optional data-core message - DONE!
 //   'mothership' — boss-class, periodically spawns drones
 //   'doppel'     — special enemy: AI copy of the player ship
@@ -98,9 +98,10 @@ export const LEVELS = [
     id: 7,
     title: 'Level 7: Distress Becomes You',
     spawn: [
-      { type: 'beacon', count: 1 },
+      { type: 'beacon', count: 1, wave: [
+        { type: 'enemy', count: 3, speed: 60, shotInterval: 1.2, hp: 1 },
+      ] },
       { type: 'large', count: 2 },
-      { type: 'enemy', count: 3, speed: 60, shotInterval: 1.2, minSpawnTime: 8, maxSpawnTime: 14, hp: 1 },
     ],
     storytext: 'Sensors picked up a distress beacon at the edge of the salvage field.\n\nI want to believe it\'s a survivor. I have been wrong about this exact thing four times this year. Captain Chen made it twice before the fifth one ate him.\n\nWe\'re going anyway, because Federation policy says we always respond. Approach the beacon and "help." That\'s in air quotes. The whole sentence is in air quotes.',
   },
@@ -629,6 +630,7 @@ export const LEVEL_ZERO = {
 //    { type: 'drone', count: 5 },
 //    { type: 'plasmacloud', count: 1, size: 110, speed: 60 },
     { type: 'salvage', count: 3, message: 'Sandbox data core: this is a test message long enough to wrap onto a second line of the banner.' },
+    { type: 'beacon', count: 1, wave: [{ type: 'enemy', count: 2, hp: 1 }, { type: 'drone', count: 2 }] },
 
 //    { type: 'stealth', count: 3 },
 //    { type: 'large', count: 0, maxCoins: 10, maxCoins: 10, minPlatinum: 0, maxPlatinum: 0, minDilithium: 0, maxDilithium: 0 },

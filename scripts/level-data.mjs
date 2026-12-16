@@ -14,7 +14,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { LEVELS, LEVEL_ZERO, getLevel } from '../src/levels.js';
-import { ASTEROID } from '../src/config.js';
+import { ASTEROID, BEACON } from '../src/config.js';
 
 const read = (rel) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
 
@@ -58,6 +58,19 @@ export function analyzeLevels() {
         if (entry[lo] !== undefined && entry[hi] !== undefined && entry[lo] > entry[hi]) {
           errors.push(`${where}: ${lo} (${entry[lo]}) > ${hi} (${entry[hi]})`);
         }
+      }
+      // Beacon waves: each member must be a type the beacon can spawn.
+      if (entry.wave !== undefined) {
+        if (entry.type !== 'beacon') errors.push(`${where}: only beacons take a wave`);
+        else if (!Array.isArray(entry.wave)) errors.push(`${where}: wave is not an array`);
+        else entry.wave.forEach((w, j) => {
+          if (!BEACON.waveTypes.includes(w.type)) {
+            errors.push(`${where} wave[${j}]: type '${w.type}' can't be in a beacon wave (allowed: ${BEACON.waveTypes.join(', ')})`);
+          }
+          if (w.count !== undefined && (!Number.isInteger(w.count) || w.count < 0)) {
+            errors.push(`${where} wave[${j}]: count must be a non-negative integer, got ${w.count}`);
+          }
+        });
       }
     });
   }
