@@ -20,30 +20,30 @@ To add a new upgrade, add an entry to `upgrades.json` and apply its value in `ga
 
 ### RECHARGE SPEED (`rechargeCooldown`)
 
-Minimum time in seconds between shots. Firing before the cooldown expires does nothing; the input is still consumed so it doesn't queue.
+Minimum time in seconds between shots. Hold Space to auto-fire at this rate. A tap during the cooldown is buffered for `BULLET.fireBuffer` (0.15 s) and fires as soon as the cooldown ends.
 
-| Tier | Value | Cost |
-|------|-------|------|
-| 0    | 2.0s  | free |
-| 1    | 1.6s  | §8   |
-| 2    | 1.2s  | §18  |
-| 3    | 1.0s  | §30  |
-| 4    | 0.8s  | §45  |
-| 5    | 0.6s  | §65  |
-| 6    | 0.5s  | §90  |
+| Tier | Value | Shots/s | Cost |
+|------|-------|---------|------|
+| 0    | 0.25s | 4.0     | free |
+| 1    | 0.21s | 4.8     | §8   |
+| 2    | 0.18s | 5.6     | §18  |
+| 3    | 0.15s | 6.7     | §30  |
+| 4    | 0.13s | 7.7     | §45  |
+| 5    | 0.11s | 9.1     | §65  |
+| 6    | 0.1s  | 10.0    | §90  |
 
 ### THRUST POWER (`thrustAccel`)
 
-Acceleration applied each frame when thrusting, in px/s². Higher values let the ship reach top speed faster and feel more responsive.
+Acceleration applied each frame when thrusting, in px/s². Higher values let the ship reach top speed faster and feel more responsive. With `SHIP.friction` 0.45, the top speed is about thrust × 1.25, capped at `SHIP.maxSpeed` (420 px/s), so tier 3 and above reach the cap and only add acceleration.
 
 | Tier | Value | Cost |
 |------|-------|------|
-| 0    | 110   | free |
-| 1    | 180   | §10  |
-| 2    | 260   | §24  |
-| 3    | 350   | §42  |
-| 4    | 430   | §64  |
-| 5    | 500   | §90  |
+| 0    | 250   | free |
+| 1    | 300   | §10  |
+| 2    | 350   | §24  |
+| 3    | 410   | §42  |
+| 4    | 470   | §64  |
+| 5    | 540   | §90  |
 
 ## UI flow
 

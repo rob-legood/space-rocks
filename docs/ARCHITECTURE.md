@@ -33,7 +33,7 @@ Every state drains every consume flag every frame, even the ones it doesn't use.
 
 **Bullets vs asteroids.** Each bullet hits at most one asteroid (`break`). Hits are gathered into a `Map` (asteroid → `{damage, impactPos}`) and applied after the loop, so two bullets hitting one asteroid in the same frame stack their damage but split it only once. Asteroids with `dyingDuration` run a countdown before exploding and are immune while `dying`.
 
-**Pass ordering matters.** Bullet-vs-coin runs before the bullet filter, so a bullet already spent on an asteroid can't also hit a coin in the same frame.
+**Pass ordering matters.** Bullet-vs-cargo, mine and comet passes run before the bullet filter and skip `b.dead`, so a bullet already spent on an asteroid can't also hit something else in the same frame.
 
 ## Ship life cycle
 
@@ -54,16 +54,17 @@ Every state drains every consume flag every frame, even the ones it doesn't use.
 
 **Coins.** Small asteroids, enemies and cargo drop § coins, plain objects that drift, wrap and spin (`ctx.scale(|cos(rotAngle)|, 1)` fakes the 3D flip).
 - **Lifetime:** 15 s. Alpha pulses slowly from 10 s and quickly from 13 s, to signal urgency.
+- **Magnet:** within `MAGNET.radius` of the live ship, a pickup's velocity blends toward the ship (shortest toroidal path), faster as it closes. `_applyMagnet()` runs on coins, platinum and dilithium before they move.
 - **Ship contact:** collects the coin (+1 `_score`).
-- **Bullet contact:** destroys the coin with a gold spark burst (same `(1-t)^1.5` fade).
+- **Bullet contact:** none. Bullets pass through all pickups, so hold-to-fire doesn't shred the economy.
 
-Platinum (₧) and dilithium (♦) follow the same pattern; dilithium is indestructible by bullets. The score shows top-left as `§ N` in `COIN.color`.
+Platinum (₧) and dilithium (♦) follow the same pattern. The score shows top-left as `§ N` in `COIN.color`.
 
 **Upgrades.**
 - **Definitions:** `src/upgrades.json`; see `UPGRADE.md`.
 - **Reading values:** `_getUpgradeValue(id)` returns the value for the current tier.
 - **State:** `_upgradeState` (id → tier) persists across levels and resets only in `_resetGame`.
-- **Fire cooldown:** `_fireTimer` advances every frame, resets on each shot, and starts at 999 so the first shot is immediate.
+- **Firing:** holding Space auto-fires once per `rechargeCooldown`. `_fireTimer` advances every frame and starts at 999 so the first shot is immediate; after a shot it keeps at most one frame of overshoot so held fire has an even cadence. A tap during the cooldown sets `_fireBuffer` (`BULLET.fireBuffer` s), so it fires as soon as the cooldown ends instead of being lost.
 
 ## Entities
 

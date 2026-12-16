@@ -1,4 +1,4 @@
-import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHIP, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD } from './config.js';
+import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD } from './config.js';
 import UPGRADES from './upgrades.json';
 import { getLevel } from './levels.js';
 import { Ship } from './entities/ship.js';
@@ -95,6 +95,7 @@ export class Game {
     this._upgradeMenuIndex = 0;
     this._upgradeState     = {}; // upgrade id → current tier index
     this._fireTimer        = 999; // time since last shot; 999 allows immediate first shot
+    this._fireBuffer       = 0;   // s left on a buffered fire tap (BULLET.fireBuffer)
 
     this._devMode = false;
 
@@ -296,6 +297,7 @@ export class Game {
     this._upgradeMenuIndex = 0;
     this._upgradeState     = {};
     this._fireTimer        = 999;
+    this._fireBuffer       = 0;
   }
 
   _startStation() {
@@ -310,6 +312,23 @@ export class Game {
     this.ship.vel  = { x: 0, y: 0 };
     this.ship.dead = false;
     this._state    = 'station';
+  }
+
+  // Blend a pickup's velocity toward the ship when it is within MAGNET.radius
+  // (shortest toroidal path). Pull speeds up as the pickup closes in.
+  _applyMagnet(item, dt) {
+    let dx = this.ship.pos.x - item.pos.x;
+    let dy = this.ship.pos.y - item.pos.y;
+    const w = this.bounds.width, h = this.bounds.height;
+    if (dx >  w / 2) dx -= w; else if (dx < -w / 2) dx += w;
+    if (dy >  h / 2) dy -= h; else if (dy < -h / 2) dy += h;
+    const dist = Math.hypot(dx, dy);
+    if (dist >= MAGNET.radius || dist < 1e-3) return;
+    const closeness = 1 - dist / MAGNET.radius;
+    const speed     = MAGNET.speed * (1 + (MAGNET.boost - 1) * closeness);
+    const keep      = Math.pow(MAGNET.grip, dt);
+    item.vel.x = item.vel.x * keep + (dx / dist) * speed * (1 - keep);
+    item.vel.y = item.vel.y * keep + (dy / dist) * speed * (1 - keep);
   }
 
   _getUpgradeValue(id) {
@@ -427,6 +446,7 @@ export class Game {
 
   _advanceLevel() {
     this._level++;
+    this._fireBuffer = 0;
     this.starfield = new Starfield();
     this.bullets              = [];
     this._coins               = [];
@@ -1591,14 +1611,20 @@ export class Game {
     if (this._state === 'entering') { this._updateEntering(dt);  return; }
     if (this._state === 'exiting')  { this._updateExiting(dt);   return; }
 
-    // Drain fire buffer every frame; only spawn bullet when alive and recharged.
+    // Hold Space to auto-fire at the RECHARGE SPEED rate. A tap during the cooldown
+    // is buffered for BULLET.fireBuffer seconds so it isn't lost. The one-shot press
+    // is consumed every frame so it can't replay later.
     this._fireTimer += dt;
-    const fired    = this.input.consumeFire();
+    if (this.input.consumeFire()) this._fireBuffer = BULLET.fireBuffer;
+    else this._fireBuffer = Math.max(0, this._fireBuffer - dt);
     const cooldown = this._getUpgradeValue('rechargeCooldown');
-    if (!this.ship.dead && fired && this._fireTimer >= cooldown && !this._inPlasma) {
+    const wantFire = this.input.fire || this._fireBuffer > 0;
+    if (!this.ship.dead && wantFire && this._fireTimer >= cooldown && !this._inPlasma) {
       this.bullets.push(new Bullet(this.ship));
       playFire();
-      this._fireTimer = 0;
+      // Carry at most one frame of overshoot so held fire keeps an even cadence.
+      this._fireTimer  = Math.min(this._fireTimer - cooldown, dt);
+      this._fireBuffer = 0;
     }
 
     if (this.ship.dead) {
@@ -2020,6 +2046,13 @@ export class Game {
         (stealthGone && this._enemies.length === 0 && this._drones.length  === 0 && this._bombers.length === 0) ||
         (bomberGone  && this._enemies.length === 0 && this._drones.length  === 0 && this._stealth.length === 0)) playMusic('playing');
 
+    // Pickup magnet: steer nearby coins, platinum and dilithium toward the ship.
+    if (!this.ship.dead) {
+      for (const list of [this._coins, this._platinum, this._dilithium]) {
+        for (const item of list) this._applyMagnet(item, dt);
+      }
+    }
+
     // Coins: move, spin, wrap, age.
     for (const c of this._coins) {
       c.pos.x    += c.vel.x * dt;
@@ -2047,35 +2080,7 @@ export class Game {
       wrap(d.pos, this.bounds.width, this.bounds.height);
     }
 
-    // Bullets vs coins and platinum (before bullet filter so dead bullets are skipped).
-    // Dilithium is indestructible — bullets pass through it.
-    const deadCoins = new Set();
-    for (const b of this.bullets) {
-      if (b.dead) continue;
-      for (const c of this._coins) {
-        if (!deadCoins.has(c) && circlesOverlap(b, c, this.bounds)) {
-          b.dead = true;
-          deadCoins.add(c);
-          this._spawnCoinParticles(c.pos);
-          playCoinDestroy();
-          break;
-        }
-      }
-    }
-
-    const deadPlatinum = new Set();
-    for (const b of this.bullets) {
-      if (b.dead) continue;
-      for (const p of this._platinum) {
-        if (!deadPlatinum.has(p) && circlesOverlap(b, p, this.bounds)) {
-          b.dead = true;
-          deadPlatinum.add(p);
-          this._spawnPlatinumParticles(p.pos);
-          playCoinDestroy();
-          break;
-        }
-      }
-    }
+    // Coins, platinum and dilithium are shot-proof: bullets pass through all pickups.
     // Bullets vs cargo: destroys the crate and drops loot; bullet is spent.
     const deadCargos = new Set();
     for (const b of this.bullets) {
@@ -2125,9 +2130,9 @@ export class Game {
 
     this.bullets = this.bullets.filter((b) => !b.dead);
 
-    // Expire, collect, and remove bullet-hit coins.
+    // Expire and collect coins.
     this._coins = this._coins.filter((c) => {
-      if (deadCoins.has(c) || c.age >= COIN.maxAge) return false;
+      if (c.age >= COIN.maxAge) return false;
       if (!this.ship.dead && circlesOverlap(this.ship, c, this.bounds)) {
         this._score += 1;
         playCoinCollect();
@@ -2136,9 +2141,9 @@ export class Game {
       return true;
     });
 
-    // Expire, collect, and remove bullet-hit platinum.
+    // Expire and collect platinum.
     this._platinum = this._platinum.filter((p) => {
-      if (deadPlatinum.has(p) || p.age >= PLATINUM.maxAge) return false;
+      if (p.age >= PLATINUM.maxAge) return false;
       if (!this.ship.dead && circlesOverlap(this.ship, p, this.bounds)) {
         this._score += PLATINUM.value;
         playCoinCollect();
@@ -2147,7 +2152,7 @@ export class Game {
       return true;
     });
 
-    // Expire and collect dilithium (indestructible by bullets).
+    // Expire and collect dilithium.
     this._dilithium = this._dilithium.filter((d) => {
       if (d.age >= DILITHIUM.maxAge) return false;
       if (!this.ship.dead && circlesOverlap(this.ship, d, this.bounds)) {
@@ -2459,23 +2464,6 @@ export class Game {
           ctx.setLineDash([]);
           ctx.restore();
           c.drawAt(ctx, ox, oy);
-        }
-        const cooldown = this._getUpgradeValue('rechargeCooldown');
-        const progress = Math.min(this._fireTimer / cooldown, 1);
-        if (progress < 1) {
-          ctx.save();
-          ctx.strokeStyle = WARP.color;
-          ctx.lineWidth   = 1.5;
-          ctx.globalAlpha = 0.6;
-          ctx.beginPath();
-          ctx.arc(
-            this.ship.pos.x, this.ship.pos.y,
-            SHIP.size + 8,
-            -Math.PI / 2,
-            -Math.PI / 2 + progress * Math.PI * 2
-          );
-          ctx.stroke();
-          ctx.restore();
         }
       }
       if (this._inPlasma) {

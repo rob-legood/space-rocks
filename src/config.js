@@ -79,6 +79,15 @@ export const COIN = {
   shine:         '#7a4d00', // darker inner circle
 };
 
+// Pickup magnet: coins, platinum and dilithium inside `radius` of the live ship
+// are steered toward it.
+export const MAGNET = {
+  radius: 110,  // px — pull range, measured centre to centre
+  speed:  420,  // px/s — pull speed at the edge of the range
+  boost:  2.0,  // pull speed multiplier at point blank (scales up linearly as it closes)
+  grip:   0.001, // velocity blend toward the pull per second (lower = snappier turn)
+};
+
 export const PLATINUM = {
   radius:        6,
   minSpeed:      30,    maxSpeed:      90,
@@ -253,13 +262,15 @@ export const BULLET = {
   maxDistance: 600,  // px before expiry
   maxAge: 1.2,       // seconds before expiry
   radius: 2,         // drawn radius in px
+  fireBuffer: 0.15,  // s — a tap this close before the cooldown ends still fires when it does
+  // Fire rate is the RECHARGE SPEED upgrade (src/upgrades.json). Hold Space to auto-fire.
 };
 
 export const SHIP = {
   size: 14,                // base radius in px
   rotationSpeed: 4.5,      // radians per second
-  thrustAccel: 220,        // pixels per second^2
-  friction: 0.55,          // velocity multiplier per second (lower = more drag)
+  thrustAccel: 250,        // pixels per second^2 (THRUST POWER upgrade tier 0 overrides this)
+  friction: 0.45,          // velocity multiplier per second (lower = more drag)
   maxSpeed: 420,           // pixels per second
   flameColor: '#f60',      // thrust flame stroke colour
 };
