@@ -2,6 +2,7 @@
 name: add-entity
 description: Implement a new spawnable entity, enemy, hazard or pickup in space-rocks (e.g. the planned salvage, beacon, shielded, mothership, doppel types). Use whenever a level needs a spawn type that doesn't exist yet, or the task asks for a new enemy, boss, hazard or environmental effect.
 argument-hint: "[entity type and behaviour]"
+model: sonnet
 ---
 
 # Add a new entity type
@@ -12,7 +13,8 @@ Follow the pattern of the closest existing entity. Good references are `src/enti
 
 ## Read first
 - The closest reference entity file, and its config block in `src/config.js`.
-- In `src/game.js`, grep for that entity's array (e.g. `_plasmaClouds`) to find every place it's wired in. There are usually 8–10 places.
+- In `src/game.js`, grep for that entity's array (e.g. `_plasmaClouds`) and read only ~15 lines around each hit.
+  Don't read game.js top to bottom: it is ~3k lines and the grep finds all 8–10 wiring points.
 - The levels that will spawn it (`LEVELS.md` / `src/levels.js`).
 
 ## Checklist (every item, in this order)
@@ -34,5 +36,8 @@ Follow the pattern of the closest existing entity. Good references are `src/enti
 7. **Dev sandbox:** to try it in isolation, add it to `LEVEL_ZERO.spawn`. The user launches that with Shift+0 on the title screen. Tell them it's there; don't remove their existing sandbox entries without asking.
 
 ## Verify
-- `npm test`: the level sweep will now exercise every level that uses the new type. Levels using this type drop out of its "missing planned spawn types" warning, and the `check:levels` warning for the type disappears.
-- `npm run screenshot -- <a level that uses it> 4`, then look at the PNG to judge the visuals.
+- Make all edits first, then run `npm test` once (the hook already syntax-checks each edit). Re-run only after a fix.
+  The level sweep exercises every level that uses the new type; the `check:levels` warning for the type disappears.
+- One visual check: `npm run screenshot -- <a level that uses it> 4`, then look at the PNG.
+  Write a custom Playwright script only if the entity has states a plain run won't reach (e.g. a trigger),
+  and capture every state in that one run.
