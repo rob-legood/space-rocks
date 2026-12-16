@@ -12,6 +12,7 @@ export const WORMHOLE = {
   radius:          30,   // collision and visual radius in px
   enterDuration:   1.0,  // seconds for the entry animation
   exitDuration:    0.7,  // seconds for the exit shrink animation
+  exitPullPower:   2,    // ease-out exponent for the ship's slide into the wormhole centre (1 = linear)
   rotSpeed:        2.2,  // rad/s — ring rotation rate
   safeDistance:    100,  // min px from ship when exit wormhole spawns
   outerColor:      '#4af',

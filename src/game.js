@@ -100,6 +100,8 @@ export class Game {
     this.asteroids = this._spawnInitialAsteroids(this._level);
     this._enterTimer    = 0;
     this._exitTimer     = 0;
+    this._exitFrom      = { x: 0, y: 0 }; // ship position when it touched the exit wormhole
+    this._exitDelta     = { x: 0, y: 0 }; // wrapped offset from there to the wormhole centre
     this._entryWormhole = null;
     this._exitWormhole  = null;
 
@@ -314,6 +316,8 @@ export class Game {
     this.asteroids = this._spawnInitialAsteroids(this._level);
     this._enterTimer    = 0;
     this._exitTimer     = 0;
+    this._exitFrom      = { x: 0, y: 0 }; // ship position when it touched the exit wormhole
+    this._exitDelta     = { x: 0, y: 0 }; // wrapped offset from there to the wormhole centre
     this._entryWormhole = null;
     this._exitWormhole  = null;
     this._stationPhase     = 'docking';
@@ -728,6 +732,11 @@ export class Game {
   _updateExiting(dt) {
     this._exitTimer += dt;
     this._exitWormhole.update(dt);
+    const t    = Math.min(this._exitTimer / WORMHOLE.exitDuration, 1);
+    const pull = 1 - Math.pow(1 - t, WORMHOLE.exitPullPower);
+    this.ship.pos.x = this._exitFrom.x + this._exitDelta.x * pull;
+    this.ship.pos.y = this._exitFrom.y + this._exitDelta.y * pull;
+    wrap(this.ship.pos, this.bounds.width, this.bounds.height);
     if (this._exitTimer >= WORMHOLE.exitDuration) {
       this._advanceLevel();
     }
@@ -2896,6 +2905,10 @@ export class Game {
       if (!this.ship.dead && circlesOverlap(this.ship, this._exitWormhole, this.bounds)) {
         this.ship.vel = { x: 0, y: 0 };
         this._exitTimer = 0;
+        // The ship slides from where it touched the rim to the wormhole centre
+        // (the short way across a wrap edge) while it shrinks.
+        this._exitFrom  = { x: this.ship.pos.x, y: this.ship.pos.y };
+        this._exitDelta = this._wrappedDelta(this.ship.pos, this._exitWormhole.pos);
         this._state = 'exiting';
         for (const c of this._civilians.filter(c => c.attached)) {
           this._score += c.reward;
