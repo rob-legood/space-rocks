@@ -358,6 +358,7 @@ export const INVULN = {
 
 export const ASTEROID = {
   sizes: {
+    massive:   { radius: 90, speedMin: 15,  speedMax: 35,  hp: 5, childType: 'large',  childCount: 2,  minCoins: 0, maxCoins: 0, minPlatinum: 0, maxPlatinum: 0, minDilithium: 0, maxDilithium: 0 },
     large:     { radius: 50, speedMin: 30,  speedMax: 60,  hp: 3, childType: 'medium', childCount: 2,  minCoins: 0, maxCoins: 0, minPlatinum: 0, maxPlatinum: 0, minDilithium: 0, maxDilithium: 0 },
     medium:    { radius: 25, speedMin: 50,  speedMax: 90,  hp: 2, childType: 'small',  childCount: 2,  minCoins: 0, maxCoins: 0, minPlatinum: 0, maxPlatinum: 0, minDilithium: 0, maxDilithium: 0 },
     small:     { radius: 12, speedMin: 70,  speedMax: 130, hp: 1, childType: null,     childCount: 0,  minCoins: 1, maxCoins: 3, minPlatinum: 0, maxPlatinum: 0, minDilithium: 0, maxDilithium: 0 },

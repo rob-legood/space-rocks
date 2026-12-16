@@ -69,6 +69,7 @@ export function playFire() {
 }
 
 const BANG_CFG = {
+  massive: { freq: 45,  q: 0.6, dur: 1.3,  vol: 1.5 },
   large:  { freq: 70,  q: 0.7, dur: 0.9,  vol: 1.2 },
   medium: { freq: 180, q: 0.8, dur: 0.55, vol: 1.0 },
   small:  { freq: 550, q: 1.0, dur: 0.25, vol: 0.7 },

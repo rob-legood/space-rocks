@@ -19,6 +19,8 @@ Each entry in `spawn` is `{ type: string, count: number, ...options }`. `type` i
 
 **Asteroid entries** — placed at random positions at least `ASTEROID.safeRadius` px from the ship start point. Spawn is called once when `_advanceLevel` runs; the objects drift in place until the player launches.
 
+Asteroid sizes (`ASTEROID.sizes` in `src/config.js`): `massive` (radius 90, slow, 5 hits → 2 large), `large` (3 hits → 2 medium), `medium` (2 hits → 2 small), `small` (1 hit, drops coins), `fragile` (1 hit → 10 small), `dangerous` (1 hit, 2 s countdown → 12 tiny; optional), `tiny` (fast shard, expires after 5 s).
+
 **Enemy entries** — enemies do not spawn immediately. Instead they are registered as pending spawns with a random delay between `minSpawnTime` and `maxSpawnTime` seconds (measured from when the level starts). The enemy then appears at a random safe position, drifts in a single direction, and fires in random directions on a timer.
 
 | Enemy option     | Type   | Default | Description                                 |
@@ -128,10 +130,10 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 | Level | Title                           | Spawn                                                                               |
 |-------|---------------------------------|-------------------------------------------------------------------------------------|
-| 1     | First Contact                   | 1 large                                                                             |
-| 2     | Of Coins and Concerns           | 2 large                                                                             |
-| 3     | The Paperwork                   | 3 large                                                                             |
-| 4     | Welcome Aboard the Rusty Lemon  | 4 large                                                                             |
+| 1     | First Contact                   | 1 massive                                                                           |
+| 2     | Of Coins and Concerns           | 1 massive · 1 large                                                                 |
+| 3     | The Paperwork                   | 2 massive · 1 large                                                                 |
+| 4     | Welcome Aboard the Rusty Lemon  | 2 massive · 2 large                                                                 |
 | 5     | The Wrangler                    | 3 large · **boss** (hp 12, speed 25, spawns 6–10 s, drops 25–35 coins + 2–4 ₧)    |
 | 6     | Salvage Rights                  | 3 large · 4 salvage                                                                 |
 | 7     | Distress Becomes You            | 1 beacon (wave: 3 enemies, hp 1) · 2 large                                          |
@@ -140,6 +142,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 | 10    | The Hollow                      | 2 fragile · 2 large · **boss** (hp 25, spawns 5–8 s) · 3 enemies (spawns 12–20 s) |
 
 **Notes:**
+- L1–L4 open on massive asteroids (5 hits → 2 large): one on L1–L2, two on L3–L4.
 - L5 introduces the first named boss — The Wrangler.
 - L6 introduces salvage: fly close to a derelict and the ship's salvage beam cuts it open. Each salvage level (6, 27, 36, 41) carries one data-core message.
 - L7 introduces the beacon: a fake distress call that springs an ambush of 3 enemies, with a draining jackpot for a fast clear.

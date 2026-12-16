@@ -48,7 +48,7 @@ export const LEVELS = [
     id: 1,
     title: 'Level 1: First Contact',
     spawn: [
-      { type: 'large', count: 1 },
+      { type: 'massive', count: 1 },
     ],
     storytext: 'CAPTAIN!!\n\nYou\'ve made it back alive! Large Space Rocks.. asteroids if you will.. are littering our warp tunnels, destroying ships and preventing travel anywhere in the Federation.\n\nNo time to settle in — long-range sensors have picked up a large asteroid drifting toward the station. One rock, but it\'s a big one. Intercept and destroy it before it reaches us. I know your ship isn\'t our finest model, but it\'s all we\'ve got!\n\nGood luck out there.',
   },
@@ -56,21 +56,21 @@ export const LEVELS = [
   {
     id: 2,
     title: 'Level 2: Of Coins and Concerns',
-    spawn: [{ type: 'large', count: 2 }],
+    spawn: [{ type: 'massive', count: 1 }, { type: 'large', count: 1 }],
     storytext: 'Captain. I have questions.\n\nThe rock you destroyed? Rained gold. The crew is calling you a magician. Engineering is calling you a sucker, because they\'ve already invoiced you for repairs.\n\nLook — I don\'t know why asteroids contain currency. Physics doesn\'t know either. But the upgrade terminal is online, and frankly, your ship sounds like a dishwasher full of cutlery. Spend wisely.\n\nTwo more rocks are inbound. Trajectory is... let\'s say "interesting." Almost like they were aimed. I\'m sure that\'s nothing. Rocks don\'t aim. Get going.',
   },
 
   {
     id: 3,
     title: 'Level 3: The Paperwork',
-    spawn: [{ type: 'large', count: 3 }],
+    spawn: [{ type: 'massive', count: 2 }, { type: 'large', count: 1 }],
     storytext: 'I spent the night filling out Form 7-J ("Unexplained Currency Emission from Inorganic Bodies"). The Federation requires it in triplicate. One copy must be notarized by a being with a face.\n\nWe have no faces on staff. The cat does not count, regardless of what the cat says.\n\nThree large asteroids inbound today. Make it look easy. The crew is taking bets — I\'ve got money on you. I\'ve got money on you NOT exploding. Just to be clear.',
   },
 
   {
     id: 4,
     title: 'Level 4: Welcome Aboard the Rusty Lemon',
-    spawn: [{ type: 'large', count: 4 }],
+    spawn: [{ type: 'massive', count: 2 }, { type: 'large', count: 2 }],
     storytext: 'Quick note from Engineering: your ship has been officially renamed.\n\nThey\'re calling it "The Rusty Lemon." I\'m told the name was chosen democratically, in a vote you weren\'t invited to. I\'m sorry. On the bright side, the dock crew painted it on the hull for free. The N is backwards. They were very drunk.\n\nFour rocks inbound, formation loose. Science team thinks they\'re being shepherded — like, by something with intent. Dr. Penn is drawing diagrams on the cafeteria wall. With mustard. I don\'t love where this is going.',
   },
 
@@ -624,6 +624,7 @@ export const LEVEL_ZERO = {
   id: 0,
   title: 'Level 0: Dev Sandbox',
   spawn: [
+    { type: 'massive', count: 1 },
 //    { type: 'enemy', count: 1, speed: 40, shotInterval: 2, minSpawnTime: 2, maxSpawnTime: 4, hp: 1, size: 15, shield: 2, minCoins: 5, maxCoins: 10 },
 //    { type: 'large', count: 2 },
 //    { type: 'civilian', count: 2, reward: 50 },
