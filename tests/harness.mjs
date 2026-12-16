@@ -31,10 +31,10 @@ export async function openGame({ level } = {}) {
 
 const state = (page) => page.evaluate(() => ({ s: window.__game._state, p: window.__game._stationPhase }));
 
-// Splash → START → station (dismiss story) → LAUNCH → entering → playing,
+// Splash → NEW CAMPAIGN → station (dismiss story) → LAUNCH → entering → playing,
 // using real key presses so the input path is exercised too.
 export async function driveToPlaying(page) {
-  await page.keyboard.press('Space'); // START (default menu item)
+  await page.keyboard.press('Space'); // NEW CAMPAIGN (default menu item)
   await page.waitForFunction(() => window.__game._state === 'station', null, { timeout: 5000 });
 
   const deadline = Date.now() + 30000;

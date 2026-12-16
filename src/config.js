@@ -558,6 +558,21 @@ export const STATION = {
   levelNameMaxWidth: 500, // px
 };
 
+// Title screen menu. Items with disabled: true are drawn greyed out and skipped by navigation.
+export const TITLE_MENU = {
+  items: [
+    { label: 'NEW CAMPAIGN',     action: 'campaign' },
+    { label: 'ENDLESS MODE',     action: 'endless', disabled: true }, // not built yet
+    { label: 'ABOUT THE AUTHOR', action: 'about' },
+  ],
+  aboutUrl:      'https://roblegood.ca',
+  itemFont:      '26px "Courier New", monospace',
+  itemY:         30,                        // first item, px below screen centre
+  itemSpacing:   60,
+  dimColor:      'rgba(255,255,255,0.35)',  // enabled but not selected
+  disabledColor: 'rgba(255,255,255,0.12)',  // not selectable
+};
+
 // Pause overlay: Esc or P during play, level transitions and the station.
 // The game also pauses itself when the browser tab is hidden.
 export const PAUSE = {

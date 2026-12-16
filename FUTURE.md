@@ -63,6 +63,20 @@ Hold-to-fire, faster thrust and the coin magnet shipped in v0.18. The rest:
 
 ---
 
+## Game modes
+
+### Endless Mode (roguelike)
+A second mode alongside the campaign. **ENDLESS MODE** is already on the title screen, greyed out and not selectable (`TITLE_MENU.items` in `config.js`); enable it when this ships.
+- **Run-based:** one life pool, no saves. Death ends the run, and the score and depth reached go on a high-score table.
+- **Procedural sectors:** each sector is generated from the existing spawn types, with difficulty scaling by depth rather than following the 50 story levels.
+- **Branching route:** after each sector, pick the next jump from 2–3 choices (e.g. combat, salvage, beacon, elite, station), so the player steers risk against reward.
+- **Draft upgrades:** instead of the station's fixed tier shop, offer a pick-one-of-three upgrade after a sector, including build-changing ones (spread shot, piercing, orbiting drones) that stack in odd ways.
+- **Elites and bosses:** a boss sector every N sectors (mothership, once built), and elite variants with a modifier such as shielded, fast or splitting.
+- **Meta progression (optional):** a small persistent currency earned per run that unlocks new starting ships or upgrades for the pool, kept small so skill matters more than grind.
+- **Seeds:** show the run's seed so a run can be replayed or shared.
+
+---
+
 ## Meta
 - **Save a game in progress:** let the player stop and pick up a run later.
   - **What to save:** level, score, lives, upgrade tiers (`_upgradeState`), owned items (`_owned`, e.g. magnet) and life purchases.

@@ -30,10 +30,10 @@ try {
   else console.log('ok    Shift+0 on splash → dev sandbox (level 0)');
   await page.evaluate(() => { window.__game._resetGame(); window.__game._state = 'splash'; });
 
-  // --- 1b. Real flow: START → level 1 ------------------------------------
+  // --- 1b. Real flow: NEW CAMPAIGN → level 1 ------------------------------------
   await driveToPlaying(page);
   const startLevel = await page.evaluate(() => window.__game._level);
-  if (startLevel !== 1) failures.push(`START began on level ${startLevel}, expected 1`);
+  if (startLevel !== 1) failures.push(`NEW CAMPAIGN began on level ${startLevel}, expected 1`);
   await page.keyboard.down('ArrowUp');
   for (let i = 0; i < 6; i++) {
     await page.keyboard.press('Space');

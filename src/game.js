@@ -1,4 +1,4 @@
-import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, PAUSE, EXPLOSION, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON } from './config.js';
+import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, PAUSE, TITLE_MENU, EXPLOSION, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON } from './config.js';
 import UPGRADES from './upgrades.json';
 import { getLevel } from './levels.js';
 import { Ship } from './entities/ship.js';
@@ -144,18 +144,30 @@ export class Game {
   }
 
   _selectMenuItem() {
-    if (this._menuIndex === 0) {
+    const item = TITLE_MENU.items[this._menuIndex];
+    if (item.action === 'campaign') {
       this._resetGame();
       this._startStation();
-    } else {
-      window.location.href = 'https://roblegood.ca';
+    } else if (item.action === 'about') {
+      window.location.href = TITLE_MENU.aboutUrl;
     }
   }
 
+  // Step the title menu selection by dir (±1), skipping disabled items.
+  _stepMenu(dir) {
+    const items = TITLE_MENU.items;
+    let i = this._menuIndex;
+    do {
+      i = (i + dir + items.length) % items.length;
+    } while (items[i].disabled && i !== this._menuIndex);
+    this._menuIndex = i;
+  }
+
   _updateSplash() {
-    const nav = this.input.consumeUp() | this.input.consumeDown();
-    if (nav) {
-      this._menuIndex = 1 - this._menuIndex;
+    const up   = this.input.consumeUp();
+    const down = this.input.consumeDown();
+    if (up || down) {
+      this._stepMenu(up ? -1 : 1);
       playMenuNav();
     }
     if (this.input.consumeFire()) {
@@ -181,13 +193,13 @@ export class Game {
     ctx.font = 'bold 64px "Courier New", monospace';
     ctx.fillText('SPACE ROCKS', cx, cy - 110);
 
-    const items = ['START', 'ABOUT THE AUTHOR'];
-    ctx.font = '26px "Courier New", monospace';
+    ctx.font = TITLE_MENU.itemFont;
 
-    items.forEach((label, i) => {
-      const y = cy + 30 + i * 60;
+    TITLE_MENU.items.forEach(({ label, disabled }, i) => {
+      const y = cy + TITLE_MENU.itemY + i * TITLE_MENU.itemSpacing;
       const selected = i === this._menuIndex;
-      ctx.fillStyle = selected ? CANVAS.stroke : 'rgba(255,255,255,0.35)';
+      ctx.fillStyle = disabled ? TITLE_MENU.disabledColor
+                    : selected ? CANVAS.stroke : TITLE_MENU.dimColor;
       ctx.fillText(label, cx, y);
       if (selected) {
         const w = ctx.measureText(label).width;
