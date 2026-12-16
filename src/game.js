@@ -1,4 +1,4 @@
-import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON } from './config.js';
+import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, PAUSE, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON } from './config.js';
 import UPGRADES from './upgrades.json';
 import { getLevel } from './levels.js';
 import { Ship } from './entities/ship.js';
@@ -30,10 +30,10 @@ import {
   playCivilianWarp, playCivilianDestroy, playCivilianAttach, playSalvageComplete,
   startSalvageHum, stopSalvageHum, setSalvageHumProgress,
   playBeaconPing, playBeaconSpring, playBeaconJackpot,
-  playMenuNav, playMenuSelect,
+  playMenuNav, playMenuSelect, playMenuDeny,
   startThrust, stopThrust,
 } from './audio.js';
-import { playMusic, stopMusic } from './music.js';
+import { playMusic, stopMusic, setMusicLevel } from './music.js';
 
 const LAUNCH_INDEX = STATION.menuItems.indexOf('LAUNCH');
 
@@ -49,6 +49,9 @@ export class Game {
     this.bounds = { width: CANVAS.width, height: CANVAS.height };
     this.starfield = new Starfield();
     this.input = new Input();
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && !this._paused && PAUSE.states.includes(this._state)) this._pause();
+    });
     this.ship = new Ship(CANVAS.width / 2, CANVAS.height / 2);
     this.bullets = [];
     this._fragments = [];
@@ -82,6 +85,9 @@ export class Game {
     this._salvage             = [];
     this._beacons             = [];
     this._salvageMessage      = null; // { text, timer } data-core banner
+    this._shopMessage         = null; // { text, timer } station 'insufficient funds' banner
+    this._paused              = false; // pause overlay (see PAUSE); the state underneath is frozen
+    this._pauseIndex          = 0;
     this._score        = 0;
     this._lives       = HUD.lives;
     this._warpPhase   = 'none'; // 'none' | 'out' | 'in'
@@ -295,6 +301,9 @@ export class Game {
     this._salvage             = [];
     this._beacons             = [];
     this._salvageMessage      = null; // { text, timer } data-core banner
+    this._shopMessage         = null; // { text, timer } station 'insufficient funds' banner
+    this._paused              = false; // pause overlay (see PAUSE); the state underneath is frozen
+    this._pauseIndex          = 0;
     this.ship.radius = SHIP.size * 0.7;
     this._score        = level === 0 ? HUD.sandboxStartBucks : 0;
     this._lives       = HUD.lives;
@@ -413,6 +422,7 @@ export class Game {
 
   _leaveShopScreen(menuLabel) {
     playMenuSelect();
+    this._shopMessage      = null;
     this._stationScreen    = 'menu';
     this._stationMenuIndex = STATION.menuItems.indexOf(menuLabel);
   }
@@ -423,10 +433,13 @@ export class Game {
     if (choice === null) return;
     if (choice === 'back') { this._leaveShopScreen('BUY'); return; }
     const item = items[choice];
-    if (!item.maxed && this._score >= item.cost) {
+    if (item.maxed) return;
+    if (this._score >= item.cost) {
       this._score -= item.cost;
       this._buyItem(item);
       playMenuSelect();
+    } else {
+      this._denyPurchase(item.name, item.cost);
     }
   }
 
@@ -443,8 +456,19 @@ export class Game {
         this._score -= cost;
         this._upgradeState[item.id] = nextTier;
         playMenuSelect();
+      } else {
+        this._denyPurchase(item.name, cost);
       }
     }
+  }
+
+  _denyPurchase(name, cost) {
+    const short = cost - this._score;
+    this._shopMessage = {
+      text:  `${name} costs ${HUD.scoreSymbol}${cost}. You need ${HUD.scoreSymbol}${short} more.`,
+      timer: SHOP.messageDuration,
+    };
+    playMenuDeny();
   }
 
   _renderBuyScreen(ctx) {
@@ -511,6 +535,66 @@ export class Game {
     ctx.fillStyle    = 'rgba(255,255,255,0.3)';
     ctx.fillText('↑ ↓  NAVIGATE     SPACE  SELECT', CANVAS.width / 2, CANVAS.height - 12);
     ctx.restore();
+
+    if (this._shopMessage) this._renderBanner(ctx, this._shopMessage, SHOP);
+  }
+
+  // ── Pause ──────────────────────────────────────────────────────────────────
+  _pause() {
+    this._paused     = true;
+    this._pauseIndex = 0;
+    stopThrust();
+    stopSalvageHum();
+    this._wasThrusting = false; // thrust sound restarts on resume if still held
+    setMusicLevel(PAUSE.musicLevel);
+    playMenuNav();
+  }
+
+  _resume() {
+    this._paused     = false;
+    this._fireBuffer = 0;
+    setMusicLevel(1);
+    playMenuSelect();
+  }
+
+  _updatePause(pausePressed) {
+    if (pausePressed) { this._resume(); return; }
+    const n = PAUSE.items.length;
+    if (this.input.consumeUp())   { this._pauseIndex = (this._pauseIndex - 1 + n) % n; playMenuNav(); }
+    if (this.input.consumeDown()) { this._pauseIndex = (this._pauseIndex + 1) % n;     playMenuNav(); }
+    if (!this.input.consumeFire()) return;
+    if (PAUSE.items[this._pauseIndex] === 'RESUME') {
+      this._resume();
+    } else {
+      playMenuSelect();
+      setMusicLevel(1);
+      this._resetGame();      // clears _paused and stops music
+      this._state = 'splash';
+    }
+  }
+
+  _renderPause(ctx) {
+    const cx = CANVAS.width / 2;
+    const cy = CANVAS.height / 2;
+    ctx.save();
+    ctx.fillStyle = PAUSE.dimColor;
+    ctx.fillRect(0, 0, CANVAS.width, CANVAS.height);
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font      = PAUSE.titleFont;
+    ctx.fillStyle = PAUSE.titleColor;
+    ctx.fillText('PAUSED', cx, cy + PAUSE.titleY);
+    ctx.font = PAUSE.itemFont;
+    PAUSE.items.forEach((label, i) => {
+      const selected = i === this._pauseIndex;
+      ctx.fillStyle = selected ? PAUSE.itemColor : PAUSE.itemDimColor;
+      ctx.fillText(selected ? `> ${label} <` : label, cx, cy + PAUSE.itemY + i * PAUSE.itemSpacing);
+    });
+    // Hint sits under the menu (the bottom line belongs to the screen underneath).
+    ctx.font      = PAUSE.hintFont;
+    ctx.fillStyle = PAUSE.hintColor;
+    ctx.fillText(PAUSE.hint, cx, cy + PAUSE.itemY + (PAUSE.items.length - 1) * PAUSE.itemSpacing + PAUSE.hintGap);
+    ctx.restore();
   }
 
   _startEntering() {
@@ -561,6 +645,7 @@ export class Game {
     this._salvage             = [];
     this._beacons             = [];
     this._salvageMessage      = null; // { text, timer } data-core banner
+    this._shopMessage         = null; // { text, timer } station 'insufficient funds' banner
     this.ship.radius = SHIP.size * 0.7;
     this._warpPhase           = 'none';
     this._warpTimer           = 0;
@@ -803,25 +888,26 @@ export class Game {
     }
 
     ctx.restore();
-    if (this._salvageMessage) this._renderSalvageMessage(ctx);
+    if (this._salvageMessage) this._renderBanner(ctx, this._salvageMessage, SALVAGE);
   }
 
   // Data-core banner: prefix line plus the word-wrapped message, bottom centre, fading in and out.
-  _renderSalvageMessage(ctx) {
-    const { text, timer } = this._salvageMessage;
-    const elapsed = SALVAGE.messageDuration - timer;
-    const alpha = Math.max(0, Math.min(1, elapsed / SALVAGE.messageFade, timer / SALVAGE.messageFade));
+  // Bottom-of-screen message banner: a [ PREFIX ] line over word-wrapped text,
+  // fading in and out. `style` is a config block with the message* keys (SALVAGE, SHOP).
+  _renderBanner(ctx, { text, timer }, style) {
+    const elapsed = style.messageDuration - timer;
+    const alpha = Math.max(0, Math.min(1, elapsed / style.messageFade, timer / style.messageFade));
     ctx.save();
     ctx.globalAlpha  = alpha;
-    ctx.font         = SALVAGE.messageFont;
-    ctx.fillStyle    = SALVAGE.messageColor;
+    ctx.font         = style.messageFont;
+    ctx.fillStyle    = style.messageColor;
     ctx.textAlign    = 'center';
     ctx.textBaseline = 'bottom';
     const lines = [];
     let line = '';
     for (const word of text.split(' ')) {
       const test = line ? `${line} ${word}` : word;
-      if (line && ctx.measureText(test).width > SALVAGE.messageMaxWidth) {
+      if (line && ctx.measureText(test).width > style.messageMaxWidth) {
         lines.push(line);
         line = word;
       } else {
@@ -829,12 +915,12 @@ export class Game {
       }
     }
     if (line) lines.push(line);
-    lines.unshift(`[ ${SALVAGE.messagePrefix} ]`);
+    lines.unshift(`[ ${style.messagePrefix} ]`);
     const cx = CANVAS.width / 2;
-    let y = CANVAS.height - SALVAGE.messageBottom - (lines.length - 1) * SALVAGE.messageLineHeight;
+    let y = CANVAS.height - style.messageBottom - (lines.length - 1) * style.messageLineHeight;
     for (const l of lines) {
       ctx.fillText(l, cx, y);
-      y += SALVAGE.messageLineHeight;
+      y += style.messageLineHeight;
     }
     ctx.restore();
   }
@@ -1495,6 +1581,10 @@ export class Game {
   }
 
   _updateStation(dt) {
+    if (this._shopMessage) {
+      this._shopMessage.timer -= dt;
+      if (this._shopMessage.timer <= 0) this._shopMessage = null;
+    }
     if (this._stationPhase === 'docking') {
       this.input.consumeFire();
       this.input.consumeUp();
@@ -1835,18 +1925,24 @@ export class Game {
     } else {
       const titleX = (px + pw + CANVAS.width) / 2;
       const titleY = py + ph / 2;
+      ctx.save();
       ctx.textAlign    = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font         = 'bold 26px "Courier New", monospace';
+      ctx.font         = STATION.headingFont;
       ctx.fillStyle    = STATION.borderColor;
-      ctx.fillText('SPACE STATION', titleX, titleY - 22);
-      ctx.font      = '16px "Courier New", monospace';
-      ctx.fillStyle = 'rgba(255,255,255,0.5)';
-      ctx.fillText(`LEVEL ${this._level}`, titleX, titleY + 10);
-      const subtitle = getLevel(this._level).title.replace(/^Level \d+:\s*/, '');
-      ctx.font      = '13px "Courier New", monospace';
-      ctx.fillStyle = 'rgba(255,255,255,0.35)';
-      ctx.fillText(subtitle, titleX, titleY + 32);
+      ctx.fillText('SPACE STATION', titleX, titleY + STATION.headingY);
+      ctx.font      = STATION.levelFont;
+      ctx.fillStyle = STATION.levelColor;
+      ctx.fillText(`LEVEL ${this._level}`, titleX, titleY + STATION.levelY);
+      // Level name: the headline. Shrink the font until it fits beside the pane.
+      const name = getLevel(this._level).title.replace(/^Level \d+:\s*/, '');
+      let size = STATION.levelNameSize;
+      do {
+        ctx.font = STATION.levelNameFont.replace('{size}', size);
+      } while (ctx.measureText(name).width > STATION.levelNameMaxWidth && --size > STATION.levelNameMin);
+      ctx.fillStyle = STATION.levelNameColor;
+      ctx.fillText(name, titleX, titleY + STATION.levelNameY);
+      ctx.restore();
     }
 
     // Menu (only when docked — shown after docking animation completes)
@@ -1924,7 +2020,7 @@ export class Game {
     if (devG) this._score += 1;
     if (devT) this._score += 1000;
 
-    if (devW && this._state === 'playing') {
+    if (devW && this._state === 'playing' && !this._paused) {
       this.asteroids    = [];
       this._state       = 'levelcomplete';
       this._exitWormhole = this._spawnExitWormhole();
@@ -1934,6 +2030,11 @@ export class Game {
 
   update(dt) {
     this._updateDevTools();
+
+    // Esc / P: consumed every frame so a press can't replay later.
+    const pausePressed = this.input.consumePause();
+    if (this._paused) { this._updatePause(pausePressed); return; }
+    if (pausePressed && PAUSE.states.includes(this._state)) { this._pause(); return; }
 
     if (this._state === 'splash')   { this._updateSplash();      return; }
     if (this._state === 'gameover') { this._updateGameOver(dt);  return; }
@@ -2810,6 +2911,11 @@ export class Game {
   }
 
   render() {
+    this._renderScene();
+    if (this._paused) this._renderPause(this.ctx);
+  }
+
+  _renderScene() {
     const { ctx } = this;
 
     if (this._state === 'splash')   { this._renderSplash(ctx);   return; }

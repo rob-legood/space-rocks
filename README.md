@@ -19,7 +19,8 @@ Then open the URL Vite prints (usually http://localhost:5173).
 | ← / A           | Rotate left  |
 | → / D           | Rotate right |
 | ↑ / W           | Thrust       |
-| Space           | Fire (TODO)  |
+| Space           | Fire (hold to auto-fire) |
+| Esc / P         | Pause        |
 
 ## Project structure
 

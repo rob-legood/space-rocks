@@ -345,6 +345,24 @@ export function playMenuNav() {
   sweep('square', 440, 330, 0.07, 0.12);
 }
 
+export function playMenuDeny() {
+  // Two low descending buzzes: can't afford it.
+  const c = ac();
+  [220, 165].forEach((freq, i) => {
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.connect(g);
+    g.connect(c.destination);
+    o.type = 'sawtooth';
+    o.frequency.value = freq;
+    const onset = c.currentTime + i * 0.1;
+    g.gain.setValueAtTime(0.14, onset);
+    g.gain.exponentialRampToValueAtTime(0.001, onset + 0.09);
+    o.start(onset);
+    o.stop(onset + 0.09);
+  });
+}
+
 export function playMenuSelect() {
   // Two-tone confirmation: 440 Hz then 660 Hz.
   const c = ac();

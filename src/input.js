@@ -12,6 +12,7 @@ export class Input {
     this._devCoinPressed     = false;
     this._devBucksPressed    = false;
     this._devSandboxPressed  = false;
+    this._pausePressed       = false;
     this.shift               = false;
 
     window.addEventListener('keydown', (e) => { if (!e.repeat) this.#set(e.code, true); });
@@ -33,6 +34,12 @@ export class Input {
   consumeDown() {
     const pressed = this._downPressed;
     this._downPressed = false;
+    return pressed;
+  }
+
+  consumePause() {
+    const pressed = this._pausePressed;
+    this._pausePressed = false;
     return pressed;
   }
 
@@ -91,6 +98,10 @@ export class Input {
       case 'Space':
         this.fire = value;
         if (value) this._firePressed = true;
+        break;
+      case 'Escape':
+      case 'KeyP':
+        if (value) this._pausePressed = true;
         break;
       case 'F2':
         if (value) this._devTogglePressed = true;

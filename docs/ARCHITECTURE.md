@@ -11,11 +11,12 @@ Detailed notes on *why* the code is shaped the way it is. CLAUDE.md links here; 
 - **Flow:** splash → (START) `_resetGame()` (level 1) + `_startStation`, or (Shift+0) `_resetGame(0)` for the LEVEL_ZERO sandbox → station → (LAUNCH) `_startEntering` → entering → playing → levelcomplete (exit wormhole appears) → exiting → `_advanceLevel` → station …
 - **Station sub-phases** (`_stationPhase`): `'docking' | 'storytext' | 'docked' | 'launching'`, plus `_stationScreen` `'menu' | 'buy' | 'upgrade'`. The station menu is BUY / UPGRADE / LAUNCH; see `UPGRADE.md` for the shop.
 - **Spawning:** `_advanceLevel` (and `_resetGame`) spawns the next level's entities up front; they stay frozen until `'playing'`.
+- **Pause** is an overlay flag, not a state: `_paused` freezes whichever of `PAUSE.states` is underneath (playing, levelcomplete, entering, exiting, station). `update()` consumes the Esc/P press every frame; while paused it runs only `_updatePause` (RESUME / QUIT TO TITLE), and `render()` draws the frozen scene via `_renderScene()` then `_renderPause`. Pausing stops the thrust and salvage hums and turns the music down with `setMusicLevel(PAUSE.musicLevel)` rather than stopping the sequencer. A hidden browser tab (`visibilitychange`) pauses too. QUIT TO TITLE goes through `_resetGame()`, like dismissing GAME OVER.
 - **Render isolation:** each `_render*` helper wraps its body in `ctx.save()` / `ctx.restore()`, so `textAlign`, `font` and similar state can't leak into the game render.
 
 ## Input
 
-**Edge-triggered input.** `Input` suppresses OS key-repeat (`if (!e.repeat)`) on keydown. The `consume*()` methods (`consumeFire`, `consumeUp`, `consumeDown`, and the dev-key ones) each return and clear a one-shot flag.
+**Edge-triggered input.** `Input` suppresses OS key-repeat (`if (!e.repeat)`) on keydown. The `consume*()` methods (`consumeFire`, `consumeUp`, `consumeDown`, `consumePause`, and the dev-key ones) each return and clear a one-shot flag.
 
 Every state drains every consume flag every frame, even the ones it doesn't use. For example, `_updateGameOver` drains Up/Down. Otherwise a press made while dead or on another screen would replay later, e.g. a queued menu jump on return to splash, or a shot on the respawn frame.
 

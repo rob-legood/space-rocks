@@ -174,3 +174,10 @@ export function playMusic(name) {
 export function stopMusic() {
   _stopScheduler();
 }
+
+// Pause menu: turn the music down to `level` (0..1) without stopping the sequencer,
+// or back up to full with level 1.
+export function setMusicLevel(level) {
+  if (!_ctx) return;
+  _bus.gain.setTargetAtTime(level, _ctx.currentTime, 0.08);
+}

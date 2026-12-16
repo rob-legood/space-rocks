@@ -519,6 +519,39 @@ export const STATION = {
   launchDuration: 1.6,  // seconds for launch animation
   borderColor: '#4af',
   menuItems:   ['BUY', 'UPGRADE', 'LAUNCH'],
+  // Title block to the right of the pane: SPACE STATION / LEVEL N / level name.
+  headingFont:    'bold 26px "Courier New", monospace',
+  headingY:       -24,   // px from the pane's vertical centre
+  levelFont:      '12px "Courier New", monospace',
+  levelColor:     'rgba(255,255,255,0.4)',
+  levelY:         4,
+  levelNameSize:  22,    // px; shrinks to fit levelNameMaxWidth
+  levelNameMin:   14,    // px, smallest it shrinks to
+  levelNameFont:  'bold {size}px "Courier New", monospace',
+  levelNameColor: '#fff',
+  levelNameY:     30,
+  levelNameMaxWidth: 500, // px
+};
+
+// Pause overlay: Esc or P during play, level transitions and the station.
+// The game also pauses itself when the browser tab is hidden.
+export const PAUSE = {
+  states:        ['playing', 'levelcomplete', 'entering', 'exiting', 'station'],
+  items:         ['RESUME', 'QUIT TO TITLE'],
+  dimColor:      'rgba(0,0,0,0.65)',  // veil over the frozen scene
+  musicLevel:    0.25,                // music volume while paused (0..1)
+  titleFont:     'bold 40px "Courier New", monospace',
+  titleColor:    '#4af',
+  titleY:        -70,                 // px from screen centre
+  itemFont:      'bold 22px "Courier New", monospace',
+  itemColor:     '#fff',
+  itemDimColor:  'rgba(255,255,255,0.35)',
+  itemY:         -5,                  // first item, px from screen centre
+  itemSpacing:   40,
+  hintFont:      '13px "Courier New", monospace',
+  hintGap:       34,                  // px below the last item
+  hintColor:     'rgba(255,255,255,0.3)',
+  hint:          '↑ ↓  NAVIGATE     SPACE  SELECT     ESC  RESUME',
 };
 
 // Station BUY screen: one-off purchases (upgrades live in upgrades.json).
@@ -527,4 +560,13 @@ export const SHOP = {
   lifeCostStep: 5,   // § added per extra life already bought this run
   maxLives:     9,   // can't buy a life past this many
   magnetCost:   15,  // § to unlock the pickup magnet
+  // "Can't afford it" banner on the BUY and UPGRADE screens (same layout as the salvage banner).
+  messagePrefix:    'INSUFFICIENT FUNDS',
+  messageDuration:  2.5,   // seconds on screen (including fades)
+  messageFade:      0.2,   // seconds of fade in / fade out
+  messageColor:     '#fb0', // amber, like the unaffordable rows
+  messageFont:      '14px "Courier New", monospace',
+  messageLineHeight: 18,
+  messageMaxWidth:  560,   // px before wrapping
+  messageBottom:    36,    // px from the bottom edge; clears the NAVIGATE / SELECT hint
 };

@@ -44,6 +44,32 @@ try {
   if (errors.length) failures.push(`real flow: ${errors.splice(0).join('\n')}`);
   else console.log('ok    real flow: splash → station → playing, flew and fired');
 
+  // --- 1c. Pause: Esc freezes play, Esc resumes, QUIT TO TITLE returns to splash
+  {
+    const snap = () => page.evaluate(() => ({ paused: window.__game._paused, state: window.__game._state, x: window.__game.ship.pos.x, y: window.__game.ship.pos.y }));
+    const pauseFail = (msg) => failures.push(`pause: ${msg}`);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(100);
+    const a = await snap();
+    await page.waitForTimeout(300);
+    const b = await snap();
+    if (!a.paused) pauseFail('Esc did not pause');
+    else if (a.x !== b.x || a.y !== b.y) pauseFail('ship kept moving while paused');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(100);
+    if ((await snap()).paused) pauseFail('Esc did not resume');
+    await page.keyboard.press('KeyP');
+    await page.waitForTimeout(100);
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(100);
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(100);
+    const c = await snap();
+    if (c.paused || c.state !== 'splash') pauseFail(`QUIT TO TITLE left state '${c.state}', paused ${c.paused}`);
+    if (errors.length) pauseFail(errors.splice(0).join('\n'));
+    if (!failures.some((f) => f.startsWith('pause:'))) console.log('ok    pause: Esc pauses and resumes, QUIT TO TITLE → splash');
+  }
+
   // --- 2. Level sweep ----------------------------------------------------
   for (let n = 0; n <= levelCount + 1; n++) {
     const result = await page.evaluate((n) => {
