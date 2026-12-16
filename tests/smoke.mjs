@@ -70,6 +70,38 @@ try {
     if (!failures.some((f) => f.startsWith('pause:'))) console.log('ok    pause: Esc pauses and resumes, QUIT TO TITLE → splash');
   }
 
+  // --- 1d. Destroy one of everything ------------------------------------
+  // The level sweep never shoots, so kill paths (asteroid splits of every size,
+  // hostile explosions) are exercised here. A throw in any of them freezes the game.
+  {
+    const { ASTEROID } = await import('../src/config.js');
+    const sizes = Object.keys(ASTEROID.sizes);
+    const result = await page.evaluate((sizes) => {
+      const g = window.__game;
+      try {
+        g._level = 0;
+        g._advanceLevel();      // level 1: has a large asteroid to borrow the class from
+        g._startEntering();
+        g._state = 'playing';
+        const Asteroid = g.asteroids[0].constructor;
+        for (const size of sizes) {
+          const a = new Asteroid(100, 100, size);
+          g.asteroids.push(a);
+          g.splitAsteroid(a);
+        }
+        for (const type of ['enemy', 'drone', 'bomber', 'stealth']) {
+          const h = g._spawnHostile(type, 200, 200, { hp: 1 });
+          h.hp = 0;
+        }
+        for (let i = 0; i < 120; i++) { g._invulnTimer = 1e9; g.update(1 / 60); if (i % 20 === 0) g.render(); }
+        return { ok: true };
+      } catch (e) { return { ok: false, error: e.stack || String(e) }; }
+    }, sizes);
+    const async = errors.splice(0);
+    if (!result.ok || async.length) failures.push(`destroy-all: ${result.ok ? async.join('\n') : result.error}`);
+    else console.log(`ok    destroyed every asteroid size (${sizes.join(', ')}) and hostile type`);
+  }
+
   // --- 2. Level sweep ----------------------------------------------------
   for (let n = 0; n <= levelCount + 1; n++) {
     const result = await page.evaluate((n) => {

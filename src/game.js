@@ -1,4 +1,4 @@
-import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, PAUSE, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON } from './config.js';
+import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, PAUSE, EXPLOSION, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON } from './config.js';
 import UPGRADES from './upgrades.json';
 import { getLevel } from './levels.js';
 import { Ship } from './entities/ship.js';
@@ -22,7 +22,7 @@ import { Input } from './input.js';
 import { circlesOverlap } from './utils/collision.js';
 import { drawAtWrappedPositions, wrap } from './utils/canvas.js';
 import {
-  playFire, playBang, playExplosion, playHit, playShieldHit,
+  playFire, playBang, playExplosion, playEnemyExplosion, playHit, playShieldHit,
   playCoinCollect, playCoinDestroy, playCargoDestroy, playEnemyFire,
   playStealthFire, playStealthDestroy, playDroneDestroy,
   playMissileLaunch, playMissileExplode, playBomberDestroy,
@@ -68,6 +68,8 @@ export class Game {
     this._drones              = [];
     this._stealth             = [];
     this._stealthFragments    = [];
+    this._debris              = []; // hostile death: spinning hull segments
+    this._flashes             = []; // hostile death: brief white flash rings
     this._bombers             = [];
     this._missiles            = [];
     this._bomberFragments     = [];
@@ -240,6 +242,8 @@ export class Game {
       this._drones               = [];
       this._stealth              = [];
       this._stealthFragments     = [];
+      this._debris               = [];
+      this._flashes              = [];
       this._bombers              = [];
       this._missiles             = [];
       this._bomberFragments      = [];
@@ -286,6 +290,8 @@ export class Game {
     this._drones              = [];
     this._stealth             = [];
     this._stealthFragments    = [];
+    this._debris              = []; // hostile death: spinning hull segments
+    this._flashes             = []; // hostile death: brief white flash rings
     this._bombers             = [];
     this._missiles            = [];
     this._bomberFragments     = [];
@@ -633,6 +639,8 @@ export class Game {
     this._drones              = [];
     this._stealth             = [];
     this._stealthFragments    = [];
+    this._debris              = []; // hostile death: spinning hull segments
+    this._flashes             = []; // hostile death: brief white flash rings
     this._bombers             = [];
     this._missiles            = [];
     this._bomberFragments     = [];
@@ -1207,6 +1215,47 @@ export class Game {
       }
     }
     this._beacons = this._beacons.filter(b => b.state !== 'done');
+  }
+
+  // Hostile death explosion: a fiery particle burst (like the ship's), a white
+  // flash ring, optional hull debris from `segments` (offset pairs from h.pos,
+  // e.g. h.outline()) in `color`, and a boom. Scales with h.radius (see EXPLOSION).
+  _explodeHostile(h, { segments = null, color = CANVAS.stroke, sound = true } = {}) {
+    const E = EXPLOSION;
+    const scale = Math.max(E.minScale, Math.min(E.maxScale, h.radius / E.sizeRef));
+    const vel = h.vel ?? { x: 0, y: 0 };
+    const speedK = Math.sqrt(scale);
+    const count = Math.round(E.particleCount * scale);
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = (E.particleMinSpeed + Math.random() * (E.particleMaxSpeed - E.particleMinSpeed)) * speedK;
+      this._hitParticles.push({
+        pos:    { x: h.pos.x, y: h.pos.y },
+        vel:    { x: vel.x * 0.5 + Math.cos(angle) * speed, y: vel.y * 0.5 + Math.sin(angle) * speed },
+        age:    0,
+        maxAge: E.particleMinAge + Math.random() * (E.particleMaxAge - E.particleMinAge),
+        radius: E.particleMinRadius + Math.random() * (E.particleMaxRadius - E.particleMinRadius),
+        color:  E.colors[Math.floor(Math.random() * E.colors.length)],
+      });
+    }
+    this._flashes.push({ pos: { x: h.pos.x, y: h.pos.y }, radius: h.radius * E.flashRadius, age: 0 });
+    for (const [a, b] of segments ?? []) {
+      const cx = (a.x + b.x) / 2;
+      const cy = (a.y + b.y) / 2;
+      const out = Math.atan2(cy, cx) + (Math.random() - 0.5);
+      const speed = E.debrisMinSpeed + Math.random() * (E.debrisMaxSpeed - E.debrisMinSpeed);
+      this._debris.push({
+        pos:    { x: h.pos.x + cx, y: h.pos.y + cy },
+        vel:    { x: vel.x * 0.5 + Math.cos(out) * speed, y: vel.y * 0.5 + Math.sin(out) * speed },
+        a:      { x: a.x - cx, y: a.y - cy },
+        b:      { x: b.x - cx, y: b.y - cy },
+        angle:  0,
+        rotVel: (Math.random() - 0.5) * 2 * E.debrisRotSpeed,
+        age:    0,
+        color,
+      });
+    }
+    if (sound) playEnemyExplosion(scale);
   }
 
   splitAsteroid(asteroid) {
@@ -2373,8 +2422,8 @@ export class Game {
     const enemyCountBefore = this._enemies.length;
     this._enemies = this._enemies.filter(e => {
       if (e.hp <= 0) {
+        this._explodeHostile(e, { segments: e.outline(), color: ENEMY.color });
         this._spawnResources(e.pos, e);
-        playBang('small');
         return false;
       }
       return true;
@@ -2402,6 +2451,7 @@ export class Game {
     this._drones = this._drones.filter(d => {
       if (d.hp <= 0) {
         this._spawnDroneParticles(d.pos);
+        this._explodeHostile(d);
         this._spawnResources(d.pos, d);
         playDroneDestroy();
         return false;
@@ -2430,6 +2480,7 @@ export class Game {
     this._stealth = this._stealth.filter(s => {
       if (s.hp <= 0) {
         this._spawnStealthFragments(s);
+        this._explodeHostile(s);
         this._spawnResources(s.pos, s);
         playStealthDestroy();
         return false;
@@ -2459,6 +2510,7 @@ export class Game {
       if (bm.hp <= 0) {
         this._missiles = this._missiles.filter(m => m.bomberId !== bm.id);
         this._spawnBomberFragments(bm);
+        this._explodeHostile(bm, { sound: false }); // playBomberDestroy is already a big boom
         this._spawnResources(bm.pos, bm);
         playBomberDestroy();
         return false;
@@ -2689,6 +2741,18 @@ export class Game {
       p.age   += dt;
     }
     this._hitParticles = this._hitParticles.filter((p) => p.age < p.maxAge);
+
+    // Hostile death debris and flash rings.
+    for (const d of this._debris) {
+      d.pos.x += d.vel.x * dt;
+      d.pos.y += d.vel.y * dt;
+      d.angle += d.rotVel * dt;
+      d.age   += dt;
+      wrap(d.pos, this.bounds.width, this.bounds.height);
+    }
+    this._debris = this._debris.filter(d => d.age < EXPLOSION.debrisMaxAge);
+    for (const f of this._flashes) f.age += dt;
+    this._flashes = this._flashes.filter(f => f.age < EXPLOSION.flashDuration);
 
     // Ship vs asteroids: skip while dead or invulnerable.
     if (!this.ship.dead && this._invulnTimer <= 0) {
@@ -3064,6 +3128,34 @@ export class Game {
     for (const d of this._drones) d.draw(ctx, this.bounds);
     for (const s of this._stealth) s.draw(ctx, this.bounds);
     for (const bm of this._bombers) bm.draw(ctx, this.bounds);
+
+    // Hostile death: flash rings, then hull debris fading out.
+    ctx.save();
+    ctx.strokeStyle = CANVAS.stroke;
+    for (const f of this._flashes) {
+      const t = f.age / EXPLOSION.flashDuration;
+      ctx.globalAlpha = 1 - t;
+      ctx.lineWidth = 2;
+      drawAtWrappedPositions(f.pos, f.radius, this.bounds, (x, y) => {
+        ctx.beginPath();
+        ctx.arc(x, y, f.radius * (0.4 + 0.6 * t), 0, Math.PI * 2);
+        ctx.stroke();
+      });
+    }
+    ctx.lineWidth = CANVAS.lineWidth;
+    for (const d of this._debris) {
+      ctx.globalAlpha = (1 - d.age / EXPLOSION.debrisMaxAge) ** 1.5;
+      ctx.strokeStyle = d.color;
+      const cos = Math.cos(d.angle);
+      const sin = Math.sin(d.angle);
+      drawAtWrappedPositions(d.pos, 30, this.bounds, (x, y) => {
+        ctx.beginPath();
+        ctx.moveTo(x + cos * d.a.x - sin * d.a.y, y + sin * d.a.x + cos * d.a.y);
+        ctx.lineTo(x + cos * d.b.x - sin * d.b.y, y + sin * d.b.x + cos * d.b.y);
+        ctx.stroke();
+      });
+    }
+    ctx.restore();
 
     // Stealth death fragments — purple, fading out.
     ctx.save();

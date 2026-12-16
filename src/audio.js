@@ -74,9 +74,20 @@ const BANG_CFG = {
   small:  { freq: 550, q: 1.0, dur: 0.25, vol: 0.7 },
 };
 
+// `size` is an asteroid's bangSize; unknown sizes fall back to 'small' so a
+// missing entry can never throw inside the game loop (which would freeze the game).
 export function playBang(size) {
-  const { freq, q, dur, vol } = BANG_CFG[size];
+  const { freq, q, dur, vol } = BANG_CFG[size] ?? BANG_CFG.small;
   noiseBurst(freq, q, dur, vol);
+}
+
+export function playEnemyExplosion(scale = 1) {
+  // A smaller cousin of the ship's death explosion: noise blast + falling rumble.
+  // `scale` (≈0.7 standard enemy … 3 boss) makes it longer, louder and deeper.
+  const s = Math.max(0.5, Math.min(3, scale));
+  noiseBurst(260 / Math.sqrt(s), 0.45, 0.45 + 0.3 * s, Math.min(1.8, 0.7 + 0.35 * s));
+  sweep('sawtooth', 120 / Math.sqrt(s), 28, 0.35 + 0.25 * s, Math.min(0.5, 0.2 + 0.1 * s));
+  noiseBurst(1800, 1.2, 0.08, 0.35); // crack on impact
 }
 
 export function playExplosion() {

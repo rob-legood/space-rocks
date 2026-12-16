@@ -50,6 +50,29 @@ export const PARTICLE = {
   colors: ['#f22', '#f50', '#f80', '#fb0', '#ff0'],
 };
 
+// Hostile death explosion (enemy ships, drones, stealth, bombers): a fiery particle
+// burst like the ship's, plus spinning hull debris and a boom. Everything scales
+// with the hostile's radius relative to sizeRef, so bosses go off much bigger.
+export const EXPLOSION = {
+  sizeRef:          12,    // radius (px) that gives scale 1 (a standard enemy)
+  minScale:         0.7,
+  maxScale:         3.0,   // cap for bosses
+  particleCount:    32,    // at scale 1
+  particleMinSpeed: 50,    // px/s at scale 1 (multiplied by sqrt(scale))
+  particleMaxSpeed: 220,
+  particleMinAge:   0.35,
+  particleMaxAge:   0.9,
+  particleMinRadius: 1,
+  particleMaxRadius: 2.8,
+  colors:           ['#fff', '#ff0', '#fb0', '#f80', '#f50', '#f22'],
+  debrisMinSpeed:   50,    // px/s hull debris
+  debrisMaxSpeed:   130,
+  debrisRotSpeed:   5,     // max rad/s
+  debrisMaxAge:     1.2,   // seconds to fade out
+  flashRadius:      2.2,   // × hostile radius: brief white flash ring
+  flashDuration:    0.18,
+};
+
 export const HUD = {
   lives:        3,    // starting lives
   iconScale:    0.7,  // ship icon size relative to SHIP.size
@@ -340,7 +363,7 @@ export const ASTEROID = {
     small:     { radius: 12, speedMin: 70,  speedMax: 130, hp: 1, childType: null,     childCount: 0,  minCoins: 1, maxCoins: 3, minPlatinum: 0, maxPlatinum: 0, minDilithium: 0, maxDilithium: 0 },
     fragile:   { radius: 38, speedMin: 45,  speedMax: 85,  hp: 1, childType: 'small',  childCount: 10, minCoins: 0, maxCoins: 0, minPlatinum: 0, maxPlatinum: 0, minDilithium: 0, maxDilithium: 0, color: '#c8a0f0', bangSize: 'large' },
     dangerous: { radius: 14, speedMin: 70,  speedMax: 130, hp: 1, childType: 'tiny',   childCount: 12, minCoins: 0, maxCoins: 0, minPlatinum: 0, maxPlatinum: 0, minDilithium: 0, maxDilithium: 0, color: '#f33',    bangSize: 'large', optional: true, dyingDuration: 2.0 },
-    tiny:      { radius: 5,  speedMin: 200, speedMax: 340, hp: 1, childType: null,     childCount: 0,  minCoins: 1, maxCoins: 1, minPlatinum: 0, maxPlatinum: 0, minDilithium: 0, maxDilithium: 0, maxAge: 5.0 },
+    tiny:      { radius: 5,  speedMin: 200, speedMax: 340, hp: 1, childType: null,     childCount: 0,  minCoins: 1, maxCoins: 1, minPlatinum: 0, maxPlatinum: 0, minDilithium: 0, maxDilithium: 0, maxAge: 5.0, bangSize: 'small' },
   },
   minVertices:        8,
   maxVertices:        12,

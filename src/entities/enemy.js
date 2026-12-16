@@ -62,6 +62,14 @@ export class Enemy {
     };
   }
 
+  // Hull line segments, as offsets from pos, for the death explosion's debris.
+  outline() {
+    const r = this.radius;
+    const top = { x: 0, y: -r }, right = { x: r * 0.65, y: 0 };
+    const bottom = { x: 0, y: r * 0.55 }, left = { x: -r * 0.65, y: 0 };
+    return [[top, right], [right, bottom], [bottom, left], [left, top], [left, right]];
+  }
+
   draw(ctx, bounds) {
     ctx.save();
     ctx.strokeStyle = this.hitFlash > 0 ? '#f66' : ENEMY.color;
