@@ -590,7 +590,7 @@ export const INTRO = {
   shipVel:       { x: 130, y: -6 },
   hitTime:       2.4,
   // After the hit: drifts at driftVel and spins at spinRate rad/s, slowing by spinDecay per second.
-  driftVel:      { x: 48, y: 18 },
+  driftVel:      { x: 36, y: 12 },
   spinRate:      10,
   spinDecay:     0.12,
 
@@ -604,21 +604,29 @@ export const INTRO = {
 
   // Close calls: rock passes the ship at time t, gap px clear of its outline, on side ±1
   // of its own path.
+  // Ten of them, for comedy: two to set it up, a pair, the big one, a rapid-fire
+  // triple, then two more after the captain thinks it's over.
   closeCalls: [
-    { t: 3.9, size: 'large',   vel: { x: 6,    y: 179 }, side: -1, gap: 10 },
-    { t: 5.2, size: 'medium',  vel: { x: -249, y: -30 }, side: -1, gap: 6 },
-    { t: 6.4, size: 'massive', vel: { x: -53,  y: 105 }, side: -1, gap: 12 },
-    { t: 7.5, size: 'small',   vel: { x: 209,  y: -91 }, side: -1, gap: 5 },
+    { t: 3.6,  size: 'large',   vel: { x: -206, y: -25  }, side: -1, gap: 10 },
+    { t: 4.4,  size: 'medium',  vel: { x: -12,  y: 251  }, side:  1, gap: 6 },
+    { t: 5.0,  size: 'small',   vel: { x: 266,  y: 150  }, side:  1, gap: 5 },
+    { t: 5.4,  size: 'small',   vel: { x: -2,   y: 224  }, side:  1, gap: 5 },
+    { t: 6.3,  size: 'massive', vel: { x: -111, y: 24   }, side:  1, gap: 12 },
+    { t: 7.2,  size: 'medium',  vel: { x: -79,  y: 257  }, side: -1, gap: 6 },
+    { t: 7.55, size: 'small',   vel: { x: 273,  y: -104 }, side: -1, gap: 4 },
+    { t: 7.9,  size: 'small',   vel: { x: -102, y: 232  }, side: -1, gap: 4 },
+    { t: 9.0,  size: 'large',   vel: { x: 131,  y: -92  }, side: -1, gap: 8 },
+    { t: 9.7,  size: 'medium',  vel: { x: -159, y: -152 }, side: -1, gap: 3 },
   ],
   whooshLead:    0.15,    // play the whoosh this long before each close call
 
   // Background rocks crossing the field: position = from + vel × (t − t0).
   // The rails were chosen so no two rocks' outlines ever cross on screen (tests/unit/intro.test.mjs).
   fieldRocks: [
-    { size: 'massive', from: { x: 28,  y: -122 }, vel: { x: 57,  y: 18 },  t0: 0.1 },
-    { size: 'large',   from: { x: 281, y: 668 },  vel: { x: -17, y: -82 }, t0: 0.5 },
-    { size: 'medium',  from: { x: 645, y: -34 },  vel: { x: -24, y: 32 },  t0: 1.0 },
-    { size: 'small',   from: { x: 816, y: 100 },  vel: { x: -98, y: 24 },  t0: 0.8 },
+    { size: 'massive', from: { x: 248, y: -122 }, vel: { x: -58, y: 30  }, t0: 1.0 },
+    { size: 'large',   from: { x: 666, y: 668  }, vel: { x: 7,   y: -82 }, t0: 0.9 },
+    { size: 'medium',  from: { x: 300, y: 634  }, vel: { x: 75,  y: -52 }, t0: 1.2 },
+    { size: 'small',   from: { x: 509, y: -16  }, vel: { x: -81, y: 39  }, t0: 0.3 },
   ],
 
   // Damage effects after the hit
@@ -638,16 +646,16 @@ export const INTRO = {
   sputterOff:    [0.08, 0.5],  // …then off for this long
 
   // The wormhole that saves the day: opens on the ship's drift path and pulls it in.
-  wormholeOpen:  6.6,     // starts opening
+  wormholeOpen:  9.9,     // starts opening
   openDuration:  1.0,
-  wormholeAt:    9.6,     // centred where the drift would have put the ship at this time
-  pullTime:      8.6,     // ship starts being pulled in…
+  wormholeAt:    12.3,     // centred where the drift would have put the ship at this time
+  pullTime:      11.3,     // ship starts being pulled in…
   pullDuration:  1.0,     // …and has shrunk to nothing after this long
-  closeTime:     9.8,     // wormhole starts closing
+  closeTime:     12.5,     // wormhole starts closing
   closeDuration: 0.5,
-  fadeTime:      10.1,    // fade to black
+  fadeTime:      12.8,    // fade to black
   fadeDuration:  0.6,
-  duration:      10.9,    // cinematic length; then the title card
+  duration:      13.6,    // cinematic length; then the title card
 
   // Title card
   titleText:     'SPACE ROCKS',
