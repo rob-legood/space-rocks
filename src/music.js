@@ -36,6 +36,9 @@ const A1 = 55.0, Bb1 = 58.3;
 const D2 = 73.4, E2 = 82.4, A2 = 110.0;
 const C3 = 130.8, D3 = 146.8, E3 = 164.8, G3 = 196.0, A3 = 220.0, Bb3 = 233.1;
 const Cs4 = 277.2, E4 = 329.6, A4 = 440.0;
+const C2 = 65.4, F2 = 87.3;
+const F3 = 174.6, B3 = 246.9;
+const C4 = 261.6, D4 = 293.7, F4 = 349.2, G4 = 392.0, Gs4 = 415.3, Bb4 = 466.2, D5 = 587.3;
 
 // ── Track definitions ─────────────────────────────────────────────────────────
 //
@@ -43,6 +46,55 @@ const Cs4 = 277.2, E4 = 329.6, A4 = 440.0;
 // An empty array [] is a rest. Steps loop continuously while the track plays.
 
 const TRACKS = {
+
+  // Campaign intro, captain's log: a lazy Fmaj7 → Cmaj7 sine lullaby. Nothing ever happens out here.
+  // 16 steps × 0.6 s = 9.6 s loop (100 BPM, quarter notes).
+  introCalm: {
+    stepTime: 0.6,
+    steps: [
+      [[F2, 0.58, 0.07, 'sine'], [A3, 0.55, 0.05, 'sine']],  // Fmaj7
+      [[C4, 0.55, 0.045, 'sine']],
+      [[E4, 0.55, 0.04, 'sine']],
+      [[C4, 0.55, 0.04, 'sine']],
+      [[F2, 0.58, 0.06, 'sine'], [A3, 0.55, 0.045, 'sine']],
+      [[C4, 0.55, 0.04, 'sine']],
+      [[G4, 0.55, 0.035, 'sine']],                          // a little lift
+      [[E4, 0.55, 0.035, 'sine']],
+      [[C2, 0.58, 0.07, 'sine'], [G3, 0.55, 0.05, 'sine']],  // Cmaj7
+      [[B3, 0.55, 0.045, 'sine']],
+      [[E4, 0.55, 0.04, 'sine']],
+      [[B3, 0.55, 0.04, 'sine']],
+      [[C2, 0.58, 0.06, 'sine'], [G3, 0.55, 0.045, 'sine']],
+      [[B3, 0.55, 0.04, 'sine']],
+      [[D4, 0.55, 0.035, 'sine']],
+      [[B3, 0.55, 0.035, 'sine']],
+    ],
+  },
+
+  // Campaign intro, the asteroid storm: driving D-minor sixteenth-note bass with a lead that
+  // climbs F → G → A → Bb and snaps to the G# tritone at the end of the bar.
+  // 16 steps × 0.13 s ≈ 2.1 s loop (115 BPM, sixteenth notes).
+  introDrama: {
+    stepTime: 0.13,
+    steps: [
+      [[D2, 0.12, 0.28, 'square'], [D4, 0.12, 0.07, 'square'], [D5, 0.06, 0.03, 'triangle']],
+      [[D2, 0.06, 0.16, 'square']],
+      [[D3, 0.06, 0.12, 'square']],
+      [[D2, 0.06, 0.16, 'square']],
+      [[D2, 0.12, 0.26, 'square'], [F4, 0.12, 0.07, 'square']],
+      [[D2, 0.06, 0.16, 'square']],
+      [[C3, 0.06, 0.12, 'square']],
+      [[D2, 0.06, 0.16, 'square']],
+      [[Bb1, 0.12, 0.28, 'square'], [G4, 0.12, 0.07, 'square']],
+      [[Bb1, 0.06, 0.16, 'square']],
+      [[F3, 0.06, 0.12, 'square']],
+      [[Bb1, 0.06, 0.16, 'square']],
+      [[A1, 0.12, 0.28, 'square'], [A4, 0.12, 0.07, 'square']],
+      [[A1, 0.06, 0.16, 'square'], [Bb4, 0.06, 0.06, 'square']],
+      [[E2, 0.12, 0.20, 'square'], [Gs4, 0.12, 0.07, 'square']],  // tritone snap
+      [[A1, 0.06, 0.18, 'square'], [E3, 0.06, 0.08, 'square']],
+    ],
+  },
 
   // Asteroids-inspired: alternating A1/E2 bass pulse + sparse triangle melody.
   // 16 steps × 0.25 s = 4 s loop (120 BPM, eighth notes).

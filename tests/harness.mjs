@@ -31,10 +31,12 @@ export async function openGame({ level } = {}) {
 
 const state = (page) => page.evaluate(() => ({ s: window.__game._state, p: window.__game._stationPhase }));
 
-// Splash → NEW CAMPAIGN → station (dismiss story) → LAUNCH → entering → playing,
-// using real key presses so the input path is exercised too.
+// Splash → NEW CAMPAIGN → (Esc skips the level-1 intro) → station (dismiss story)
+// → LAUNCH → entering → playing, using real key presses so the input path is exercised too.
 export async function driveToPlaying(page) {
   await page.keyboard.press('Space'); // NEW CAMPAIGN (default menu item)
+  await page.waitForFunction(() => ['intro', 'station'].includes(window.__game._state), null, { timeout: 5000 });
+  if (await page.evaluate(() => window.__game._state === 'intro')) await page.keyboard.press('Escape');
   await page.waitForFunction(() => window.__game._state === 'station', null, { timeout: 5000 });
 
   const deadline = Date.now() + 30000;

@@ -40,6 +40,38 @@ Multiple tuples per step play simultaneously (for chords or layered timbres).
 
 ## Current tracks
 
+### `introCalm` — Another Day at the Office
+
+> Plays under the captain's log text box at the start of a new campaign. Switches to `introDrama` when Space dismisses the box.
+
+A lazy Fmaj7 → Cmaj7 lullaby in quiet sine waves. Major-seventh chords sound relaxed and a little bored, which suits a captain for whom nothing ever happens.
+
+| Property   | Value                              |
+|------------|------------------------------------|
+| Tempo      | 100 BPM, quarter notes             |
+| Loop       | 16 steps × 0.6 s = 9.6 s           |
+| Bass       | Sine wave, F2 / C2, one per half-bar |
+| Arpeggio   | Sine wave, Fmaj7 (A3 C4 E4 G4) then Cmaj7 (G3 B3 E4 D4) |
+| Trigger    | `new Intro()` (from `_startIntro`) |
+
+---
+
+### `introDrama` — When Suddenly..
+
+> Plays through the intro cinematic: the asteroid storm, the hit and the drift into the wormhole. Stops when the screen fades to black, and `playTitleSting()` (a sound effect in `audio.js`) plays under the SPACE ROCKS title card.
+
+A driving D-minor sixteenth-note bass line (D → Bb → A) with a square lead that climbs F → G → A → Bb each bar, then snaps to the G# tritone over the E. The lead never resolves, so the tension keeps building until the wormhole.
+
+| Property   | Value                              |
+|------------|------------------------------------|
+| Tempo      | 115 BPM, sixteenth notes           |
+| Loop       | 16 steps × 0.13 s ≈ 2.1 s          |
+| Bass       | Square wave, D2 / Bb1 / A1 pulse with octave and fifth fills |
+| Lead       | Square wave, D4 F4 G4 A4 Bb4 G#4   |
+| Trigger    | Space on the intro text box (`Intro.update`) |
+
+---
+
 ### `playing` — Asteroid Field
 
 > Plays from the moment the player emerges from the entry wormhole. Switches to `enemy` when the first enemy appears.
@@ -107,7 +139,11 @@ A slow A-minor arpeggio in sine waves — ascending from A2 to A3 then descendin
 ## State machine
 
 ```
-[splash]  ──── start game ────►  [station] ── launch ──► [entering] ── wormhole done ──► [playing]
+[splash] ── new campaign ──► [introCalm] ── Space ──► [introDrama] ── fade ──► (title sting) ──► [station]
+   │                                                                                                   ▲
+   └───────────────────── level ≠ 1 (dev ?level=N), or Esc skips the intro ─────────────────────────────┘
+
+                                 [station] ── launch ──► [entering] ── wormhole done ──► [playing]
                                      ▲                                                        │
                                      │                                                  enemy spawns
                                      │                                                        │

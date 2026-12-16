@@ -1,6 +1,7 @@
 import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, PAUSE, TITLE_MENU, EXPLOSION, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON } from './config.js';
 import UPGRADES from './upgrades.json';
 import { getLevel } from './levels.js';
+import { Intro } from './intro.js';
 import { Ship } from './entities/ship.js';
 import { Bullet } from './entities/bullet.js';
 import { Asteroid } from './entities/asteroid.js';
@@ -20,7 +21,7 @@ import { Wormhole } from './entities/wormhole.js';
 import { Starfield } from './entities/starfield.js';
 import { Input } from './input.js';
 import { circlesOverlap } from './utils/collision.js';
-import { drawAtWrappedPositions, wrap } from './utils/canvas.js';
+import { drawAtWrappedPositions, wrap, wrapText } from './utils/canvas.js';
 import {
   playFire, playBang, playExplosion, playEnemyExplosion, playHit, playShieldHit,
   playCoinCollect, playCoinDestroy, playCargoDestroy, playEnemyFire,
@@ -98,6 +99,7 @@ export class Game {
     this._wasThrusting  = false;
     this._state     = 'splash';
     this._menuIndex = 0;
+    this._intro     = null; // campaign intro while _state === 'intro' (src/intro.js)
     this._level         = this._startLevel ?? 1;
     this.asteroids = this._spawnInitialAsteroids(this._level);
     this._enterTimer    = 0;
@@ -147,7 +149,9 @@ export class Game {
     const item = TITLE_MENU.items[this._menuIndex];
     if (item.action === 'campaign') {
       this._resetGame();
-      this._startStation();
+      // The intro plays when the campaign starts on level 1 (not for ?level=N in dev).
+      if (this._level === 1) this._startIntro();
+      else this._startStation();
     } else if (item.action === 'about') {
       window.location.href = TITLE_MENU.aboutUrl;
     }
@@ -161,6 +165,23 @@ export class Game {
       i = (i + dir + items.length) % items.length;
     } while (items[i].disabled && i !== this._menuIndex);
     this._menuIndex = i;
+  }
+
+  _startIntro() {
+    this._intro = new Intro();
+    this._state = 'intro';
+  }
+
+  // Space dismisses the text box; Esc (the pause key) skips the whole intro.
+  _updateIntro(dt, pausePressed) {
+    const fire = this.input.consumeFire();
+    this.input.consumeUp();
+    this.input.consumeDown();
+    this._intro.update(dt, { fire, skip: pausePressed });
+    if (this._intro.phase === 'done') {
+      this._intro = null;
+      this._startStation();
+    }
   }
 
   _updateSplash() {
@@ -286,6 +307,7 @@ export class Game {
     stopSalvageHum();
     stopMusic();
     this._wasThrusting = false;
+    this._intro = null;
     this.ship = new Ship(CANVAS.width / 2, CANVAS.height / 2);
     this.bullets = [];
     this._fragments = [];
@@ -1803,25 +1825,6 @@ export class Game {
     ctx.restore();
   }
 
-  _wrapText(ctx, text, maxWidth) {
-    const lines = [];
-    for (const paragraph of text.split('\n')) {
-      const words = paragraph.split(' ');
-      let line = '';
-      for (const word of words) {
-        const test = line ? line + ' ' + word : word;
-        if (ctx.measureText(test).width > maxWidth && line) {
-          lines.push(line);
-          line = word;
-        } else {
-          line = test;
-        }
-      }
-      lines.push(line);
-    }
-    return lines;
-  }
-
   _renderStoryPanel(ctx) {
     const { x: px, y: py, w: pw } = STATION.pane;
     const lvl        = getLevel(this._level);
@@ -1872,7 +1875,7 @@ export class Game {
     ctx.fillStyle    = 'rgba(255,255,255,0.82)';
     ctx.textBaseline = 'top';
     const lineHeight = 22;
-    const lines      = this._wrapText(ctx, text, innerW);
+    const lines      = wrapText(ctx, text, innerW);
     for (const line of lines) {
       ctx.fillText(line, innerX, curY);
       curY += lineHeight;
@@ -2107,6 +2110,7 @@ export class Game {
     if (pausePressed && PAUSE.states.includes(this._state)) { this._pause(); return; }
 
     if (this._state === 'splash')   { this._updateSplash();      return; }
+    if (this._state === 'intro')    { this._updateIntro(dt, pausePressed); return; }
     if (this._state === 'gameover') { this._updateGameOver(dt);  return; }
     if (this._state === 'station')  { this._updateStation(dt);   return; }
     if (this._state === 'entering') { this._updateEntering(dt);  return; }
@@ -3008,6 +3012,7 @@ export class Game {
     const { ctx } = this;
 
     if (this._state === 'splash')   { this._renderSplash(ctx);   return; }
+    if (this._state === 'intro')    { this._intro.render(ctx);   return; }
     if (this._state === 'gameover') { this._renderGameOver(ctx); return; }
     if (this._state === 'station')  { this._renderStation(ctx);  return; }
     if (this._state === 'entering') { this._renderEntering(ctx); return; }

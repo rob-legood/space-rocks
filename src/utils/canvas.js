@@ -46,3 +46,24 @@ export function wrap(pos, width, height) {
   if (pos.y < 0) pos.y += height;
   else if (pos.y > height) pos.y -= height;
 }
+
+// Word-wrap text to maxWidth using the ctx's current font. '\n' starts a new
+// paragraph line (story text uses '\n\n', which leaves a blank line between).
+export function wrapText(ctx, text, maxWidth) {
+  const lines = [];
+  for (const paragraph of text.split('\n')) {
+    const words = paragraph.split(' ');
+    let line = '';
+    for (const word of words) {
+      const test = line ? line + ' ' + word : word;
+      if (ctx.measureText(test).width > maxWidth && line) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = test;
+      }
+    }
+    lines.push(line);
+  }
+  return lines;
+}

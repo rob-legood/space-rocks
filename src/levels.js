@@ -42,6 +42,23 @@
 
 import { story } from './utils/story.js';
 
+// Campaign intro: shown in a text box when a new campaign starts, before the
+// cinematic (src/intro.js). Same `story` format as a level's storytext.
+export const INTRO_TEXT = {
+  title: 'Another Day at the Office',
+  storytext: story`
+    Captain's log. Stardate... honestly, who's counting anymore.
+
+    Another day, another warp tunnel. Pick up a crate on one side of the Federation, drop it off on the other. Sign here, initial there, try not to scratch the paint. (There is no paint.)
+
+    The ship is humming along at a respectable 60% of rated speed. The coffee maker is broken again. The autopilot is doing all the work, and I am here to supervise the autopilot, which does not need supervising.
+
+    Nothing ever happens out here. Nothing has ever happened out here. I have made my peace with the fact that nothing will ever happen out here.
+
+    When suddenly..
+  `,
+};
+
 export const LEVELS = [
 
   // ===================== ACT I — LAST CAPTAIN STANDING =====================
@@ -57,7 +74,7 @@ export const LEVELS = [
 
       You've made it back alive! Large Space Rocks.. asteroids if you will.. are littering our warp tunnels, destroying ships and preventing travel anywhere in the Federation.
 
-      We've been able to get your thrusters and laser dots back online. Barely.
+      We've been able to get your thrusters and laser dots back online. Barely. The coffee maker is likely beyond repair.
 
       No time to settle in — long-range sensors have picked up a large asteroid drifting toward the station. One rock, but it's a big one. Intercept and destroy it before it reaches us. I know your ship isn't our finest model, but it's all we've got!
 

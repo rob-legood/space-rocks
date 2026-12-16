@@ -573,6 +573,92 @@ export const TITLE_MENU = {
   disabledColor: 'rgba(255,255,255,0.12)',  // not selectable
 };
 
+// Campaign intro (src/intro.js): captain's-log text box, then a scripted cinematic,
+// then the SPACE ROCKS title card. Plays on NEW CAMPAIGN when the game starts on level 1.
+// Esc skips it. Times are seconds from the start of the cinematic; positions are px.
+// Every path is a function of time, so the choreography is the same at any frame rate.
+export const INTRO = {
+  // Text box (styled like the station's story panel)
+  panelW:        660,
+  headerLabel:   "CAPTAIN'S LOG",
+  borderColor:   '#4af',
+  starDrift:     35,      // px/s the starfield scrolls left (cruising through warp)
+  skipHint:      'ESC  SKIP',
+
+  // Ship before the hit: straight line from shipStart at shipVel, engines on.
+  shipStart:     { x: -30, y: 300 },
+  shipVel:       { x: 130, y: -6 },
+  hitTime:       2.4,
+  // After the hit: drifts at driftVel and spins at spinRate rad/s, slowing by spinDecay per second.
+  driftVel:      { x: 48, y: 18 },
+  spinRate:      10,
+  spinDecay:     0.12,
+
+  // The small rock that clips the ship. It arrives along clipVel and touches the ship at
+  // hitTime from direction clipFrom (radians from the ship), then bounces off.
+  clipSize:      'small',
+  clipVel:       { x: -150, y: 170 },
+  clipFrom:      -0.9,    // up and to the right of the ship
+  clipOverlap:   6,       // px the outlines overlap at contact
+  clipBounce:    0.5,     // restitution of the rock's bounce
+
+  // Close calls: rock passes the ship at time t, gap px clear of its outline, on side ±1
+  // of its own path.
+  closeCalls: [
+    { t: 3.9, size: 'large',   vel: { x: 6,    y: 179 }, side: -1, gap: 10 },
+    { t: 5.2, size: 'medium',  vel: { x: -249, y: -30 }, side: -1, gap: 6 },
+    { t: 6.4, size: 'massive', vel: { x: -53,  y: 105 }, side: -1, gap: 12 },
+    { t: 7.5, size: 'small',   vel: { x: 209,  y: -91 }, side: -1, gap: 5 },
+  ],
+  whooshLead:    0.15,    // play the whoosh this long before each close call
+
+  // Background rocks crossing the field: position = from + vel × (t − t0).
+  // The rails were chosen so no two rocks' outlines ever cross on screen (tests/unit/intro.test.mjs).
+  fieldRocks: [
+    { size: 'massive', from: { x: 28,  y: -122 }, vel: { x: 57,  y: 18 },  t0: 0.1 },
+    { size: 'large',   from: { x: 281, y: 668 },  vel: { x: -17, y: -82 }, t0: 0.5 },
+    { size: 'medium',  from: { x: 645, y: -34 },  vel: { x: -24, y: 32 },  t0: 1.0 },
+    { size: 'small',   from: { x: 816, y: 100 },  vel: { x: -98, y: 24 },  t0: 0.8 },
+  ],
+
+  // Damage effects after the hit
+  shakeAmount:   9,       // px of screen shake at the hit, decaying
+  shakeDecay:    0.02,    // shake multiplier per second (Math.pow)
+  flashDuration: 0.15,    // white flash at the hit
+  flashAlpha:    0.3,     // its peak opacity
+  sparkCount:    34,
+  sparkSpeed:    [60, 260],
+  sparkAge:      [0.3, 0.9],
+  sparkColors:   ['#fff', '#ff0', '#fb0', '#f80', '#f50'],
+  smokeRate:     22,      // smoke puffs per second from the damaged ship
+  smokeColor:    'rgba(170,170,170,0.5)',
+  smokeAge:      [0.6, 1.4],
+  particleDrag:  0.25,    // velocity multiplier per second
+  sputterOn:     [0.04, 0.14], // engine flicker: on for this long…
+  sputterOff:    [0.08, 0.5],  // …then off for this long
+
+  // The wormhole that saves the day: opens on the ship's drift path and pulls it in.
+  wormholeOpen:  6.6,     // starts opening
+  openDuration:  1.0,
+  wormholeAt:    9.6,     // centred where the drift would have put the ship at this time
+  pullTime:      8.6,     // ship starts being pulled in…
+  pullDuration:  1.0,     // …and has shrunk to nothing after this long
+  closeTime:     9.8,     // wormhole starts closing
+  closeDuration: 0.5,
+  fadeTime:      10.1,    // fade to black
+  fadeDuration:  0.6,
+  duration:      10.9,    // cinematic length; then the title card
+
+  // Title card
+  titleText:     'SPACE ROCKS',
+  titleFont:     'bold 72px "Courier New", monospace',
+  titleColor:    '#fff',
+  titleGlow:     '#4af',
+  titleFadeIn:   0.9,
+  titleHold:     2.2,
+  titleFadeOut:  0.9,
+};
+
 // Pause overlay: Esc or P during play, level transitions and the station.
 // The game also pauses itself when the browser tab is hidden.
 export const PAUSE = {

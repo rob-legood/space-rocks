@@ -427,3 +427,48 @@ export function stopThrust() {
   src.stop(t + 0.08);
   _thrust = null;
 }
+
+// ── Campaign intro ────────────────────────────────────────────────────────────
+
+export function playWhoosh() {
+  // A rock tearing past: noise through a band-pass that sweeps up then down (Doppler-ish).
+  const c = ac();
+  const t = c.currentTime;
+  const src = c.createBufferSource();
+  src.buffer = noise();
+  const filt = c.createBiquadFilter();
+  filt.type = 'bandpass';
+  filt.Q.value = 1.2;
+  filt.frequency.setValueAtTime(300, t);
+  filt.frequency.exponentialRampToValueAtTime(1400, t + 0.18);
+  filt.frequency.exponentialRampToValueAtTime(200, t + 0.6);
+  const gain = c.createGain();
+  gain.gain.setValueAtTime(0.001, t);
+  gain.gain.exponentialRampToValueAtTime(0.5, t + 0.15);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+  src.connect(filt);
+  filt.connect(gain);
+  gain.connect(c.destination);
+  src.start(t);
+  src.stop(t + 0.6);
+}
+
+export function playTitleSting() {
+  // Title card: a slow-swelling D-major chord over a low boom.
+  const c = ac();
+  const t = c.currentTime;
+  [[73.4, 0.20], [146.8, 0.12], [220.0, 0.09], [293.7, 0.08], [370.0, 0.07], [440.0, 0.05]].forEach(([freq, vol]) => {
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = 'sine';
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.5);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 3.6);
+    o.connect(g);
+    g.connect(c.destination);
+    o.start(t);
+    o.stop(t + 3.7);
+  });
+  noiseBurst(60, 0.6, 1.4, 1.2);
+}

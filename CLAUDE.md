@@ -39,8 +39,9 @@ npm run build          # production bundle to dist/
 src/
   main.js          entry. Dev only: ?level=N, window.__game
   game.js          everything else: state machine, spawning, update/collision passes, render, HUD, station (~2.8k lines; grep for section comments)
+  intro.js         campaign intro: captain's log text box, scripted cinematic, title card
   config.js        all tunables, one UPPERCASE export per system
-  levels.js        LEVELS[50], LEVEL_ZERO dev sandbox (Shift+0 on title screen), getLevel(n), ENDGAME_TEXT
+  levels.js        INTRO_TEXT, LEVELS[50], LEVEL_ZERO dev sandbox (Shift+0 on title screen), getLevel(n), ENDGAME_TEXT
   upgrades.json    upgrade definitions
   input.js         keyboard state + consume*() one-shot flags
   audio.js         procedural Web Audio sound effects (play*())

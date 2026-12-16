@@ -30,7 +30,34 @@ try {
   else console.log('ok    Shift+0 on splash → dev sandbox (level 0)');
   await page.evaluate(() => { window.__game._resetGame(); window.__game._state = 'splash'; });
 
-  // --- 1b. Real flow: NEW CAMPAIGN → level 1 ------------------------------------
+  // --- 1a'. Campaign intro: text box → cinematic → title card → station --------
+  // Space dismisses the text box; the rest is stepped in-page at 30 fps (no waiting
+  // ~15 s of real time), rendering every frame.
+  {
+    const introFail = (msg) => failures.push(`intro: ${msg}`);
+    await page.keyboard.press('Space'); // NEW CAMPAIGN
+    await page.waitForFunction(() => window.__game._state === 'intro', null, { timeout: 5000 });
+    await page.keyboard.press('Space'); // dismiss the captain's log
+    await page.waitForFunction(() => window.__game._intro?.phase === 'cinematic', null, { timeout: 5000 });
+    const end = await page.evaluate(() => {
+      const g = window.__game;
+      const phases = new Set();
+      for (let i = 0; i < 2000 && g._state === 'intro'; i++) {
+        phases.add(g._intro.phase);
+        g.update(1 / 30);
+        g.render();
+      }
+      return { state: g._state, level: g._level, phases: [...phases] };
+    });
+    if (end.state !== 'station') introFail(`ended in '${end.state}', expected 'station'`);
+    else if (end.level !== 1) introFail(`led to level ${end.level}, expected 1`);
+    else if (!end.phases.includes('title')) introFail(`never showed the title card (phases: ${end.phases})`);
+    if (errors.length) introFail(errors.splice(0).join('\n'));
+    if (!failures.some((f) => f.startsWith('intro:'))) console.log('ok    intro: log → cinematic → title card → station (level 1)');
+    await page.evaluate(() => { window.__game._resetGame(); window.__game._state = 'splash'; });
+  }
+
+  // --- 1b. Real flow: NEW CAMPAIGN → level 1 (Esc skips the intro) -------------
   await driveToPlaying(page);
   const startLevel = await page.evaluate(() => window.__game._level);
   if (startLevel !== 1) failures.push(`NEW CAMPAIGN began on level ${startLevel}, expected 1`);
