@@ -7,6 +7,8 @@ export class Input {
     this._firePressed        = false;
     this._upPressed          = false;
     this._downPressed        = false;
+    this._leftPressed        = false;
+    this._rightPressed       = false;
     this._devTogglePressed   = false;
     this._devWormholePressed = false;
     this._devCoinPressed     = false;
@@ -34,6 +36,18 @@ export class Input {
   consumeDown() {
     const pressed = this._downPressed;
     this._downPressed = false;
+    return pressed;
+  }
+
+  consumeLeft() {
+    const pressed = this._leftPressed;
+    this._leftPressed = false;
+    return pressed;
+  }
+
+  consumeRight() {
+    const pressed = this._rightPressed;
+    this._rightPressed = false;
     return pressed;
   }
 

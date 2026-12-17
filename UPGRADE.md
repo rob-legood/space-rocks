@@ -1,34 +1,48 @@
 # UPGRADE.md — Station Shop and Ship Upgrades
 
-Space bucks (§) are spent at the Space Station between levels. The station menu is **BUY**, **UPGRADE**, **LAUNCH**. Everything bought persists for the entire run; starting a new game resets it all (`_resetGame`).
+Space bucks (§) are spent at the Space Station between levels. The dock pane is the **LAUNCH** button; below it is a 5 × 4 grid of cargo doors: one per entry in `src/upgrades.json`, in order, and the remaining slots are `??????` placeholders. Everything bought persists for the entire run; starting a new game resets it all (`_resetGame`).
 
-## BUY screen
+## Doors
 
-One-off purchases. Prices are in `SHOP` in `src/config.js`; the items are built by `_getBuyItems()` in `game.js`.
+| Door state | Looks like | SPACE does |
+|------------|------------|------------|
+| Not available yet | Closed grey doors, name `??????` | "NOT AVAILABLE YET" |
+| Pay to open (`unlockCost`) | Closed amber doors with a padlock and the price; name shown | First press asks "UNLOCK X UPGRADES FOR §N?  SPACE TO CONFIRM - ESC TO CANCEL"; Space buys it open. Esc (which doesn't pause here) or moving away cancels. |
+| Open | Panels slid apart; inside: stat, `current→next` and the next tier's price (gold if affordable, dim amber if not), or `MAX` | Buys the next tier at once |
 
-| Item        | Effect | Cost |
-|-------------|--------|------|
-| EXTRA LIFE  | +1 life. Can't be bought past `SHOP.maxLives` (9). | `lifeBaseCost + lifeCostStep × lives bought this run`: §5, §10, §15, … |
-| SHIP MAGNET | Unlocks the pickup magnet (`_owned.magnet`) at 20 px pull radius, and adds MAGNET STRENGTH to the UPGRADE screen. Shows `[OWNED]` once bought. | §15 (`magnetCost`) |
+- A door becomes available once its `unlockLevel` has been cleared, i.e. at the station before level `unlockLevel + 1`. Newly available doors are revealed once the ship has docked and the story window is closed: pay-to-open doors show their name and price; free doors (no `unlockCost`) slide open, staggered, with `playDoorOpen()`. A paid door slides open when bought. All current doors are pay-to-open: the first three cost §1 to teach the player that doors are bought open.
+- With `?level=N`, doors unlocked by earlier levels start open (no animation); pay-to-open doors start locked.
+- Navigation: arrow keys move through the grid (left/right wrap within a row, `??????` doors included); up from the top row selects the dock pane (LAUNCH turns from grey to white and the pane gets corner brackets) and down from it returns to the column you left. The pane starts selected every visit.
+- "Can't afford it" and "not available" messages replace the key hint at the bottom for `SHOP.messageDuration` seconds.
+- Layout, colours and timings are in `SHOP` in `src/config.js`; the code is the "Station upgrade doors" section of `game.js` (`_updateDoors`, `_selectDoor`, `_renderDoors`).
+
+### EXTRA LIFE (`extraLife`, `"type": "life"`)
+
++1 life per purchase; can't go past `SHOP.maxLives` (9). Price is `lifeBaseCost + lifeCostStep × lives bought this run`: §5, §10, §15, … Slot 1. Available after level 1; §1 to open.
 
 ## Upgrade definitions
 
-All upgrades are defined in `src/upgrades.json`. Each entry has:
+All doors are defined in `src/upgrades.json` under `doors`. Each entry has:
 
 | Field    | Type       | Description                                              |
 |----------|------------|----------------------------------------------------------|
 | `id`     | string     | Internal key used by game logic                          |
-| `name`   | string     | Display name shown in the upgrade screen                 |
-| `unit`   | string     | Optional suffix appended to values in the UI (e.g. `s`) |
+| `name`   | string     | Door name, shown under it once available                 |
+| `stat`   | string     | Short stat label shown inside the open door              |
+| `unit`   | string     | Optional suffix appended to values (e.g. `s`)            |
+| `unlockLevel` | number | The door becomes available after this level is cleared |
+| `unlockCost`  | number | Optional: the door stays locked until bought open for this many § |
+| `type`   | string     | Optional: `life` for the EXTRA LIFE door (no `levels`/`costs`) |
 | `levels` | number[]   | Value at each tier; `levels[0]` is the default (free)   |
 | `costs`  | number[]   | Space bucks to reach each tier; `costs[0]` is always 0  |
-| `requires` | string   | Optional BUY item id; the upgrade is hidden until that item is owned |
 
-To add a new upgrade, add an entry to `upgrades.json` and apply its value in `game.js` via `this._getUpgradeValue(id)`.
+To add a new upgrade, add an entry to `upgrades.json` (it takes the next free grid slot) and apply its value in `game.js` via `this._getUpgradeValue(id)`.
 
 ## Current upgrades
 
-### RECHARGE SPEED (`rechargeCooldown`)
+### WEAPONS: FIRE DELAY (`rechargeCooldown`)
+
+Available after level 1; §1 to open.
 
 Minimum time in seconds between shots. Hold Space to auto-fire at this rate. A tap during the cooldown is buffered for `BULLET.fireBuffer` (0.15 s) and fires as soon as the cooldown ends.
 
@@ -42,7 +56,9 @@ Minimum time in seconds between shots. Hold Space to auto-fire at this rate. A t
 | 5    | 0.11s | 9.1     | §65  |
 | 6    | 0.1s  | 10.0    | §90  |
 
-### THRUST POWER (`thrustAccel`)
+### THRUSTERS: THRUST (`thrustAccel`)
+
+Available after level 1; §1 to open.
 
 Acceleration applied each frame when thrusting, in px/s². Higher values let the ship reach top speed faster and feel more responsive. With `SHIP.friction` 0.45, the top speed is about thrust × 1.25, capped at `SHIP.maxSpeed` (420 px/s), so tier 3 and above reach the cap and only add acceleration.
 
@@ -55,26 +71,18 @@ Acceleration applied each frame when thrusting, in px/s². Higher values let the
 | 4    | 470   | §64  |
 | 5    | 540   | §90  |
 
-### MAGNET STRENGTH (`magnetRadius`, requires SHIP MAGNET)
+### MAGNET: RADIUS (`magnetRadius`)
+
+Available after level 1 as a locked door; §15 (`unlockCost`) buys it open, which turns the pickup magnet on at tier 0.
 
 Pull radius in px: coins, platinum and dilithium inside it are steered toward the ship. Pull speed and grip are in `MAGNET` in `src/config.js`. Placeholder values, to be tuned.
 
 | Tier | Value | Cost |
 |------|-------|------|
-| 0    | 20px  | free (with SHIP MAGNET) |
+| 0    | 20px  | §15 to open the door |
 | 1    | 35px  | §10  |
 | 2    | 50px  | §20  |
 | 3    | 70px  | §35  |
 | 4    | 90px  | §50  |
 | 5    | 110px | §70  |
 | 6    | 140px | §95  |
-
-## UI flow
-
-1. At the Space Station, select **UPGRADE** (or **BUY**) from the main menu. BUY uses the same list layout and colours.
-2. The upgrade list shows each upgrade with its current → next value and cost:
-   - Affordable upgrades are shown at full brightness.
-   - Unaffordable upgrades are dimmed gold.
-   - Maxed upgrades show `[MAX]` and are greyed out.
-3. Press **Space** to purchase the selected upgrade. Space bucks will never go negative.
-4. Select **BACK** to return to the station main menu.

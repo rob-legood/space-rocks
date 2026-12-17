@@ -406,6 +406,40 @@ export function playMenuSelect() {
   });
 }
 
+export function playDoorOpen() {
+  // Station cargo door: a pneumatic hiss falling in pitch as the panels part, then a low clunk.
+  const c = ac();
+  const t = c.currentTime;
+  const src = c.createBufferSource();
+  src.buffer = noise();
+  const filt = c.createBiquadFilter();
+  filt.type = 'bandpass';
+  filt.Q.value = 1.5;
+  filt.frequency.setValueAtTime(1800, t);
+  filt.frequency.exponentialRampToValueAtTime(350, t + 0.55);
+  const gain = c.createGain();
+  gain.gain.setValueAtTime(0.001, t);
+  gain.gain.exponentialRampToValueAtTime(0.22, t + 0.05);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+  src.connect(filt);
+  filt.connect(gain);
+  gain.connect(c.destination);
+  src.start(t);
+  src.stop(t + 0.55);
+  const o = c.createOscillator();
+  const g = c.createGain();
+  o.connect(g);
+  g.connect(c.destination);
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(110, t + 0.55);
+  o.frequency.exponentialRampToValueAtTime(55, t + 0.7);
+  g.gain.setValueAtTime(0.001, t);
+  g.gain.setValueAtTime(0.3, t + 0.55);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
+  o.start(t + 0.55);
+  o.stop(t + 0.72);
+}
+
 // ── Thrust (looping) ──────────────────────────────────────────────────────────
 
 let _thrust = null;

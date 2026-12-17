@@ -10,7 +10,7 @@ Detailed notes on *why* the code is shaped the way it is. CLAUDE.md links here; 
 
 - **Flow:** splash → (NEW CAMPAIGN) `_resetGame()` (level 1) → `_startIntro` → intro → `_startStation`, or (Shift+0) `_resetGame(0)` for the LEVEL_ZERO sandbox → station → (LAUNCH) `_startEntering` → entering → playing → levelcomplete (exit wormhole appears) → exiting → `_advanceLevel` → station …
 - **Campaign intro** (`src/intro.js`, tunables in `INTRO`): an `Intro` object owned by the game while `_state === 'intro'`, with its own phases `'text'` (the captain's log from `INTRO_TEXT` in `levels.js`; Space continues) → `'cinematic'` → `'title'` (SPACE ROCKS card) → `'done'`, when the game calls `_startStation`. Esc skips it at any point. It only plays when the campaign starts on level 1, so `?level=N` goes straight to the station. The cinematic is scripted, not simulated: the ship's pose and every rock's position are pure functions of cinematic time (`shipPose`, `buildRails`), so it plays the same at any frame rate, and `tests/unit/intro.test.mjs` checks that the clip rock touches the ship, the close calls miss, and no two rocks cross on screen.
-- **Station sub-phases** (`_stationPhase`): `'docking' | 'storytext' | 'docked' | 'launching'`, plus `_stationScreen` `'menu' | 'buy' | 'upgrade'`. The station menu is BUY / UPGRADE / LAUNCH; see `UPGRADE.md` for the shop.
+- **Station sub-phases** (`_stationPhase`): `'docking'` → `'storytext'` (waits while the story window is still open) → `'docked'` → `'launching'`. The story window (`_storyOpen`) spans the width under the pane and opens on arrival, over the docking animation; Space closes it at any point. Once docked, the pane is the LAUNCH button over a 5×4 grid of upgrade doors (`_doorIndex`: `-1` = pane/LAUNCH, else the grid slot). Doors are revealed on entering `'docked'` (`_revealDoors`); see `UPGRADE.md` for the shop.
 - **Spawning:** `_advanceLevel` (and `_resetGame`) spawns the next level's entities up front; they stay frozen until `'playing'`.
 - **Pause** is an overlay flag, not a state: `_paused` freezes whichever of `PAUSE.states` is underneath (playing, levelcomplete, entering, exiting, station). `update()` consumes the Esc/P press every frame; while paused it runs only `_updatePause` (RESUME / QUIT TO TITLE), and `render()` draws the frozen scene via `_renderScene()` then `_renderPause`. Pausing stops the thrust and salvage hums and turns the music down with `setMusicLevel(PAUSE.musicLevel)` rather than stopping the sequencer. A hidden browser tab (`visibilitychange`) pauses too. QUIT TO TITLE goes through `_resetGame()`, like dismissing GAME OVER.
 - **Render isolation:** each `_render*` helper wraps its body in `ctx.save()` / `ctx.restore()`, so `textAlign`, `font` and similar state can't leak into the game render.
@@ -56,7 +56,7 @@ Every state drains every consume flag every frame, even the ones it doesn't use.
 
 **Coins.** Small asteroids, enemies and cargo drop § coins, plain objects that drift, wrap and spin (`ctx.scale(|cos(rotAngle)|, 1)` fakes the 3D flip).
 - **Lifetime:** 15 s. Alpha pulses slowly from 10 s and quickly from 13 s, to signal urgency.
-- **Magnet:** off until the SHIP MAGNET is bought at the station (`_owned.magnet`). Then, within the `magnetRadius` upgrade value of the live ship, a pickup's velocity blends toward the ship (shortest toroidal path), faster as it closes. `_applyMagnet()` runs on coins, platinum and dilithium before they move.
+- **Magnet:** off until the MAGNET door is bought open at the station (`_paidDoors.magnetRadius`). Then, within the `magnetRadius` upgrade value of the live ship, a pickup's velocity blends toward the ship (shortest toroidal path), faster as it closes. `_applyMagnet()` runs on coins, platinum and dilithium before they move.
 - **Ship contact:** collects the coin (+1 `_score`).
 - **Bullet contact:** none. Bullets pass through all pickups, so hold-to-fire doesn't shred the economy.
 
@@ -65,7 +65,7 @@ Platinum (₧) and dilithium (♦) follow the same pattern. The score shows top-
 **Upgrades.**
 - **Definitions:** `src/upgrades.json`; see `UPGRADE.md`.
 - **Reading values:** `_getUpgradeValue(id)` returns the value for the current tier.
-- **State:** `_upgradeState` (id → tier) persists across levels and resets only in `_resetGame`.
+- **State:** `_upgradeState` (id → tier), `_revealedDoors`, `_paidDoors` and `_lifePurchases` persist across levels and reset only in `_resetGame`.
 - **Firing:** holding Space auto-fires once per `rechargeCooldown`. `_fireTimer` advances every frame and starts at 999 so the first shot is immediate; after a shot it keeps at most one frame of overshoot so held fire has an even cadence. A tap during the cooldown sets `_fireBuffer` (`BULLET.fireBuffer` s), so it fires as soon as the cooldown ends instead of being lost.
 
 ## Entities

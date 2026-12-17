@@ -104,7 +104,7 @@ export const COIN = {
   shine:         '#7a4d00', // darker inner circle
 };
 
-// Pickup magnet: once bought at the station (SHOP.magnetCost), coins, platinum
+// Pickup magnet: once the MAGNET door is bought open at the station, coins, platinum
 // and dilithium inside the pull radius of the live ship are steered toward it.
 // The radius is the `magnetRadius` upgrade in upgrades.json.
 export const MAGNET = {
@@ -395,7 +395,7 @@ export const BULLET = {
   maxAge: 1.2,       // seconds before expiry
   radius: 2,         // drawn radius in px
   fireBuffer: 0.15,  // s — a tap this close before the cooldown ends still fires when it does
-  // Fire rate is the RECHARGE SPEED upgrade (src/upgrades.json). Hold Space to auto-fire.
+  // Fire rate is the WEAPONS door's FIRE DELAY upgrade (src/upgrades.json). Hold Space to auto-fire.
 };
 
 export const SHIP = {
@@ -601,7 +601,6 @@ export const STATION = {
   dockDuration:   2.0,  // seconds for docking animation
   launchDuration: 1.6,  // seconds for launch animation
   borderColor: '#4af',
-  menuItems:   ['BUY', 'UPGRADE', 'LAUNCH'],
   // Title block to the right of the pane: SPACE STATION / LEVEL N / level name.
   headingFont:    'bold 26px "Courier New", monospace',
   headingY:       -24,   // px from the pane's vertical centre
@@ -614,6 +613,12 @@ export const STATION = {
   levelNameColor: '#fff',
   levelNameY:     30,
   levelNameMaxWidth: 500, // px
+  // Incoming-transmission window: shown before docking, full width under the pane.
+  storyY:         222,   // top edge, canvas px
+  storyMargin:    16,    // px from the canvas edges (sides and bottom)
+  storyFontSize:  15,    // px; shrinks (to storyFontMin) until the text fits
+  storyFontMin:   11,
+  storyLineHeight: 1.45, // × font size
 };
 
 // Title screen menu. Items with disabled: true are drawn greyed out and skipped by navigation.
@@ -746,19 +751,48 @@ export const PAUSE = {
   hint:          '↑ ↓  NAVIGATE     SPACE  SELECT     ESC  RESUME',
 };
 
-// Station BUY screen: one-off purchases (upgrades live in upgrades.json).
+// Station upgrade doors: a grid of cargo doors under the dock pane, one per
+// upgrade in src/upgrades.json (in order); the rest are ?????? placeholders.
+// The dock pane itself is the LAUNCH button (up from the top row).
 export const SHOP = {
   lifeBaseCost: 5,   // § for the first extra life
   lifeCostStep: 5,   // § added per extra life already bought this run
   maxLives:     9,   // can't buy a life past this many
-  magnetCost:   15,  // § to unlock the pickup magnet
-  // "Can't afford it" banner on the BUY and UPGRADE screens (same layout as the salvage banner).
-  messagePrefix:    'INSUFFICIENT FUNDS',
-  messageDuration:  2.5,   // seconds on screen (including fades)
-  messageFade:      0.2,   // seconds of fade in / fade out
-  messageColor:     '#fb0', // amber, like the unaffordable rows
-  messageFont:      '14px "Courier New", monospace',
-  messageLineHeight: 18,
-  messageMaxWidth:  560,   // px before wrapping
-  messageBottom:    36,    // px from the bottom edge; clears the NAVIGATE / SELECT hint
+  // Layout (canvas px). The grid sits under the station pane.
+  cols: 5,
+  rows: 4,
+  doorW: 142,
+  doorH: 64,
+  gapX: 12,
+  rowPitch: 88,        // door top to next door top (door + name label + gap)
+  gridY: 226,          // top of the first row
+  labelGap: 12,        // door bottom to the name label's centre
+  launchY: 16,         // LAUNCH label: px above the pane's bottom edge
+  openDuration: 0.7,   // s for a door's panels to slide apart
+  openStagger:  0.18,  // s between doors that open on the same visit
+  placeholder: '??????',
+  // Colours
+  frameColor:    'rgba(255,255,255,0.35)',
+  panelColor:    'rgba(255,255,255,0.18)',  // seams and ribs on closed panels
+  hiddenColor:   'rgba(255,255,255,0.18)',  // ?????? doors
+  lockedColor:   '#fb0',                    // pay-to-open doors (amber)
+  poorColor:     'rgba(255,180,0,0.55)',    // open door whose next tier you can't afford
+  maxColor:      'rgba(255,255,255,0.35)',
+  selectColor:   '#fff',
+  statColor:     'rgba(255,255,255,0.45)',
+  labelFont:     '12px "Courier New", monospace',
+  doorFont:      '14px "Courier New", monospace',
+  costFont:      'bold 15px "Courier New", monospace',
+  launchFont:    'bold 18px "Courier New", monospace',
+  launchDim:     'rgba(255,255,255,0.3)',   // LAUNCH label when the pane isn't selected
+  // Status line at the bottom: hint, or a message / purchase prompt in its place.
+  hint:          '←↑↓→  NAVIGATE     SPACE  SELECT',
+  hintColor:     'rgba(255,255,255,0.3)',
+  hintFont:      '13px "Courier New", monospace',
+  statusY:       588,                       // baseline (bottom) of the status line
+  messageDuration: 2.5,                     // s a message replaces the hint
+  messageFade:   0.2,                       // s of fade in / out
+  messageColor:  '#fb0',
+  messageFont:   '14px "Courier New", monospace',
+  notAvailable:  'NOT AVAILABLE YET',
 };

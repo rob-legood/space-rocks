@@ -971,7 +971,7 @@ export const LEVEL_ZERO = {
   title: 'Level 0: Dev Sandbox',
   spawn: [
     { type: 'massive', count: 2 },
-          { type: 'dangerous', count: 2 },)
+          { type: 'dangerous', count: 2 },
           
 //    { type: 'doppel', count: 1 },
 //    { type: 'doppel', count: 1, boss: true, hp: 30 },

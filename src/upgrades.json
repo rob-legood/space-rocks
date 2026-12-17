@@ -1,23 +1,39 @@
 {
-  "upgrades": [
+  "doors": [
+    {
+      "id": "extraLife",
+      "name": "EXTRA LIFE",
+      "stat": "LIVES",
+      "type": "life",
+      "unlockLevel": 1,
+      "unlockCost": 1
+    },
     {
       "id": "rechargeCooldown",
-      "name": "RECHARGE SPEED",
+      "name": "WEAPONS",
+      "stat": "FIRE DELAY",
       "unit": "s",
+      "unlockLevel": 1,
+      "unlockCost": 1,
       "levels": [0.25, 0.21, 0.18, 0.15, 0.13, 0.11, 0.1],
       "costs": [0, 8, 18, 30, 45, 65, 90]
     },
     {
       "id": "thrustAccel",
-      "name": "THRUST POWER",
+      "name": "THRUSTERS",
+      "stat": "THRUST",
+      "unlockLevel": 1,
+      "unlockCost": 1,
       "levels": [250, 300, 350, 410, 470, 540],
       "costs": [0, 10, 24, 42, 64, 90]
     },
     {
       "id": "magnetRadius",
-      "name": "MAGNET STRENGTH",
+      "name": "MAGNET",
+      "stat": "RADIUS",
       "unit": "px",
-      "requires": "magnet",
+      "unlockLevel": 1,
+      "unlockCost": 15,
       "levels": [20, 35, 50, 70, 90, 110, 140],
       "costs": [0, 10, 20, 35, 50, 70, 95]
     }

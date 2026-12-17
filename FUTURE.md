@@ -86,7 +86,7 @@ A second mode alongside the campaign. **ENDLESS MODE** is already on the title s
 
 ## Meta
 - **Save a game in progress:** let the player stop and pick up a run later.
-  - **What to save:** level, score, lives, upgrade tiers (`_upgradeState`), owned items (`_owned`, e.g. magnet) and life purchases.
+  - **What to save:** level, score, lives, upgrade tiers (`_upgradeState`), revealed and paid-open doors (`_revealedDoors`, `_paidDoors`) and life purchases.
   - **When:** save at the station (between levels), not mid-level. That avoids serialising every entity array.
   - **Where:** `localStorage`, versioned (`{ v: 1, ... }`) so a format change can discard old saves safely.
   - **UI:** a CONTINUE item on the title screen when a save exists. Clear the save on GAME OVER. QUIT TO TITLE on the pause menu could say "progress saved at the last station".

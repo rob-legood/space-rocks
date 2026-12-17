@@ -1,6 +1,6 @@
 ---
 name: add-upgrade
-description: Add or change a purchasable ship upgrade in space-rocks (src/upgrades.json, the station UPGRADE screen, tier values and costs). Use when the task mentions upgrades, the upgrade shop, tiers, or making a ship stat purchasable.
+description: Add or change a purchasable ship upgrade in space-rocks (src/upgrades.json, the station upgrade doors, tier values and costs). Use when the task mentions upgrades, the upgrade shop, tiers, or making a ship stat purchasable.
 argument-hint: "[upgrade to add or change]"
 ---
 
@@ -11,12 +11,14 @@ Task: $ARGUMENTS
 ## Read first
 1. `UPGRADE.md`: schema and the current upgrades with their tier tables.
 2. `src/upgrades.json`.
-3. In `src/game.js`: `_getUpgradeValue`, `_updateUpgradeScreen` and `_renderUpgradeScreen`, plus every existing call site of `_getUpgradeValue(` (grep for it) to see the wiring pattern.
+3. In `src/game.js`: `_getUpgradeValue` and the "Station upgrade doors" section (`_doorOffer`, `_selectDoor`, `_renderDoors`), plus every existing call site of `_getUpgradeValue(` (grep for it) to see the wiring pattern.
 4. The relevant constant in `src/config.js`. Tier 0 should normally equal today's config value, so the free default doesn't change game feel.
 
 ## Steps
 1. Add an entry to `src/upgrades.json` with these fields:
-   - `id`, `name` (UPPERCASE) and optional `unit`
+   - `id`, `name` (UPPERCASE door name), `stat` (short label inside the open door, ~12 chars) and optional `unit`
+   - `unlockLevel`: the door opens after this level is cleared; optional `unlockCost` makes it a pay-to-open door
+   - the entry's position in `doors` is its grid slot (5 per row); keep the `current→next` text short enough for the door (~16 chars)
    - `levels[]`: index 0 is the free default
    - `costs[]`: `costs[0]` is always 0 and must be the same length as `levels`
 2. Wire it in: replace the hard-coded config read at the point of use with `this._getUpgradeValue('<id>')`. If the stat needs its own timer or check (as the fire-rate cooldown uses `_fireTimer`), add it to the constructor, `_resetGame` and the relevant update path.
@@ -24,4 +26,4 @@ Task: $ARGUMENTS
 4. Document the upgrade in `UPGRADE.md` with a short description and a Tier / Value / Cost table.
 5. Verify:
    - Run `npm test`.
-   - Run `npm run screenshot` to confirm the station still renders. The upgrade screen isn't reachable by the screenshot script, so to check the layout, drive it in Playwright: Space on START, wait for docked, ArrowUp to UPGRADE, then Space.
+   - Run `npm run screenshot` to confirm the station still renders. The door grid is visible in `test-results/level-N-station.png` once docked; for N > unlockLevel the door is open. To check buying, drive it in Playwright with a short wait (~80 ms) between key presses (presses within one frame collapse): set `window.__game._score`, ArrowDown into the grid, arrows to the door, Space.

@@ -33,12 +33,12 @@ import {
   playCivilianWarp, playCivilianDestroy, playCivilianAttach, playSalvageComplete,
   startSalvageHum, stopSalvageHum, setSalvageHumProgress,
   playBeaconPing, playBeaconSpring, playBeaconJackpot,
-  playMenuNav, playMenuSelect, playMenuDeny,
+  playMenuNav, playMenuSelect, playMenuDeny, playDoorOpen,
   startThrust, stopThrust,
 } from './audio.js';
 import { playMusic, stopMusic, setMusicLevel } from './music.js';
 
-const LAUNCH_INDEX = STATION.menuItems.indexOf('LAUNCH');
+const LAUNCH_DOOR = -1; // _doorIndex when the dock pane (LAUNCH) is selected, above the door grid
 
 export class Game {
   // opts.startLevel: begin every new game on this level (dev/testing; see main.js).
@@ -114,13 +114,15 @@ export class Game {
 
     this._stationPhase     = 'docking';
     this._stationTimer     = 0;
-    this._stationMenuIndex = LAUNCH_INDEX; // default to LAUNCH
-    this._stationScreen    = 'menu'; // 'menu' | 'buy' | 'upgrade'
-    this._upgradeMenuIndex = 0;
-    this._buyMenuIndex     = 0;
-    this._upgradeState     = {}; // upgrade id → current tier index
-    this._owned            = {}; // BUY item id → true once bought (e.g. magnet)
-    this._lifePurchases    = 0;  // extra lives bought this run (raises the price)
+    this._storyOpen        = false; // story window up (it opens on arrival, over the docking animation)
+    this._doorIndex        = LAUNCH_DOOR; // selected: the dock pane (LAUNCH) or a door's grid slot
+    this._doorCol          = 0;    // grid column to return to when moving down from LAUNCH
+    this._doorConfirm      = null; // id of a locked door waiting for a second SPACE to buy it open
+    this._doorAnims        = {};   // door id → s since it started opening (negative = stagger wait)
+    this._revealedDoors    = {};   // door id → true once shown named (and opened, unless pay-to-open)
+    this._paidDoors        = {};   // door id → true once a pay-to-open door is bought open
+    this._upgradeState     = {};   // upgrade id → current tier index
+    this._lifePurchases    = 0;    // extra lives bought this run (raises the price)
     this._fireTimer        = 999; // time since last shot; 999 allows immediate first shot
     this._fireBuffer       = 0;   // s left on a buffered fire tap (BULLET.fireBuffer)
 
@@ -367,15 +369,18 @@ export class Game {
     this._exitWormhole  = null;
     this._stationPhase     = 'docking';
     this._stationTimer     = 0;
-    this._stationMenuIndex = LAUNCH_INDEX;
-    this._stationScreen    = 'menu';
-    this._upgradeMenuIndex = 0;
-    this._buyMenuIndex     = 0;
+    this._storyOpen        = false;
+    this._doorIndex        = LAUNCH_DOOR;
+    this._doorCol          = 0;
+    this._doorConfirm      = null;
+    this._doorAnims        = {};
+    this._revealedDoors    = {};
+    this._paidDoors        = {};
     this._upgradeState     = {};
-    this._owned            = {};
     this._lifePurchases    = 0;
     this._fireTimer        = 999;
     this._fireBuffer       = 0;
+    this._revealDoors(false); // ?level=N: doors unlocked by earlier levels start open
   }
 
   _startStation() {
@@ -385,10 +390,11 @@ export class Game {
     this._wasThrusting    = false;
     this._stationPhase    = 'docking';
     this._stationTimer    = 0;
-    this._stationMenuIndex = LAUNCH_INDEX;
-    this._stationScreen   = 'menu';
-    this._upgradeMenuIndex = 0;
-    this._buyMenuIndex     = 0;
+    this._storyOpen       = !!getLevel(this._level).storytext;
+    this._doorIndex       = LAUNCH_DOOR;
+    this._doorConfirm     = null;
+    this._doorAnims       = {};
+    this._shopMessage     = null;
     this.ship.vel  = { x: 0, y: 0 };
     this.ship.dead = false;
     this._state    = 'station';
@@ -396,9 +402,9 @@ export class Game {
 
   // Blend a pickup's velocity toward the ship when it is within the magnet's
   // radius (shortest toroidal path). Pull speeds up as the pickup closes in.
-  // Does nothing until the magnet is bought at the station.
+  // Does nothing until the MAGNET door is bought open at the station.
   _applyMagnet(item, dt) {
-    if (!this._owned.magnet) return;
+    if (!this._paidDoors.magnetRadius) return;
     const radius = this._getUpgradeValue('magnetRadius');
     let dx = this.ship.pos.x - item.pos.x;
     let dy = this.ship.pos.y - item.pos.y;
@@ -415,177 +421,317 @@ export class Game {
   }
 
   _getUpgradeValue(id) {
-    const def  = UPGRADES.upgrades.find(u => u.id === id);
+    const def  = UPGRADES.doors.find(u => u.id === id);
     const tier = this._upgradeState[id] ?? 0;
     return def.levels[tier];
   }
 
-  // Upgrades shown in the shop: those whose `requires` item has been bought.
-  _availableUpgrades() {
-    return UPGRADES.upgrades.filter(u => !u.requires || this._owned[u.requires]);
+  // ── Station upgrade doors ─────────────────────────────────────────────────
+  // A LAUNCH door over a SHOP.cols × SHOP.rows grid. Slot i holds UPGRADES.doors[i];
+  // slots past the list are ?????? placeholders. See UPGRADE.md.
+  _doorAt(slot) {
+    return UPGRADES.doors[slot] ?? null;
   }
 
-  // BUY screen items, with live prices. `maxed` items can't be bought.
-  _getBuyItems() {
-    const lifeCost = SHOP.lifeBaseCost + SHOP.lifeCostStep * this._lifePurchases;
-    return [
-      {
-        id: 'life', name: 'EXTRA LIFE', cost: lifeCost,
-        maxed: this._lives >= SHOP.maxLives,
-        detail: this._lives >= SHOP.maxLives
-          ? `${this._lives}  [MAX]`
-          : `${this._lives} -> ${this._lives + 1}`,
-      },
-      {
-        id: 'magnet', name: 'SHIP MAGNET', cost: SHOP.magnetCost,
-        maxed: !!this._owned.magnet,
-        detail: this._owned.magnet ? '[OWNED]' : '',
-      },
-    ];
+  // A door becomes available once its unlockLevel is cleared: at the station before the next level.
+  _isDoorAvailable(door) {
+    return !!door && this._level > door.unlockLevel;
   }
 
-  _buyItem(item) {
-    if (item.id === 'life') {
+  _isDoorOpen(door) {
+    return !!door && !!this._revealedDoors[door.id] && (!door.unlockCost || !!this._paidDoors[door.id]);
+  }
+
+  // Name every door that has become available. Free doors open: animated (staggered)
+  // when `animate`, otherwise they're simply open. Pay-to-open doors show their price.
+  _revealDoors(animate) {
+    let delay = 0;
+    for (const door of UPGRADES.doors) {
+      if (this._revealedDoors[door.id] || !this._isDoorAvailable(door)) continue;
+      this._revealedDoors[door.id] = true;
+      if (animate && !door.unlockCost) {
+        this._doorAnims[door.id] = -delay;
+        delay += SHOP.openStagger;
+      }
+    }
+    if (delay > 0) playDoorOpen();
+  }
+
+  // What SPACE on an open door buys: { cur, next, cost } as display strings and a price.
+  // next is null when the door is maxed.
+  _doorOffer(door) {
+    if (door.type === 'life') {
+      const cur = `${this._lives}`;
+      if (this._lives >= SHOP.maxLives) return { cur, next: null };
+      return { cur, next: `${this._lives + 1}`, cost: SHOP.lifeBaseCost + SHOP.lifeCostStep * this._lifePurchases };
+    }
+    const tier = this._upgradeState[door.id] ?? 0;
+    const u    = door.unit ?? '';
+    const cur  = `${door.levels[tier]}${u}`;
+    if (tier >= door.levels.length - 1) return { cur, next: null };
+    return { cur, next: `${door.levels[tier + 1]}${u}`, cost: door.costs[tier + 1] };
+  }
+
+  // Arrow keys move between doors (?????? ones too); up from the top row reaches LAUNCH.
+  _updateDoors(left, right) {
+    const { cols, rows } = SHOP;
+    const up   = this.input.consumeUp();
+    const down = this.input.consumeDown();
+    const fire = this.input.consumeFire();
+    const before = this._doorIndex;
+    if (this._doorIndex === LAUNCH_DOOR) {
+      if (down) this._doorIndex = this._doorCol;
+    } else {
+      let r = Math.floor(this._doorIndex / cols);
+      let c = this._doorIndex % cols;
+      if (left)  c = (c - 1 + cols) % cols;
+      if (right) c = (c + 1) % cols;
+      if (down && r < rows - 1) r += 1;
+      if (up) r -= 1;
+      if (r < 0) {
+        this._doorCol   = c;
+        this._doorIndex = LAUNCH_DOOR;
+      } else {
+        this._doorIndex = r * cols + c;
+      }
+    }
+    if (this._doorIndex !== before) {
+      this._doorConfirm = null;
+      playMenuNav();
+    }
+    if (!fire) return;
+    if (this._doorIndex === LAUNCH_DOOR) {
+      playMenuSelect();
+      this._stationPhase = 'launching';
+      this._stationTimer = 0;
+      return;
+    }
+    this._selectDoor(this._doorAt(this._doorIndex));
+  }
+
+  _selectDoor(door) {
+    if (!door || !this._revealedDoors[door.id]) {
+      this._setShopMessage(SHOP.notAvailable);
+      playMenuDeny();
+      return;
+    }
+    if (!this._isDoorOpen(door)) {
+      // Pay-to-open: the first SPACE asks, the second buys.
+      if (this._doorConfirm !== door.id) {
+        this._doorConfirm = door.id;
+        this._shopMessage = null;
+        playMenuNav();
+        return;
+      }
+      this._doorConfirm = null;
+      if (this._spend(door.name, door.unlockCost)) {
+        this._paidDoors[door.id] = true;
+        this._doorAnims[door.id] = 0;
+        playDoorOpen();
+      }
+      return;
+    }
+    const offer = this._doorOffer(door);
+    if (offer.next === null) { playMenuDeny(); return; }
+    if (!this._spend(door.name, offer.cost)) return;
+    if (door.type === 'life') {
       this._lives += 1;
       this._lifePurchases += 1;
     } else {
-      this._owned[item.id] = true;
+      this._upgradeState[door.id] = (this._upgradeState[door.id] ?? 0) + 1;
     }
   }
 
-  // Shared up/down/select handling for the BUY and UPGRADE lists. `items`
-  // excludes BACK, which is appended. Returns the chosen item, 'back' or null.
-  _navigateShopList(indexKey, count) {
-    const total = count + 1;
-    if (this.input.consumeUp()) {
-      this[indexKey] = (this[indexKey] - 1 + total) % total;
-      playMenuNav();
-    }
-    if (this.input.consumeDown()) {
-      this[indexKey] = (this[indexKey] + 1) % total;
-      playMenuNav();
-    }
-    if (!this.input.consumeFire()) return null;
-    return this[indexKey] === count ? 'back' : this[indexKey];
-  }
-
-  _leaveShopScreen(menuLabel) {
-    playMenuSelect();
-    this._shopMessage      = null;
-    this._stationScreen    = 'menu';
-    this._stationMenuIndex = STATION.menuItems.indexOf(menuLabel);
-  }
-
-  _updateBuyScreen() {
-    const items  = this._getBuyItems();
-    const choice = this._navigateShopList('_buyMenuIndex', items.length);
-    if (choice === null) return;
-    if (choice === 'back') { this._leaveShopScreen('BUY'); return; }
-    const item = items[choice];
-    if (item.maxed) return;
-    if (this._score >= item.cost) {
-      this._score -= item.cost;
-      this._buyItem(item);
+  // Pays `cost` if the player can afford it; otherwise shows how much is missing.
+  _spend(name, cost) {
+    if (this._score >= cost) {
+      this._score -= cost;
       playMenuSelect();
-    } else {
-      this._denyPurchase(item.name, item.cost);
+      return true;
     }
-  }
-
-  _updateUpgradeScreen() {
-    const items  = this._availableUpgrades();
-    const choice = this._navigateShopList('_upgradeMenuIndex', items.length);
-    if (choice === null) return;
-    if (choice === 'back') { this._leaveShopScreen('UPGRADE'); return; }
-    const item     = items[choice];
-    const nextTier = (this._upgradeState[item.id] ?? 0) + 1;
-    if (nextTier < item.levels.length) {
-      const cost = item.costs[nextTier];
-      if (this._score >= cost) {
-        this._score -= cost;
-        this._upgradeState[item.id] = nextTier;
-        playMenuSelect();
-      } else {
-        this._denyPurchase(item.name, cost);
-      }
-    }
-  }
-
-  _denyPurchase(name, cost) {
-    const short = cost - this._score;
-    this._shopMessage = {
-      text:  `${name} costs ${HUD.scoreSymbol}${cost}. You need ${HUD.scoreSymbol}${short} more.`,
-      timer: SHOP.messageDuration,
-    };
+    const sym = HUD.scoreSymbol;
+    this._setShopMessage(`${name} COSTS ${sym}${cost}. YOU NEED ${sym}${cost - this._score} MORE.`);
     playMenuDeny();
+    return false;
   }
 
-  _renderBuyScreen(ctx) {
-    const rows = this._getBuyItems().map(item => {
-      if (item.maxed) return { label: `${item.name}  ${item.detail}`, maxed: true };
-      const detail = item.detail ? `${item.detail}  ` : '';
-      return {
-        label: `${item.name}  ${detail}(${HUD.scoreSymbol}${item.cost})`,
-        canAfford: this._score >= item.cost,
-      };
-    });
-    this._renderShopList(ctx, 'BUY', rows, this._buyMenuIndex);
+  _setShopMessage(text) {
+    this._shopMessage = { text, timer: SHOP.messageDuration };
   }
 
-  _renderUpgradeScreen(ctx) {
-    const rows = this._availableUpgrades().map(item => {
-      const tier   = this._upgradeState[item.id] ?? 0;
-      const curVal = item.levels[tier];
-      const u      = item.unit ?? '';
-      if (tier >= item.levels.length - 1) {
-        return { label: `${item.name}  ${curVal}${u}  [MAX]`, maxed: true };
-      }
-      const cost = item.costs[tier + 1];
-      return {
-        label: `${item.name}  ${curVal}${u} -> ${item.levels[tier + 1]}${u}  (${HUD.scoreSymbol}${cost})`,
-        canAfford: this._score >= cost,
-      };
-    });
-    this._renderShopList(ctx, 'UPGRADES', rows, this._upgradeMenuIndex);
+  _doorRect(slot) {
+    const { cols, doorW, doorH, gapX, rowPitch, gridY } = SHOP;
+    const x0 = (CANVAS.width - (cols * doorW + (cols - 1) * gapX)) / 2;
+    return {
+      x: x0 + (slot % cols) * (doorW + gapX),
+      y: gridY + Math.floor(slot / cols) * rowPitch,
+      w: doorW,
+      h: doorH,
+    };
   }
 
-  // Draws a shop list under the station pane. rows: { label, maxed?, canAfford? };
-  // a BACK row is appended. Affordable = bright, unaffordable = dim gold, maxed = grey.
-  _renderShopList(ctx, title, rows, selectedIndex) {
-    const { x: px, y: py, h: ph } = STATION.pane;
-    const menuX      = px + 24;
-    const menuStartY = py + ph + 14;
+  _renderDoors(ctx) {
+    const docked = this._stationPhase === 'docked';
+    const { cols, rows } = SHOP;
+
+    for (let slot = 0; slot < cols * rows; slot++) {
+      this._drawDoor(ctx, slot, docked && this._doorIndex === slot);
+    }
+
+    if (docked) this._renderDoorStatus(ctx);
+  }
+
+  _drawDoor(ctx, slot, selected) {
+    const door     = this._doorAt(slot);
+    const revealed = !!door && !!this._revealedDoors[door.id];
+    const open     = revealed && this._isDoorOpen(door);
+    const { x, y, w, h } = this._doorRect(slot);
+
+    let openness = 0;
+    if (open) {
+      const t = this._doorAnims[door.id];
+      const k = t === undefined ? 1 : Math.max(0, Math.min(1, t / SHOP.openDuration));
+      openness = k * k * (3 - 2 * k); // smoothstep: panels ease out of and into the frame
+    }
+
+    const color = !revealed ? SHOP.hiddenColor
+      : !open ? SHOP.lockedColor
+      : STATION.borderColor;
 
     ctx.save();
-    ctx.textAlign    = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.font         = 'bold 18px "Courier New", monospace';
-    ctx.fillStyle    = STATION.borderColor;
-    ctx.fillText(title, menuX, menuStartY);
-
-    ctx.font = '20px "Courier New", monospace';
-    [...rows, { label: 'BACK', back: true }].forEach((row, i) => {
-      const itemY    = menuStartY + 36 + i * 46;
-      const selected = i === selectedIndex;
-      if (row.maxed) {
-        ctx.fillStyle = selected ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.2)';
-      } else if (!row.back && !row.canAfford) {
-        ctx.fillStyle = selected ? 'rgba(255,180,0,0.45)' : 'rgba(255,180,0,0.2)';
+    if (open && openness > 0) {
+      // Interior, revealed between the parting panels.
+      const gap = (w / 2) * openness;
+      ctx.beginPath();
+      ctx.rect(x + w / 2 - gap, y, gap * 2, h);
+      ctx.clip();
+      const offer = this._doorOffer(door);
+      const cx = x + w / 2;
+      ctx.textAlign    = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font      = SHOP.labelFont;
+      ctx.fillStyle = SHOP.statColor;
+      ctx.fillText(door.stat, cx, y + h * 0.2);
+      ctx.font      = SHOP.doorFont;
+      ctx.fillStyle = CANVAS.stroke;
+      ctx.fillText(offer.next === null ? offer.cur : `${offer.cur}→${offer.next}`, cx, y + h * 0.5);
+      ctx.font = SHOP.costFont;
+      if (offer.next === null) {
+        ctx.fillStyle = SHOP.maxColor;
+        ctx.fillText('MAX', cx, y + h * 0.8);
       } else {
-        ctx.fillStyle = selected ? CANVAS.stroke : 'rgba(255,255,255,0.28)';
+        ctx.fillStyle = this._score >= offer.cost ? COIN.color : SHOP.poorColor;
+        ctx.fillText(`${HUD.scoreSymbol}${offer.cost}`, cx, y + h * 0.8);
       }
-      ctx.fillText(row.label, menuX, itemY);
-      if (selected) ctx.fillText('>', px + 8, itemY);
-    });
-
-    ctx.textAlign    = 'center';
-    ctx.textBaseline = 'bottom';
-    ctx.font         = '13px "Courier New", monospace';
-    ctx.fillStyle    = 'rgba(255,255,255,0.3)';
-    ctx.fillText('↑ ↓  NAVIGATE     SPACE  SELECT', CANVAS.width / 2, CANVAS.height - 12);
+    }
     ctx.restore();
 
-    if (this._shopMessage) this._renderBanner(ctx, this._shopMessage, SHOP);
+    this._drawDoorFrame(ctx, x, y, w, h, openness, selected ? SHOP.selectColor : color, selected, !(revealed && !open));
+
+    // Pay-to-open doors: padlock and price on the closed panels.
+    if (revealed && !open) {
+      const cx = x + w / 2;
+      ctx.save();
+      ctx.strokeStyle = SHOP.lockedColor;
+      ctx.fillStyle   = '#000';
+      ctx.lineWidth   = 1.5;
+      const ly = y + h * 0.3; // top of the padlock body
+      ctx.beginPath();
+      ctx.arc(cx, ly, 5, Math.PI, 0);
+      ctx.stroke();
+      ctx.fillRect(cx - 8, ly, 16, 11);
+      ctx.strokeRect(cx - 8, ly, 16, 11);
+      ctx.font         = SHOP.costFont;
+      ctx.textAlign    = 'center';
+      ctx.textBaseline = 'middle';
+      const label = `${HUD.scoreSymbol}${door.unlockCost}`;
+      const tw    = ctx.measureText(label).width;
+      ctx.fillRect(cx - tw / 2 - 3, y + h * 0.75 - 9, tw + 6, 18);
+      ctx.fillStyle = this._score >= door.unlockCost ? SHOP.lockedColor : SHOP.poorColor;
+      ctx.fillText(label, cx, y + h * 0.75);
+      ctx.restore();
+    }
+
+    // Name plate under the door.
+    ctx.save();
+    ctx.font         = SHOP.labelFont;
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle    = selected ? SHOP.selectColor : revealed ? color : SHOP.hiddenColor;
+    ctx.fillText(revealed ? door.name : SHOP.placeholder, x + w / 2, y + h + SHOP.labelGap);
+    ctx.restore();
+  }
+
+  // A cargo door: an outer frame and two panels that slide into the sides as
+  // `openness` goes 0 → 1. The selected door gets a heavier frame and corner brackets.
+  // `chevrons` is off for locked doors, whose padlock sits on the seam.
+  _drawDoorFrame(ctx, x, y, w, h, openness, color, selected, chevrons = true) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth   = selected ? 2 : 1.5;
+    ctx.strokeRect(x, y, w, h);
+
+    const pw = (w / 2) * (1 - openness);
+    if (pw > 0.5) {
+      ctx.strokeStyle = selected ? color : SHOP.panelColor;
+      ctx.lineWidth   = 1;
+      for (const [px, dir] of [[x, 1], [x + w - pw, -1]]) {
+        ctx.strokeRect(px + 2, y + 2, pw - 2, h - 4);
+        // Ribs, and a chevron pointing at the seam.
+        ctx.beginPath();
+        for (const fy of [0.3, 0.7]) {
+          ctx.moveTo(px + 6, y + h * fy);
+          ctx.lineTo(px + pw - 4, y + h * fy);
+        }
+        const tip = dir > 0 ? px + pw - 6 : px + 6;
+        if (chevrons && pw > 14) {
+          ctx.moveTo(tip - dir * 5, y + h / 2 - 5);
+          ctx.lineTo(tip, y + h / 2);
+          ctx.lineTo(tip - dir * 5, y + h / 2 + 5);
+        }
+        ctx.stroke();
+      }
+    }
+
+    if (selected) {
+      const b = 6, o = 4;
+      ctx.strokeStyle = color;
+      ctx.lineWidth   = 2;
+      ctx.beginPath();
+      for (const [cx, cy, sx, sy] of [[x - o, y - o, 1, 1], [x + w + o, y - o, -1, 1],
+                                       [x - o, y + h + o, 1, -1], [x + w + o, y + h + o, -1, -1]]) {
+        ctx.moveTo(cx + sx * b, cy);
+        ctx.lineTo(cx, cy);
+        ctx.lineTo(cx, cy + sy * b);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Bottom line: the pay-to-open prompt, else a message, else the key hint.
+  _renderDoorStatus(ctx) {
+    ctx.save();
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'bottom';
+    const confirm = this._doorConfirm && UPGRADES.doors.find(d => d.id === this._doorConfirm);
+    if (confirm) {
+      ctx.font      = SHOP.messageFont;
+      ctx.fillStyle = SHOP.lockedColor;
+      ctx.fillText(`UNLOCK ${confirm.name} UPGRADES FOR ${HUD.scoreSymbol}${confirm.unlockCost}?  SPACE TO CONFIRM - ESC TO CANCEL`,
+        CANVAS.width / 2, SHOP.statusY);
+    } else if (this._shopMessage) {
+      const { timer } = this._shopMessage;
+      ctx.globalAlpha = Math.max(0, Math.min(1, (SHOP.messageDuration - timer) / SHOP.messageFade, timer / SHOP.messageFade));
+      ctx.font      = SHOP.messageFont;
+      ctx.fillStyle = SHOP.messageColor;
+      ctx.fillText(this._shopMessage.text, CANVAS.width / 2, SHOP.statusY);
+    } else {
+      ctx.font      = SHOP.hintFont;
+      ctx.fillStyle = SHOP.hintColor;
+      ctx.fillText(SHOP.hint, CANVAS.width / 2, SHOP.statusY);
+    }
+    ctx.restore();
   }
 
   // ── Pause ──────────────────────────────────────────────────────────────────
@@ -1707,69 +1853,39 @@ export class Game {
     playBang('large');
   }
 
-  _updateStation(dt) {
+  _updateStation(dt, left, right) {
+    for (const id in this._doorAnims) {
+      this._doorAnims[id] += dt;
+      if (this._doorAnims[id] >= SHOP.openDuration) delete this._doorAnims[id];
+    }
     if (this._shopMessage) {
       this._shopMessage.timer -= dt;
       if (this._shopMessage.timer <= 0) this._shopMessage = null;
     }
-    if (this._stationPhase === 'docking') {
-      this.input.consumeFire();
+    // The story window is up from arrival; SPACE closes it, even mid-docking.
+    // If docking finishes first, the station waits in 'storytext' until it's closed.
+    if (this._stationPhase === 'docking' || this._stationPhase === 'storytext') {
       this.input.consumeUp();
       this.input.consumeDown();
-      this._stationTimer += dt;
-      if (this._stationTimer >= STATION.dockDuration) {
-        const lvl = getLevel(this._level);
-        this._stationPhase = lvl.storytext ? 'storytext' : 'docked';
-        this._stationTimer = 0;
-      }
-      return;
-    }
-
-    if (this._stationPhase === 'storytext') {
-      this.input.consumeUp();
-      this.input.consumeDown();
-      if (this.input.consumeFire()) {
+      if (this.input.consumeFire() && this._storyOpen) {
         playMenuSelect();
-        this._stationPhase = 'docked';
+        this._storyOpen = false;
+      }
+      if (this._stationPhase === 'docking') {
+        this._stationTimer += dt;
+        if (this._stationTimer < STATION.dockDuration) return;
         this._stationTimer = 0;
+        this._stationPhase = 'storytext';
+      }
+      if (!this._storyOpen) {
+        this._stationPhase = 'docked';
+        this._revealDoors(true);
       }
       return;
     }
 
     if (this._stationPhase === 'docked') {
-      if (this._stationScreen === 'upgrade') {
-        this._updateUpgradeScreen();
-        return;
-      }
-      if (this._stationScreen === 'buy') {
-        this._updateBuyScreen();
-        return;
-      }
-
-      const items = STATION.menuItems;
-      if (this.input.consumeUp()) {
-        this._stationMenuIndex = (this._stationMenuIndex - 1 + items.length) % items.length;
-        playMenuNav();
-      }
-      if (this.input.consumeDown()) {
-        this._stationMenuIndex = (this._stationMenuIndex + 1) % items.length;
-        playMenuNav();
-      }
-      if (this.input.consumeFire()) {
-        if (items[this._stationMenuIndex] === 'LAUNCH') {
-          playMenuSelect();
-          this._stationPhase = 'launching';
-          this._stationTimer = 0;
-        } else if (items[this._stationMenuIndex] === 'UPGRADE') {
-          playMenuSelect();
-          this._stationScreen    = 'upgrade';
-          this._upgradeMenuIndex = 0;
-        } else if (items[this._stationMenuIndex] === 'BUY') {
-          playMenuSelect();
-          this._stationScreen = 'buy';
-          this._buyMenuIndex  = 0;
-        }
-      }
+      this._updateDoors(left, right);
       return;
     }
 
@@ -1860,69 +1976,63 @@ export class Game {
     ctx.restore();
   }
 
+  // Incoming transmission: full width under the dock pane, up from arrival (over the docking animation).
+  // The level title stays in the title block beside the pane.
   _renderStoryPanel(ctx) {
-    const { x: px, y: py, w: pw } = STATION.pane;
-    const lvl        = getLevel(this._level);
-    const text        = lvl.storytext;
-    const headerLabel = 'INCOMING TRANSMISSION';
+    const text   = getLevel(this._level).storytext;
+    const panelX = STATION.storyMargin;
+    const panelY = STATION.storyY;
+    const panelW = CANVAS.width - STATION.storyMargin * 2;
+    const panelH = CANVAS.height - panelY - STATION.storyMargin;
 
-    const panelX = px + pw + 24;
-    const panelY = py;
-    const panelW = CANVAS.width - panelX - 16;
-    const panelH = CANVAS.height - panelY - 16;
-
-    // Background + border
+    ctx.save();
     ctx.fillStyle   = 'rgba(0,8,18,0.92)';
     ctx.fillRect(panelX, panelY, panelW, panelH);
     ctx.strokeStyle = STATION.borderColor;
     ctx.lineWidth   = 1.5;
     ctx.strokeRect(panelX, panelY, panelW, panelH);
 
-    const innerX   = panelX + 22;
-    const innerW   = panelW - 44;
-    let   curY     = panelY + 26;
+    const innerX = panelX + 22;
+    const innerW = panelW - 44;
+    let   curY   = panelY + 18;
 
-    // Small header label
     ctx.textAlign    = 'left';
     ctx.textBaseline = 'top';
     ctx.font         = '12px "Courier New", monospace';
     ctx.fillStyle    = STATION.borderColor;
-    ctx.fillText(headerLabel, innerX, curY);
-    curY += 20;
+    ctx.fillText('INCOMING TRANSMISSION', innerX, curY);
+    curY += 22;
 
-    // Level title
-    ctx.font      = 'bold 20px "Courier New", monospace';
-    ctx.fillStyle = CANVAS.stroke;
-    ctx.fillText(lvl.title, innerX, curY);
-    curY += 32;
-
-    // Separator
     ctx.strokeStyle = 'rgba(68,170,255,0.25)';
     ctx.lineWidth   = 1;
     ctx.beginPath();
     ctx.moveTo(innerX, curY);
     ctx.lineTo(panelX + panelW - 22, curY);
     ctx.stroke();
-    curY += 18;
+    curY += 14;
 
-    // Story text (wrapped, supports \n paragraphs)
-    ctx.font         = '15px "Courier New", monospace';
-    ctx.fillStyle    = 'rgba(255,255,255,0.82)';
-    ctx.textBaseline = 'top';
-    const lineHeight = 22;
-    const lines      = wrapText(ctx, text, innerW);
+    // Story text (wrapped, supports \n paragraphs); shrink the font until it fits above the prompt.
+    const textBottom = panelY + panelH - 40;
+    let size = STATION.storyFontSize;
+    let lines, lineHeight;
+    do {
+      ctx.font   = `${size}px "Courier New", monospace`;
+      lineHeight = Math.round(size * STATION.storyLineHeight);
+      lines      = wrapText(ctx, text, innerW);
+    } while (curY + lines.length * lineHeight > textBottom && --size >= STATION.storyFontMin);
+    ctx.fillStyle = 'rgba(255,255,255,0.82)';
     for (const line of lines) {
       ctx.fillText(line, innerX, curY);
       curY += lineHeight;
     }
 
-    // Blinking dismiss prompt
     const blink = Math.floor(performance.now() / 500) % 2 === 0;
     ctx.textAlign    = 'center';
     ctx.textBaseline = 'bottom';
     ctx.font         = '14px "Courier New", monospace';
     ctx.fillStyle    = blink ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.2)';
     ctx.fillText('[ PRESS SPACE TO CONTINUE ]', panelX + panelW / 2, panelY + panelH - 14);
+    ctx.restore();
   }
 
   _renderStation(ctx) {
@@ -2027,10 +2137,22 @@ export class Game {
 
     ctx.restore(); // end pane clip
 
-    // Story panel (storytext) OR title when idle
-    if (this._stationPhase === 'storytext') {
-      this._renderStoryPanel(ctx);
-    } else {
+    // The pane is the LAUNCH button: highlighted while selected, LAUNCH greys out otherwise.
+    if (this._stationPhase === 'docked' || this._stationPhase === 'launching') {
+      const launchSel = this._doorIndex === LAUNCH_DOOR;
+      if (launchSel) this._drawDoorFrame(ctx, px, py, pw, ph, 1, SHOP.selectColor, true);
+      ctx.save();
+      ctx.font         = SHOP.launchFont;
+      ctx.textAlign    = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle    = launchSel ? SHOP.selectColor : SHOP.launchDim;
+      ctx.fillText('LAUNCH', px + pw / 2, py + ph - SHOP.launchY);
+      ctx.restore();
+    }
+
+    if (this._storyOpen) this._renderStoryPanel(ctx);
+
+    {
       const titleX = (px + pw + CANVAS.width) / 2;
       const titleY = py + ph / 2;
       ctx.save();
@@ -2053,54 +2175,8 @@ export class Game {
       ctx.restore();
     }
 
-    // Menu (only when docked — shown after docking animation completes)
-    if (this._stationPhase === 'docked') {
-      if (this._stationScreen === 'upgrade') {
-        this._renderUpgradeScreen(ctx);
-      } else if (this._stationScreen === 'buy') {
-        this._renderBuyScreen(ctx);
-      } else {
-        const menuX      = px + 24;
-        const menuStartY = py + ph + 30;
-        const items      = STATION.menuItems;
-
-        items.forEach((label, i) => {
-          const isLaunch = label === 'LAUNCH';
-          const extraGap = isLaunch ? 18 : 0;
-          const itemY    = menuStartY + i * 44 + extraGap;
-          const selected = i === this._stationMenuIndex;
-
-          ctx.textAlign    = 'left';
-          ctx.textBaseline = 'middle';
-          ctx.font         = isLaunch
-            ? 'bold 24px "Courier New", monospace'
-            : '20px "Courier New", monospace';
-          ctx.fillStyle    = selected ? CANVAS.stroke : 'rgba(255,255,255,0.28)';
-
-          ctx.fillText(label, menuX, itemY);
-
-          if (selected) {
-            ctx.fillText('>', px + 8, itemY);
-          }
-        });
-
-        // Separator line before LAUNCH — midway between the item above and LAUNCH
-        const sepY = menuStartY + (LAUNCH_INDEX - 1) * 44 + 32;
-        ctx.strokeStyle = 'rgba(255,255,255,0.15)';
-        ctx.lineWidth   = 1;
-        ctx.beginPath();
-        ctx.moveTo(px, sepY);
-        ctx.lineTo(px + pw, sepY);
-        ctx.stroke();
-
-        // Hint text
-        ctx.textAlign    = 'center';
-        ctx.textBaseline = 'bottom';
-        ctx.font         = '13px "Courier New", monospace';
-        ctx.fillStyle    = 'rgba(255,255,255,0.3)';
-        ctx.fillText('↑ ↓  NAVIGATE     SPACE  SELECT', CANVAS.width / 2, CANVAS.height - 12);
-      }
-    }
+    // Upgrade doors (hidden behind the story panel)
+    if (!this._storyOpen) this._renderDoors(ctx);
 
     this._renderHUD(ctx);
     ctx.restore();
@@ -2139,15 +2215,24 @@ export class Game {
   update(dt) {
     this._updateDevTools();
 
-    // Esc / P: consumed every frame so a press can't replay later.
+    // Esc / P and the left/right presses (station door navigation): consumed every
+    // frame so a press can't replay later.
     const pausePressed = this.input.consumePause();
+    const leftPressed  = this.input.consumeLeft();
+    const rightPressed = this.input.consumeRight();
     if (this._paused) { this._updatePause(pausePressed); return; }
+    // At the station, Esc cancels a pending door unlock instead of pausing.
+    if (pausePressed && this._state === 'station' && this._doorConfirm) {
+      this._doorConfirm = null;
+      playMenuNav();
+      return;
+    }
     if (pausePressed && PAUSE.states.includes(this._state)) { this._pause(); return; }
 
     if (this._state === 'splash')   { this._updateSplash();      return; }
     if (this._state === 'intro')    { this._updateIntro(dt, pausePressed); return; }
     if (this._state === 'gameover') { this._updateGameOver(dt);  return; }
-    if (this._state === 'station')  { this._updateStation(dt);   return; }
+    if (this._state === 'station')  { this._updateStation(dt, leftPressed, rightPressed); return; }
     if (this._state === 'entering') { this._updateEntering(dt);  return; }
     if (this._state === 'exiting')  { this._updateExiting(dt);   return; }
 
