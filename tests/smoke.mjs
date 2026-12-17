@@ -129,6 +129,66 @@ try {
     else console.log(`ok    destroyed every asteroid size (${sizes.join(', ')}) and hostile type`);
   }
 
+  // --- 1e. Boss lifecycle (L5): arrival → armour → phases → death sequence → loot → level complete
+  {
+    const result = await page.evaluate(() => {
+      const g = window.__game;
+      const run = (s) => { for (let i = 0; i < s * 60; i++) { g._invulnTimer = 1e9; g.update(1 / 60); if (i % 10 === 0) g.render(); } };
+      try {
+        g._level = 4;
+        g._advanceLevel();
+        g._startEntering();
+        g._state = 'playing';
+        for (const p of g._pendingEnemySpawns) if (p.type === 'boss') p.timer = 0;
+        run(0.1);
+        const boss = g._bosses[0];
+        if (!boss) return { ok: false, error: 'boss never arrived' };
+        if (g._bossBarTarget() !== boss) return { ok: false, error: 'HP bar is not following the boss' };
+        if (!g._bossMessage) return { ok: false, error: 'no arrival banner' };
+        run(1.5); // warp-in
+        g.asteroids = [];
+        boss.hp = boss.maxHp = 50;
+        const part = boss.addPart({ offset: { x: 40, y: 0 }, hp: 2, protects: true });
+        g._hitBoss(boss, 5, boss.pos);
+        if (boss.hp !== 50) return { ok: false, error: 'armoured body took damage' };
+        g._hitBossPart(boss, part, 2, part.pos);
+        if (!part.dead) return { ok: false, error: 'part survived its hp' };
+        g._hitBoss(boss, 26, boss.pos);           // 24/50: phase 1
+        g._hitBoss(boss, 20, boss.pos);           // 4/50: phase 2
+        run(0.1);
+        if (boss.phase !== 2) return { ok: false, error: `phase ${boss.phase}, expected 2` };
+        const coinsBefore = g._coins.length;
+        g._hitBoss(boss, 10, boss.pos);
+        run(0.05);
+        if (!boss.dying) return { ok: false, error: 'boss did not start dying' };
+        let sawSlowMo = false;
+        for (let i = 0; i < 300 && g._bosses.length; i++) { run(1 / 60); sawSlowMo ||= g._slowMo > 0; }
+        sawSlowMo ||= g._slowMo > 0;
+        if (g._bosses.length) return { ok: false, error: 'death sequence never finished' };
+        if (!sawSlowMo) return { ok: false, error: 'no slow-mo on the final explosion' };
+        if (g._coins.length <= coinsBefore) return { ok: false, error: 'no loot burst' };
+        g._pendingEnemySpawns = [];
+        run(0.5);
+        if (g._state !== 'levelcomplete') return { ok: false, error: `state '${g._state}' after the boss died, expected 'levelcomplete'` };
+        run(1.5);
+        if (g._bossBar) return { ok: false, error: 'HP bar did not fade out' };
+
+        // The doppel Original gets the bar too.
+        g._level = 39;
+        g._advanceLevel();
+        g._startEntering();
+        g._state = 'playing';
+        run(0.1);
+        const t = g._bossBarTarget();
+        if (!t?.boss || g._bossBar?.title !== 'THE ORIGINAL') return { ok: false, error: `doppel boss bar: ${g._bossBar?.title}` };
+        return { ok: true };
+      } catch (e) { return { ok: false, error: e.stack || String(e) }; }
+    });
+    const async = errors.splice(0);
+    if (!result.ok || async.length) failures.push(`boss: ${result.ok ? async.join('\n') : result.error}`);
+    else console.log('ok    boss: arrival, armour, phases, death sequence, loot, level complete; doppel bar');
+  }
+
   // --- 2. Level sweep ----------------------------------------------------
   for (let n = 0; n <= levelCount + 1; n++) {
     const result = await page.evaluate((n) => {

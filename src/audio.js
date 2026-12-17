@@ -194,6 +194,13 @@ export function playDoppelLearn() {
   noiseBurst(1200, 2.0, 0.20, 0.18);
 }
 
+export function playBossPhase() {
+  // A boss shifts gear: a low two-note alarm horn over a rumble.
+  sweep('sawtooth', 110, 98, 0.35, 0.22);
+  sweep('sawtooth', 147, 131, 0.45, 0.18);
+  noiseBurst(90, 0.6, 0.6, 0.5);
+}
+
 export function playShieldHit() {
   // Resonant energy deflection — glassy high-pitched ping with a brief shimmer.
   sweep('sine', 1900, 700, 0.22, 0.28);

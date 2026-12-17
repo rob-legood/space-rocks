@@ -1,4 +1,4 @@
-import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, PAUSE, TITLE_MENU, EXPLOSION, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, DOPPEL, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON, SHIELD, ROOM_INTRO } from './config.js';
+import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, PAUSE, TITLE_MENU, EXPLOSION, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, DOPPEL, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON, SHIELD, ROOM_INTRO, BOSS } from './config.js';
 import UPGRADES from './upgrades.json';
 import { getLevel } from './levels.js';
 import { Intro } from './intro.js';
@@ -9,6 +9,7 @@ import { Enemy } from './entities/enemy.js';
 import { Drone } from './entities/drone.js';
 import { Stealth } from './entities/stealth.js';
 import { Doppel } from './entities/doppel.js';
+import { createBoss } from './entities/bosses/index.js';
 import { Bomber } from './entities/bomber.js';
 import { Cargo } from './entities/cargo.js';
 import { Salvage } from './entities/salvage.js';
@@ -28,7 +29,7 @@ import {
   playFire, playBang, playExplosion, playEnemyExplosion, playHit, playShieldHit, playShieldPop, playShieldBounce,
   playCoinCollect, playCoinDestroy, playCargoDestroy, playEnemyFire,
   playStealthFire, playStealthDestroy, playDroneDestroy,
-  playDoppelFire, playDoppelLearn,
+  playDoppelFire, playDoppelLearn, playBossPhase,
   playMissileLaunch, playMissileExplode, playBomberDestroy,
   playWarpOut, playWarpIn,
   playCivilianWarp, playCivilianDestroy, playCivilianAttach, playSalvageComplete,
@@ -37,7 +38,7 @@ import {
   playMenuNav, playMenuSelect, playMenuDeny, playDoorOpen,
   startThrust, stopThrust,
 } from './audio.js';
-import { playMusic, stopMusic, setMusicLevel } from './music.js';
+import { playMusic, stopMusic, setMusicLevel, hasTrack } from './music.js';
 
 const LAUNCH_DOOR = -1; // _doorIndex when the dock pane (LAUNCH) is selected, above the door grid
 
@@ -78,6 +79,10 @@ export class Game {
     this._missiles            = [];
     this._bomberFragments     = [];
     this._doppels             = [];
+    this._bosses              = [];
+    this._bossBar             = null; // HP bar state (see _updateBossBar)
+    this._bossMessage         = null; // { text, prefix, timer } boss taunt banner
+    this._slowMo              = 0;    // real s left of the boss-death slow-mo
     this._cargos              = [];
     this._splinterParticles   = [];
     this._mines               = [];
@@ -289,6 +294,10 @@ export class Game {
       this._missiles             = [];
       this._bomberFragments      = [];
       this._doppels              = [];
+      this._bosses               = [];
+      this._bossBar              = null;
+      this._bossMessage          = null;
+      this._slowMo               = 0;
       this._civilians            = [];
       this.ship.radius = SHIP.size * 0.7;
       this.ship.dead = true;
@@ -339,6 +348,10 @@ export class Game {
     this._missiles            = [];
     this._bomberFragments     = [];
     this._doppels             = [];
+    this._bosses              = [];
+    this._bossBar             = null; // HP bar state (see _updateBossBar)
+    this._bossMessage         = null; // { text, prefix, timer } boss taunt banner
+    this._slowMo              = 0;    // real s left of the boss-death slow-mo
     this._cargos              = [];
     this._splinterParticles   = [];
     this._mines               = [];
@@ -923,6 +936,10 @@ export class Game {
     this._missiles            = [];
     this._bomberFragments     = [];
     this._doppels             = [];
+    this._bosses              = [];
+    this._bossBar             = null;
+    this._bossMessage         = null;
+    this._slowMo              = 0;
     this._splinterParticles   = [];
     this._mines               = [];
     this._shockwaves          = [];
@@ -975,7 +992,7 @@ export class Game {
       this._entryWormhole = null;
       this._invulnTimer   = INVULN.invulnDuration;
       this._state         = 'playing';
-      playMusic(this._hostileCount() > 0 ? 'enemy' : 'playing');
+      playMusic(this._hostileCount() > 0 ? this._combatMusic() : 'playing');
     }
   }
 
@@ -1184,11 +1201,15 @@ export class Game {
       ctx.textAlign = 'center';
       ctx.font = '13px "Courier New", monospace';
       ctx.fillStyle = '#0f0';
-      ctx.fillText('[DEV]', CANVAS.width / 2, HUD.scorePadding);
+      // Below the boss HP bar while one is up.
+      const devY = this._bossBar ? BOSS.bar.barY + BOSS.bar.height + BOSS.bar.devTagGap : HUD.scorePadding;
+      ctx.fillText('[DEV]', CANVAS.width / 2, devY);
     }
 
     ctx.restore();
+    this._renderBossBar(ctx);
     if (this._salvageMessage) this._renderBanner(ctx, this._salvageMessage, SALVAGE);
+    if (this._bossMessage) this._renderBanner(ctx, this._bossMessage, { ...BOSS.banner, messagePrefix: this._bossMessage.prefix });
   }
 
   // Data-core banner: prefix line plus the word-wrapped message, bottom centre, fading in and out.
@@ -1244,6 +1265,7 @@ export class Game {
         const maxT = entry.maxSpawnTime ?? 10;
         for (let i = 0; i < (entry.count ?? 1); i++) {
           this._pendingEnemySpawns.push({
+            type:         'enemy',
             timer:        minT + Math.random() * (maxT - minT),
             speed:        entry.speed        ?? 60,
             shotInterval: entry.shotInterval ?? 1,
@@ -1257,6 +1279,13 @@ export class Game {
             minDilithium: entry.minDilithium ?? 0,
             maxDilithium: entry.maxDilithium ?? 0,
           });
+        }
+      } else if (entry.type === 'boss') {
+        // Bosses warp in after a delay, like the timed enemies (spawn options pass through).
+        const minT = entry.minSpawnTime ?? BOSS.minSpawnTime;
+        const maxT = entry.maxSpawnTime ?? BOSS.maxSpawnTime;
+        for (let i = 0; i < (entry.count ?? 1); i++) {
+          this._pendingEnemySpawns.push({ ...entry, type: 'boss', timer: minT + Math.random() * (maxT - minT) });
         }
       } else if (entry.type === 'cargo') {
         for (let i = 0; i < (entry.count ?? 1); i++) {
@@ -1445,8 +1474,24 @@ export class Game {
           angle:     this.ship.angle,
           ...this._lootOpts({ ...DOPPEL, ...entry }),
         });
+        if (d.boss) d.title = this._bossTitle(entry);
         this._doppels.push(d);
         return d;
+      }
+      case 'boss': {
+        const b = createBoss(entry.name, x, y, {
+          title:        this._bossTitle(entry),
+          hp:           entry.hp           ?? BOSS.hp,
+          size:         entry.size         ?? BOSS.size,
+          speed:        entry.speed        ?? BOSS.speed,
+          shotInterval: entry.shotInterval ?? BOSS.shotInterval,
+          ...loot,
+        });
+        this._bosses.push(b);
+        this._bossMessage = { prefix: b.title.toUpperCase(), text: b.arrivalTaunt ?? BOSS.banner.arrivalDefault, timer: BOSS.banner.messageDuration };
+        playWarpIn();
+        playMusic(this._combatMusic());
+        return b;
       }
       default:
         console.warn(`Spawn type '${type}' can't be spawned as a hostile; skipping.`);
@@ -1495,6 +1540,10 @@ export class Game {
     const owners = [];
     for (const list of [this.asteroids, this._enemies, this._drones, this._stealth, this._bombers, this._doppels]) {
       for (const o of list) if (o.shield) owners.push(o);
+    }
+    for (const b of this._bosses) {
+      if (b.shield) owners.push(b);
+      for (const p of b.parts) if (p.shield && !p.dead) owners.push(p);
     }
     return owners;
   }
@@ -1611,16 +1660,159 @@ export class Game {
     else playHit();
   }
 
+  // --- Bosses (shared framework; see src/entities/boss.js) ---------------------
+
+  // Display name: the entry's `title`, else the roster's, else the level title
+  // after "Level N: " (e.g. "The Wrangler").
+  _bossTitle(entry) {
+    const levelTitle = getLevel(this._level)?.title?.replace(/^Level \d+:\s*/, '');
+    return entry.title ?? BOSS.roster[entry.name]?.title ?? levelTitle ?? 'Boss';
+  }
+
+  // Music while hostiles are up: the live boss's track (its phase may have changed
+  // it), or 'enemy' when there's no boss or its track isn't written yet.
+  _combatMusic() {
+    const track = this._bosses.find(b => !b.dying)?.music;
+    return track && hasTrack(track) ? track : 'enemy';
+  }
+
+  // Damage gate for a boss body: shield first, then armour (a protecting part
+  // still standing: the bullet clinks off), then hp and phases.
+  _hitBoss(boss, damage, at) {
+    if (this._absorbByShield(boss, damage, at)) return;
+    const { dead, blocked } = boss.hit(damage);
+    if (dead) return; // the death sequence takes it from here
+    this._spawnHitParticles(at);
+    if (blocked) playShieldHit();
+    else playHit();
+  }
+
+  _hitBossPart(boss, part, damage, at) {
+    if (this._absorbByShield(part, damage, at)) return;
+    const { destroyed } = boss.hitPart(part, damage);
+    if (!destroyed) { this._spawnHitParticles(at); playHit(); }
+  }
+
+  // What the boss's update and hits queued: taunts, phase stings, part and death blasts.
+  _onBossEvent(boss, ev) {
+    const banner = (text) => {
+      if (text) this._bossMessage = { prefix: boss.title.toUpperCase(), text, timer: BOSS.banner.messageDuration };
+    };
+    switch (ev.type) {
+      case 'phase':
+        banner(ev.taunt);
+        playBossPhase();
+        playMusic(this._combatMusic());
+        break;
+      case 'partDestroyed':
+        this._explodeHostile(ev.part, { segments: ev.part.outline(), color: ev.part.color });
+        break;
+      case 'dying':
+        banner(ev.taunt);
+        if (boss.shield?.up) this._popShieldEffects(boss);
+        boss.shield = null;
+        playEnemyExplosion(2);
+        break;
+      case 'blast':
+        this._explodeHostile({ pos: ev.at, radius: ev.radius, vel: boss.vel }, { sound: false });
+        playBang('large');
+        break;
+    }
+  }
+
+  // The boss the HP bar follows: a framework boss, else the doppel Original.
+  _bossBarTarget() {
+    return this._bosses[0] ?? this._doppels.find(d => d.boss) ?? null;
+  }
+
+  // HP bar: fades in and fills on arrival, a white chip trails each loss, fades out
+  // after the boss is gone.
+  _updateBossBar(dt) {
+    const B = BOSS.bar;
+    const t = this._bossBarTarget();
+    if (t) {
+      if (this._bossBar?.target !== t) {
+        this._bossBar = { target: t, alpha: 0, fill: 0, frac: 1, chip: 1, chipHold: 0 };
+      }
+      const bar = this._bossBar;
+      bar.title  = (t.title ?? 'Boss').toUpperCase();
+      bar.color  = t.bossColor ?? BOSS.color;
+      bar.marks  = t.phaseMarks ?? [];
+      bar.shield = t.shield ? { frac: t.shield.hp / t.shield.max, up: t.shield.up } : null;
+      bar.alpha  = Math.min(1, bar.alpha + dt / B.fade);
+      bar.fill   = Math.min(1, bar.fill + dt / B.fillInDuration);
+      const frac = Math.max(0, t.hp) / t.maxHp;
+      if (frac < bar.frac) bar.chipHold = B.chipDelay;
+      bar.frac = frac;
+    } else if (this._bossBar) {
+      const bar = this._bossBar;
+      bar.frac = 0;
+      bar.alpha -= dt / B.fade;
+      if (bar.alpha <= 0) { this._bossBar = null; return; }
+    } else {
+      return;
+    }
+    const bar = this._bossBar;
+    if (bar.chipHold > 0) bar.chipHold = Math.max(0, bar.chipHold - dt);
+    else bar.chip = Math.max(bar.frac, bar.chip - B.chipRate * dt);
+  }
+
+  _renderBossBar(ctx) {
+    const bar = this._bossBar;
+    if (!bar) return;
+    const B = BOSS.bar;
+    const x = (CANVAS.width - B.width) / 2;
+    const y = B.barY;
+    const shown = Math.min(bar.frac, bar.fill); // fills up on arrival
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, bar.alpha);
+    ctx.font = B.font;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = bar.color;
+    ctx.fillText(bar.title, CANVAS.width / 2, B.nameY);
+    ctx.fillStyle = B.backColor;
+    ctx.fillRect(x, y, B.width, B.height);
+    if (bar.chip > shown) {
+      ctx.fillStyle = B.chipColor;
+      ctx.fillRect(x + B.width * shown, y, B.width * (Math.min(bar.chip, bar.fill) - shown), B.height);
+    }
+    ctx.fillStyle = bar.color;
+    ctx.fillRect(x, y, B.width * shown, B.height);
+    if (bar.shield?.up) {
+      ctx.fillStyle = B.shieldColor;
+      ctx.fillRect(x, y - B.shieldHeight - 1, B.width * bar.shield.frac, B.shieldHeight);
+    }
+    ctx.strokeStyle = B.tickColor;
+    ctx.lineWidth = 1;
+    for (const m of bar.marks) {
+      const tx = Math.round(x + B.width * m) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(tx, y - B.tickHeight);
+      ctx.lineTo(tx, y + B.height + B.tickHeight);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // F2 + Shift+K: knock BOSS.devDamage of max hp off the boss (ignores shields and armour).
+  _devDamageBoss() {
+    const t = this._bossBarTarget();
+    if (!t) return;
+    const dmg = Math.max(1, Math.ceil(t.maxHp * BOSS.devDamage));
+    t.hit(dmg, { force: true }); // Doppel.hit ignores the options
+  }
+
   _hostileAlive(h) {
     return this._enemies.includes(h) || this._drones.includes(h) ||
            this._stealth.includes(h) || this._bombers.includes(h) ||
-           this._doppels.includes(h);
+           this._doppels.includes(h) || this._bosses.includes(h);
   }
 
   // Live hostiles of every kind: drives the 'enemy' / 'playing' music switch.
   _hostileCount() {
     return this._enemies.length + this._drones.length + this._stealth.length +
-           this._bombers.length + this._doppels.length;
+           this._bombers.length + this._doppels.length + this._bosses.length;
   }
 
   // Landing points for a beacon's wave: evenly spaced on a ring around it,
@@ -1675,7 +1867,7 @@ export class Game {
           b.markers = [];
           b.state = 'ambush';
           playWarpIn();
-          if (!hadEnemies && b.members.length > 0) playMusic('enemy');
+          if (!hadEnemies && b.members.length > 0) playMusic(this._combatMusic());
         }
       } else if (b.state === 'ambush') {
         b.members = b.members.filter(h => this._hostileAlive(h));
@@ -2450,6 +2642,7 @@ export class Game {
     const devG = this.input.consumeDevCoin();
     const devT = this.input.consumeDevBucks();
     const devZero = this.input.consumeDevSandbox();
+    const devK = this.input.consumeDevBoss();
 
     // Shift+0 on the splash screen: new game in the LEVEL_ZERO dev sandbox.
     // Works without F2 so testing a new entity is one key press away.
@@ -2464,6 +2657,7 @@ export class Game {
 
     if (devG) this._score += 1;
     if (devT) this._score += 1000;
+    if (devK && this._state === 'playing' && !this._paused) this._devDamageBoss();
 
     if (devW && this._state === 'playing' && !this._paused) {
       this.asteroids    = [];
@@ -2496,6 +2690,14 @@ export class Game {
     if (this._state === 'station')  { this._updateStation(dt, leftPressed, rightPressed); return; }
     if (this._state === 'entering') { this._updateEntering(dt);  return; }
     if (this._state === 'exiting')  { this._updateExiting(dt);   return; }
+
+    // Boss-death slow-mo: the game runs at slowMoScale, easing back to full speed.
+    if (this._slowMo > 0) {
+      const D = BOSS.death;
+      const t = this._slowMo / D.slowMoDuration; // 1 → 0
+      this._slowMo = Math.max(0, this._slowMo - dt);
+      dt *= D.slowMoScale + (1 - D.slowMoScale) * (1 - t);
+    }
 
     // Hold Space to auto-fire at the RECHARGE SPEED rate. A tap during the cooldown
     // is buffered for BULLET.fireBuffer seconds so it isn't lost. The one-shot press
@@ -2618,14 +2820,18 @@ export class Game {
       this._pendingEnemySpawns = this._pendingEnemySpawns.filter(p => p.timer > 0);
       const hadEnemies = this._hostileCount() > 0;
       for (const p of ready) {
+        // A boss lands clear of the ship by its own radius too (capped, so it always fits).
+        const safe = p.type === 'boss'
+          ? Math.min(ASTEROID.safeRadius + (p.size ?? BOSS.size), BOSS.spawnSafeMax)
+          : ASTEROID.safeRadius;
         let x, y;
         do {
           x = Math.random() * CANVAS.width;
           y = Math.random() * CANVAS.height;
-        } while (Math.hypot(x - this.ship.pos.x, y - this.ship.pos.y) < ASTEROID.safeRadius);
-        this._spawnHostile('enemy', x, y, p);
+        } while (Math.hypot(x - this.ship.pos.x, y - this.ship.pos.y) < safe);
+        this._spawnHostile(p.type ?? 'enemy', x, y, p);
       }
-      if (!hadEnemies && this._hostileCount() > 0) playMusic('enemy');
+      if (!hadEnemies && this._hostileCount() > 0) playMusic(this._combatMusic());
     }
 
     // Update enemies and collect any shots they fire.
@@ -2695,6 +2901,22 @@ export class Game {
           this._spawnHostile('doppel', p.x, p.y, { hp: DOPPEL.boss.printHp, minCoins: 0, maxCoins: 0, minPlatinum: 0, maxPlatinum: 0 });
         }
         playWarpIn();
+      }
+    }
+
+    // Bosses: behaviour, shots, then the events they queued (phases, death blasts).
+    {
+      const bossCtx = { target: !this.ship.dead && this._warpPhase === 'none' ? this.ship : null, asteroids: this.asteroids };
+      for (const boss of this._bosses) {
+        boss.update(dt, this.bounds, bossCtx);
+        const shots = boss.takeShots();
+        if (shots.length) { this._enemyBullets.push(...shots); playEnemyFire(); }
+        for (const ev of boss.takeEvents()) this._onBossEvent(boss, ev);
+      }
+      this._updateBossBar(dt);
+      if (this._bossMessage) {
+        this._bossMessage.timer -= dt;
+        if (this._bossMessage.timer <= 0) this._bossMessage = null;
       }
     }
 
@@ -2969,6 +3191,31 @@ export class Game {
     });
     const doppelGone = doppelCountBefore > 0 && this._doppels.length === 0;
 
+    // Player bullets vs bosses: sub-parts first (they sit on the hull), then the body.
+    for (const b of this.bullets) {
+      if (b.dead) continue;
+      for (const boss of this._bosses) {
+        if (!boss.vulnerable) continue;
+        const part = boss.parts.find(p => !p.dead && circlesOverlap(b, p, this.bounds));
+        if (part) { b.dead = true; this._hitBossPart(boss, part, b.damage, b.pos); break; }
+        if (circlesOverlap(b, boss, this.bounds)) { b.dead = true; this._hitBoss(boss, b.damage, b.pos); break; }
+      }
+    }
+    for (const boss of this._bosses) {
+      for (const ev of boss.takeEvents()) this._onBossEvent(boss, ev);
+    }
+    // A boss whose death sequence has run: final explosion, slow-mo beat, loot burst.
+    const bossCountBefore = this._bosses.length;
+    this._bosses = this._bosses.filter(boss => {
+      if (!boss.finished) return true;
+      this._explodeHostile(boss, { segments: boss.outline(), color: boss.color, sound: false });
+      playExplosion();
+      this._spawnResources(boss.pos, boss);
+      this._slowMo = BOSS.death.slowMoDuration;
+      return false;
+    });
+    const bossGone = bossCountBefore > 0 && this._bosses.length === 0;
+
     // Player bullets vs missiles.
     const deadMissiles = new Set();
     for (const b of this.bullets) {
@@ -2985,7 +3232,7 @@ export class Game {
     }
     this._missiles = this._missiles.filter(m => !deadMissiles.has(m));
 
-    if ((enemiesGone || dronesGone || stealthGone || bomberGone || doppelGone) &&
+    if ((enemiesGone || dronesGone || stealthGone || bomberGone || doppelGone || bossGone) &&
         this._hostileCount() === 0) playMusic('playing');
 
     // Pickup magnet: steer nearby coins, platinum and dilithium toward the ship.
@@ -3289,6 +3536,17 @@ export class Game {
           }
         }
       }
+      // Ship vs boss hull and its sub-parts (not while materialising or dying).
+      if (!this.ship.dead) {
+        for (const boss of this._bosses) {
+          if (!boss.vulnerable) continue;
+          if (circlesOverlap(this.ship, boss, this.bounds) ||
+              boss.parts.some(p => !p.dead && circlesOverlap(this.ship, p, this.bounds))) {
+            this._killShip();
+            break;
+          }
+        }
+      }
     }
 
     // Asteroids vs free civilians.
@@ -3406,7 +3664,7 @@ export class Game {
     }
     this._civilians = this._civilians.filter(c => !c.dead);
 
-    // Level complete: all required asteroids, enemies, drones, stealth, bombers, doppels, mines and comets cleared, and every beacon sprung and its wave beaten.
+    // Level complete: all required asteroids, enemies, drones, stealth, bombers, doppels, bosses (death sequence finished), mines and comets cleared, and every beacon sprung and its wave beaten.
     if (this._state === 'playing' &&
         this.asteroids.filter(a => !a.optional).length === 0 &&
         this._enemies.length === 0 &&
@@ -3415,6 +3673,7 @@ export class Game {
         this._stealth.length === 0 &&
         this._bombers.length === 0 &&
         this._doppels.length === 0 &&
+        this._bosses.length === 0 &&
         this._missiles.length === 0 &&
         this._mines.length === 0 &&
         this._comets.length === 0 &&
@@ -3591,6 +3850,7 @@ export class Game {
     for (const s of this._stealth) s.draw(ctx, this.bounds);
     for (const bm of this._bombers) bm.draw(ctx, this.bounds);
     for (const d of this._doppels) d.draw(ctx, this.bounds);
+    for (const b of this._bosses) b.draw(ctx, this.bounds);
     this._drawShields(ctx, this._shieldOwners());
 
     // Hostile death: flash rings, then hull debris fading out.

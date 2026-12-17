@@ -15,3 +15,6 @@ Once Dev-Tools mode is activated by pressing F2, the following commands become a
 W - immediately spawn the wormhole to the next level
 G - Add one spacebuck to the player total
 T - Add 1000 spacebucks to the player total
+K - Knock 10% of max hp off the boss on screen (`BOSS.devDamage`), ignoring its shield and armour. Use it to step through boss phases and the death sequence. Works on the doppel Original too.
+
+To fight a boss in the sandbox, uncomment the `type: 'boss'` line in `LEVEL_ZERO` (it warps in after 1 s), or start the dev server with `?level=5`.

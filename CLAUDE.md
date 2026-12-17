@@ -47,7 +47,8 @@ src/
   audio.js         procedural Web Audio sound effects (play*())
   music.js         procedural look-ahead sequencer, TRACKS, playMusic/stopMusic
   entities/        ship, bullet, asteroid, enemy, drone, stealth, bomber, cargo, mine,
-                   comet, blackhole, plasmacloud, civilian, wormhole, starfield
+                   comet, blackhole, plasmacloud, civilian, wormhole, starfield,
+                   boss (shared boss framework), bosses/ (per-boss classes + registry)
   utils/           vector.js, canvas.js (drawPolygon, drawAtWrappedPositions, wrap), collision.js
 scripts/           check-levels.mjs, level-data.mjs, screenshot.mjs
 tests/             unit/*.test.mjs (node:test), smoke.mjs, harness.mjs (Playwright + Vite)

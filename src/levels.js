@@ -15,9 +15,10 @@
 // mission starts. It opens with the aftermath of the previous
 // level and rolls into the briefing for the current one.
 //
-// BOSSES: every fifth level is a named boss fight. Except L40 (doppel boss),
-// the big high-hp `enemy` with a `size` override in those levels is a
-// PLACEHOLDER for the real boss; replace it when that boss is built
+// BOSSES: every fifth level is a named boss fight: a `boss` entry whose `name`
+// is a BOSS.roster key in config.js (L40's is the doppel Original). Until a boss's
+// own class exists in src/entities/bosses/, it uses the base Boss placeholder
+// behaviour (drift and shoot) with the shared HP bar, taunts and death sequence
 // (see FUTURE.md, "Bosses").
 //
 // SUGGESTED NEW ENTITY TYPES used below (not yet implemented).
@@ -36,6 +37,7 @@
 //   'beacon'     — fake distress beacon; hover to hail, springs an ambush wave, pays a draining jackpot - DONE!
 //   'salvage'    — derelict ship; fly close and the salvage beam strips it for loot + optional data-core message - DONE!
 //   'mothership' — boss-class, periodically spawns drones
+//   'boss'       — named boss (`name`: BOSS.roster key): HP bar, phases, taunts, death sequence - DONE!
 //   'doppel'     — copy of the player ship: echoes your inputs, then learns and hunts (boss: true = the Original) - DONE!
 //
 // SUGGESTED NEW CURRENCY TIERS (These have been implemented):
@@ -133,7 +135,7 @@ export const LEVELS = [
     title: 'Level 5: The Wrangler',
     spawn: [
       { type: 'large', count: 3 },
-      { type: 'enemy', count: 1, speed: 25, shotInterval: 1.8, minSpawnTime: 6, maxSpawnTime: 10, hp: 12, size: 110, minCoins: 25, maxCoins: 35, minPlatinum: 2, maxPlatinum: 4, minDilithium: 0, maxDilithium: 0 },
+      { type: 'boss', name: 'wrangler', speed: 25, shotInterval: 1.8, minSpawnTime: 6, maxSpawnTime: 10, hp: 12, size: 110, minCoins: 25, maxCoins: 35, minPlatinum: 2, maxPlatinum: 4, minDilithium: 0, maxDilithium: 0 },
     ],
     storytext: story`
       Captain. We have eyes on it.
@@ -216,7 +218,7 @@ export const LEVELS = [
     spawn: [
       { type: 'fragile', count: 2 },
       { type: 'large', count: 2 },
-      { type: 'enemy', count: 1, speed: 20, shotInterval: 1.5, minSpawnTime: 5, maxSpawnTime: 8, hp: 25, size: 140, minCoins: 30, maxCoins: 40, minPlatinum: 4, maxPlatinum: 8, minDilithium: 0, maxDilithium: 1 },
+      { type: 'boss', name: 'hollow', speed: 20, shotInterval: 1.5, minSpawnTime: 5, maxSpawnTime: 8, hp: 25, size: 140, minCoins: 30, maxCoins: 40, minPlatinum: 4, maxPlatinum: 8, minDilithium: 0, maxDilithium: 1 },
       { type: 'enemy', count: 3, speed: 70, shotInterval: 1.2, minSpawnTime: 12, maxSpawnTime: 20, hp: 1 },
     ],
     storytext: story`
@@ -302,7 +304,7 @@ export const LEVELS = [
     spawn: [
       { type: 'large', count: 2 },
       { type: 'fragile', count: 2 },
-      { type: 'enemy', count: 1, speed: 15, shotInterval: 2.0, minSpawnTime: 4, maxSpawnTime: 8, hp: 35, size: 160, minCoins: 35, maxCoins: 45, minPlatinum: 6, maxPlatinum: 10, minDilithium: 0, maxDilithium: 1 },
+      { type: 'boss', name: 'tug', speed: 15, shotInterval: 2.0, minSpawnTime: 4, maxSpawnTime: 8, hp: 35, size: 160, minCoins: 35, maxCoins: 45, minPlatinum: 6, maxPlatinum: 10, minDilithium: 0, maxDilithium: 1 },
       { type: 'blackhole', count: 1 },
     ],
     storytext: story`
@@ -389,7 +391,7 @@ export const LEVELS = [
     spawn: [
       { type: 'bomber', count: 2 },
       { type: 'large', count: 2 },
-      { type: 'enemy', count: 1, speed: 30, shotInterval: 1.0, minSpawnTime: 3, maxSpawnTime: 6, hp: 50, size: 170, minCoins: 40, maxCoins: 60, minPlatinum: 8, maxPlatinum: 14, minDilithium: 1, maxDilithium: 2 },
+      { type: 'boss', name: 'officer', speed: 30, shotInterval: 1.0, minSpawnTime: 3, maxSpawnTime: 6, hp: 50, size: 170, minCoins: 40, maxCoins: 60, minPlatinum: 8, maxPlatinum: 14, minDilithium: 1, maxDilithium: 2 },
       { type: 'enemy', count: 4, speed: 75, shotInterval: 0.8, minSpawnTime: 10, maxSpawnTime: 18, hp: 1 },
     ],
     storytext: story`
@@ -478,7 +480,7 @@ export const LEVELS = [
       { type: 'stealth', count: 2 },
       { type: 'bomber', count: 2 },
       { type: 'large', count: 2 },
-      { type: 'enemy', count: 1, speed: 25, shotInterval: 1.2, minSpawnTime: 3, maxSpawnTime: 6, hp: 75, size: 190, minCoins: 50, maxCoins: 80, minPlatinum: 12, maxPlatinum: 18, minDilithium: 1, maxDilithium: 3 },
+      { type: 'boss', name: 'inquisitor', speed: 25, shotInterval: 1.2, minSpawnTime: 3, maxSpawnTime: 6, hp: 75, size: 190, minCoins: 50, maxCoins: 80, minPlatinum: 12, maxPlatinum: 18, minDilithium: 1, maxDilithium: 3 },
     ],
     storytext: story`
       Boss fight. The Inquisitor herself is in that flying chapel — yes, the flagship is shaped like a cathedral. In space. With guns where the gargoyles should be. I'm not a designer but this feels like overkill.
@@ -565,7 +567,7 @@ export const LEVELS = [
       { type: 'bomber', count: 2 },
       { type: 'stealth', count: 2 },
       { type: 'large', count: 2 },
-      { type: 'enemy', count: 1, speed: 20, shotInterval: 1.0, minSpawnTime: 3, maxSpawnTime: 5, hp: 110, size: 210, minCoins: 60, maxCoins: 100, minPlatinum: 15, maxPlatinum: 22, minDilithium: 2, maxDilithium: 4 },
+      { type: 'boss', name: 'maxim', speed: 20, shotInterval: 1.0, minSpawnTime: 3, maxSpawnTime: 5, hp: 110, size: 210, minCoins: 60, maxCoins: 100, minPlatinum: 15, maxPlatinum: 22, minDilithium: 2, maxDilithium: 4 },
       { type: 'enemy', count: 4, speed: 80, shotInterval: 0.8, minSpawnTime: 10, maxSpawnTime: 18, hp: 2 },
     ],
     storytext: story`
@@ -657,7 +659,7 @@ export const LEVELS = [
       { type: 'shielded', count: 2 },
       { type: 'plasmacloud', count: 2 },
       { type: 'mothership', count: 1 },
-      { type: 'enemy', count: 1, speed: 18, shotInterval: 1.5, minSpawnTime: 3, maxSpawnTime: 5, hp: 150, size: 240, minCoins: 70, maxCoins: 120, minPlatinum: 18, maxPlatinum: 28, minDilithium: 3, maxDilithium: 6 },
+      { type: 'boss', name: 'queen', speed: 18, shotInterval: 1.5, minSpawnTime: 3, maxSpawnTime: 5, hp: 150, size: 240, minCoins: 70, maxCoins: 120, minPlatinum: 18, maxPlatinum: 28, minDilithium: 3, maxDilithium: 6 },
     ],
     storytext: story`
       Dr. Penn says we're close to the source. The actual thing. The big one. The one the Federation's been feeding for a hundred years.
@@ -744,7 +746,7 @@ export const LEVELS = [
     title: 'Level 40: Yourself',
     spawn: [
       { type: 'large', count: 2 },
-      { type: 'doppel', count: 1, boss: true, hp: 200, minCoins: 80, maxCoins: 140, minPlatinum: 20, maxPlatinum: 35, minDilithium: 4, maxDilithium: 8 },
+      { type: 'doppel', count: 1, boss: true, title: 'The Original', hp: 200, minCoins: 80, maxCoins: 140, minPlatinum: 20, maxPlatinum: 35, minDilithium: 4, maxDilithium: 8 },
       { type: 'drone', count: 6 },
     ],
     storytext: story`
@@ -837,7 +839,7 @@ export const LEVELS = [
       { type: 'shielded', count: 2 },
       { type: 'doppel', count: 1 },
       { type: 'mothership', count: 1, hp: 250, size: 280, minCoins: 80, maxCoins: 140, minPlatinum: 20, maxPlatinum: 35, minDilithium: 5, maxDilithium: 10 },
-      { type: 'enemy', count: 1, speed: 16, shotInterval: 1.2, minSpawnTime: 4, maxSpawnTime: 7, hp: 180, size: 220, minCoins: 50, maxCoins: 80, minPlatinum: 12, maxPlatinum: 20, minDilithium: 3, maxDilithium: 6 },
+      { type: 'boss', name: 'architect', speed: 16, shotInterval: 1.2, minSpawnTime: 4, maxSpawnTime: 7, hp: 180, size: 220, minCoins: 50, maxCoins: 80, minPlatinum: 12, maxPlatinum: 20, minDilithium: 3, maxDilithium: 6 },
     ],
     storytext: story`
       Wave three held. Upload at 73%. The cat caught a mouse. The mouse is suing. There is, somehow, still bureaucracy.
@@ -930,7 +932,7 @@ export const LEVELS = [
       { type: 'bomber', count: 2 },
       { type: 'drone', count: 8 },
       { type: 'mothership', count: 1, hp: 350, size: 320, minCoins: 100, maxCoins: 160, minPlatinum: 30, maxPlatinum: 50, minDilithium: 8, maxDilithium: 14 },
-      { type: 'enemy', count: 1, speed: 14, shotInterval: 1.0, minSpawnTime: 2, maxSpawnTime: 4, hp: 300, size: 280, minCoins: 120, maxCoins: 200, minPlatinum: 40, maxPlatinum: 60, minDilithium: 12, maxDilithium: 20 },
+      { type: 'boss', name: 'truth', speed: 14, shotInterval: 1.0, minSpawnTime: 2, maxSpawnTime: 4, hp: 300, size: 280, minCoins: 120, maxCoins: 200, minPlatinum: 40, maxPlatinum: 60, minDilithium: 12, maxDilithium: 20 },
     ],
     storytext: story`
       You're through the perimeter. The capital is below you. Inside it, the High Council. Inside them, in a vault, the original recording. The first time YOU were ever made.
@@ -979,6 +981,7 @@ export const LEVEL_ZERO = {
 //    { type: 'dangerous', count: 2 },
 //    { type: 'doppel', count: 1 },
 //    { type: 'doppel', count: 1, boss: true, hp: 30 },
+//    { type: 'boss', name: 'wrangler', hp: 50, size: 110, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 5, maxCoins: 10 },
 //    { type: 'enemy', count: 1, speed: 40, shotInterval: 2, minSpawnTime: 2, maxSpawnTime: 4, hp: 1, size: 15, shield: 2, minCoins: 5, maxCoins: 10 },
     { type: 'shielded', count: 2 },
     { type: 'enemy', count: 1, shotInterval: 2, minSpawnTime: 2, maxSpawnTime: 3, hp: 2, shield: 'hollow' },

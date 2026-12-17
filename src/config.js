@@ -435,7 +435,7 @@ export const SHIELD = {
   },
   defaultPreset: 'hollow', // preset for a numeric `shield: N` (except enemies: ENEMY.shieldPreset)
   // Spawn types that can wear one: every ASTEROID size plus these.
-  hostileTypes:  ['enemy', 'drone', 'stealth', 'bomber', 'doppel'],
+  hostileTypes:  ['enemy', 'drone', 'stealth', 'bomber', 'doppel', 'boss'],
 
   offset:        7,      // px gap between the owner's radius and the ring
   lineWidth:     2,
@@ -617,6 +617,105 @@ export const DOPPEL = {
     surrenderAt:    0.1,         // hp fraction below which it stops firing and drifts
     surrenderSpin:  0.6,         // rad/s slow tumble while surrendered
     hp:             200,         // default when a boss entry gives no hp
+  },
+};
+
+// Shared boss framework (src/entities/boss.js). A `boss` spawn entry names its boss
+// (`name`, a key of `roster`); a boss without its own class in src/entities/bosses/
+// falls back to the base Boss, which drifts and fires like the old placeholder enemy.
+export const BOSS = {
+  // Defaults when a boss entry gives none
+  hp:               50,
+  size:             110,   // collision and visual radius px
+  speed:            25,    // px/s drift
+  shotInterval:     1.5,   // s between shots (placeholder behaviour)
+  minSpawnTime:     4,     // s after the level starts before it warps in
+  maxSpawnTime:     6,
+  spawnSafeMax:     300,   // px: cap on the ship → boss spawn distance (safeRadius + size)
+  color:            '#f84',
+  innerScale:       0.55,  // inner hull outline of the placeholder body
+  hitFlashColor:    '#fff',
+  hitFlashDuration: 0.12,
+  spin:             0.15,  // rad/s slow turn (parts rotate with it)
+  warpInDuration:   1.2,   // s materialising: harmless and untouchable
+  warpRingScale:    1.8,   // × radius: ring that collapses onto it while materialising
+  bullet: {
+    speed:       260,  // px/s
+    maxDistance: 600,
+    maxAge:      2.0,
+    radius:      3,
+  },
+  part: {
+    radius:           14,
+    hp:               3,
+    color:            '#fd4',
+    hitFlashDuration: 0.12,
+  },
+  // HP bar, top centre. Shown for any boss, the doppel Original included.
+  bar: {
+    width:          360,
+    height:         8,
+    nameY:          12,    // px from the top to the name text
+    barY:           32,    // px from the top to the bar
+    font:           '13px "Courier New", monospace',
+    backColor:      'rgba(255,255,255,0.15)',
+    chipColor:      '#fff',
+    tickColor:      'rgba(255,255,255,0.7)',
+    tickHeight:     4,     // px the phase ticks stick out above and below the bar
+    shieldColor:    '#6cf',
+    shieldHeight:   3,     // px strip over the bar for the boss's shield
+    fillInDuration: 1.0,   // s the bar takes to fill on arrival
+    fade:           0.5,   // s fade in / out
+    chipDelay:      0.35,  // s the white "damage chip" holds before draining
+    chipRate:       0.5,   // fraction of max hp per s it drains
+    devTagGap:      10,    // px below the bar to the [DEV] tag while a bar is up
+  },
+  // Taunt banner (bottom centre, _renderBanner keys). The prefix is the boss's title.
+  banner: {
+    messageDuration:   3.5,
+    messageFade:       0.4,
+    messageColor:      '#f84',
+    messageFont:       '15px "Courier New", monospace',
+    messageLineHeight: 20,
+    messageMaxWidth:   560,
+    messageBottom:     28,
+    arrivalDefault:    'Hostile signature inbound.',
+  },
+  death: {
+    duration:        1.6,  // s of chained blasts before the final explosion
+    blastInterval:   0.14, // s between blasts
+    blastSpread:     0.8,  // × radius: how far from the centre blasts land
+    blastScale:      0.25, // × radius: size of each blast
+    drag:            0.3,  // velocity kept per second while dying
+    spin:            1.2,  // rad/s tumble while dying
+    flickerRate:     18,   // Hz hull flicker while dying
+    slowMoScale:     0.3,  // game speed at the final explosion, easing back to 1
+    slowMoDuration:  0.8,  // real s of slow-mo
+  },
+  devDamage:         0.1,  // F2 + Shift+K: fraction of max hp knocked off the boss
+  // Per-boss look, music and phases. `music` names a TRACKS entry in music.js and
+  // falls back to 'enemy' while that track doesn't exist. `phases`: hp fractions that
+  // trigger the boss's onPhase hook, each with an optional taunt banner and music.
+  // `arrival` / `defeat`: taunt banners when it warps in and when it dies.
+  roster: {
+    wrangler: {
+      color:   '#d94',
+      music:   'bossWrangler',
+      arrival: 'Easy now. Nobody move, and nobody gets herded.',
+      defeat:  'Tell the herd... I tried.',
+      phases: [
+        { at: 0.5, taunt: 'Alright, partner. STAMPEDE.' },
+        { at: 0.1, taunt: 'YEE-HAW!' },
+      ],
+    },
+    hollow:     { color: '#9b8', music: 'bossHollow' },
+    tug:        { color: '#a8f', music: 'bossTug' },
+    officer:    { color: '#fd4', music: 'bossOfficer' },
+    inquisitor: { color: '#f6c', music: 'bossInquisitor' },
+    maxim:      { color: '#8cf', music: 'bossMaxim' },
+    queen:      { color: '#c6f', music: 'bossQueen' },
+    architect:  { color: '#6fc', music: 'bossArchitect' },
+    truth:      { color: '#fff', music: 'bossTruth', title: 'The Truth Engine' },
   },
 };
 

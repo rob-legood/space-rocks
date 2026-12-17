@@ -16,6 +16,9 @@ A single master gain node (`_bus`) sits between all note nodes and the destinati
 |-------------------|---------------------------------------------------------|
 | `playMusic(name)` | Start a named track; no-ops if already on that track   |
 | `stopMusic()`     | Stop the scheduler immediately (notes already scheduled will play out naturally) |
+| `hasTrack(name)`  | True if `name` is in `TRACKS`                           |
+
+**Boss tracks.** Each `BOSS.roster` entry in `src/config.js` names a track (`bossWrangler`, `bossHollow`, … `bossTruth`), and a phase can name another. None are written yet, so bosses play `enemy`. Add a track to `TRACKS` under the roster's name and the game plays it for that boss's fight with no other change (`_combatMusic()` in `game.js`).
 
 ### Adding a new track
 

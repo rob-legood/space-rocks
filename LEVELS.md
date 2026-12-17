@@ -32,7 +32,7 @@ Asteroid sizes (`ASTEROID.sizes` in `src/config.js`): `massive` (radius 90, slow
 | `maxSpawnTime`   | number | 10      | Latest the enemy can appear (seconds)       |
 | `hp`             | number | 1       | Hit points (1 shot = 1 damage)              |
 | `shield`         | number \| string \| object | none | Shield (see **Shields** below). A number is shield HP in the `enemy` preset: bullets absorbed until depleted, recharges after a 3 s delay |
-| `size`           | number | —       | Visual radius override (boss enemies)       |
+| `size`           | number | —       | Visual radius override                      |
 | `minCoins`       | number | 0       | Min space bucks dropped on death            |
 | `maxCoins`       | number | 0       | Max space bucks dropped on death            |
 | `minPlatinum`    | number | 0       | Min platinum dropped on death               |
@@ -94,6 +94,30 @@ Enemies do not count toward level completion (all non-optional asteroid types mu
 | `shockwaveRadius`   | number | 160       | Max radius the shockwave expands to (px)      |
 | `shockwaveSpeed`    | number | 220       | How fast the shockwave expands (px/s)         |
 
+**Boss entries** (`type: 'boss'`): a named boss from the shared boss framework (`src/entities/boss.js`, tunables in `BOSS` in `src/config.js`). `name` picks its entry in `BOSS.roster` (colour, music, phases, taunts) and its class in `src/entities/bosses/index.js`. A boss without its own class yet uses the base `Boss`, the placeholder behaviour: it drifts at `speed`, turns slowly and fires in a random direction every `shotInterval`. Like timed enemies, it warps in between `minSpawnTime` and `maxSpawnTime` seconds after the level starts, clear of the ship. It's untouchable and harmless for `BOSS.warpInDuration` while a ring collapses onto it. Every boss gets:
+- **An HP bar** at the top of the screen with its title (the entry's `title`, else the roster's, else the level title after "Level N:"), tick marks at its phase thresholds, a white chip that trails each loss, and a cyan strip for a shield. The doppel Original uses the same bar.
+- **Taunt banners** (bottom centre) on arrival, at each phase and on defeat.
+- **Phases:** crossing a roster `phases[].at` hp fraction calls the boss's `onPhase` hook once, plays an alarm sting, shows the taunt and can switch the music.
+- **Music:** the roster's `music` track, or `enemy` while that track doesn't exist yet.
+- **A death sequence:** chained blasts across the hull for `BOSS.death.duration` (it stops shooting and isn't solid), then a big explosion with hull debris, a slow-mo beat and the loot burst.
+- **Sub-parts** (for built bosses): turrets or emitters with their own hp that go through the shield gate. A part with `protects: true` armours the body (bullets clink off) until it's destroyed.
+
+Its bullets and hull kill the ship. **Bosses block level completion** until the death sequence ends. Boss names are checked by `check:levels`.
+
+| Boss option      | Type   | Default         | Description                                         |
+|------------------|--------|-----------------|-----------------------------------------------------|
+| `name`           | string | —               | `BOSS.roster` key: `wrangler`, `hollow`, `tug`, `officer`, `inquisitor`, `maxim`, `queen`, `architect`, `truth` |
+| `title`          | string | level title     | Name on the HP bar and banners                      |
+| `count`          | number | 1               | Number of bosses to schedule                        |
+| `hp`             | number | 50              | Hit points                                          |
+| `size`           | number | 110             | Collision and visual radius (px)                    |
+| `speed`          | number | 25              | Drift speed (px/s)                                  |
+| `shotInterval`   | number | 1.5             | Seconds between shots (placeholder behaviour)       |
+| `minSpawnTime`   | number | 4               | Earliest it warps in (seconds)                      |
+| `maxSpawnTime`   | number | 6               | Latest it warps in (seconds)                        |
+| `shield`         | number \| string \| object | none | Shield (see **Shields** below)        |
+| `minCoins` … `maxDilithium` | number | 0    | Loot burst on death                                 |
+
 **Doppel entries**: a printed copy of the player's ship, drawn in yellow. It uses the player's ship physics and the player's current THRUST POWER and RECHARGE SPEED upgrade values, so it keeps pace as the player upgrades. It materialises over `DOPPEL.warpInDuration`, facing the way the player faces (immune and harmless while a ring collapses onto it), then runs in one of two modes:
 - **Echo** (translucent, dashed outline): it records the player's left, right and thrust inputs and replays them `echoDelay` seconds later, firing exactly when the player fired. It flies the player's own arc, so the player can bait it into rocks or into their own crossfire.
 - **AI** (solid outline): on its first hit, or after `learnTime` seconds, a ring bursts out and a chirp plays as it *learns*. From then on it steers with the same left/right/thrust controls, leads its shots, holds about `DOPPEL.standoff` px, backs off when too close, jukes sideways and avoids asteroids. Its fire rate is the player's cooldown × `DOPPEL.cooldownMult`.
@@ -104,7 +128,8 @@ Its yellow bullets kill the ship. Touching it costs a life. Asteroids bump it aw
 |------------------|---------|----------------|----------------------------------------------------------|
 | `count`          | number  | —              | Number of doppels to place                               |
 | `hp`             | number  | 3 (boss: 200)  | Hit points                                               |
-| `boss`           | boolean | false          | The Original: AI from the start, prints copies, surrenders |
+| `boss`           | boolean | false          | The Original: AI from the start, prints copies, surrenders. Gets the boss HP bar |
+| `title`          | string  | level title    | Boss only: name on the HP bar (L40: "The Original")      |
 | `echoDelay`      | number  | 1.5            | Seconds the echo lags the player's inputs                |
 | `learnTime`      | number  | 15             | Seconds of echoing before it learns without being hit    |
 | `minCoins`       | number  | 8              | Min space bucks dropped on death                         |
@@ -187,7 +212,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 ## Current levels
 
-> **Bosses are placeholders.** Every fifth level is a named boss fight, but only L40's (the doppel Original) is built. Elsewhere, the **boss** entry in these tables is a big, high-hp `enemy` with a `size` override standing in for the real boss. Each one gets replaced when its boss is built (FUTURE.md, *Bosses*).
+> **Boss behaviours are placeholders.** Every fifth level is a named boss fight: a `boss` entry with the shared HP bar, taunts and death sequence. Only L40's (the doppel Original) has its own behaviour so far. The others use the base `Boss` placeholder behaviour (drift and shoot) until their class is built (FUTURE.md, *Bosses*).
 
 ### Act I — Last Captain Standing (L1–L10)
 

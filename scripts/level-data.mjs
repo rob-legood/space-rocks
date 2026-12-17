@@ -14,7 +14,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { LEVELS, LEVEL_ZERO, getLevel } from '../src/levels.js';
-import { ASTEROID, BEACON, SHIELD } from '../src/config.js';
+import { ASTEROID, BEACON, SHIELD, BOSS } from '../src/config.js';
 import { shieldSpecError } from '../src/entities/shield.js';
 
 const read = (rel) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
@@ -69,6 +69,9 @@ export function analyzeLevels() {
       }
       checkShield(entry, where);
       checkShieldedSize(entry, where);
+      if (entry.type === 'boss' && !BOSS.roster[entry.name]) {
+        errors.push(`${where}: boss name '${entry.name}' is not in BOSS.roster (${Object.keys(BOSS.roster).join(', ')})`);
+      }
       for (const [lo, hi] of [['minSpawnTime', 'maxSpawnTime'], ['minCoins', 'maxCoins'],
                               ['minPlatinum', 'maxPlatinum'], ['minDilithium', 'maxDilithium']]) {
         if (entry[lo] !== undefined && entry[hi] !== undefined && entry[lo] > entry[hi]) {

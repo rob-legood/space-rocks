@@ -25,13 +25,10 @@ The beacon (v0.21) pays a draining jackpot. A second reward idea to layer on:
 
 ## Bosses
 
-Every fifth level is a boss fight, named in the level title, and the story builds each one up in the level before and pays it off in the level after. Only L40's boss (the doppel Original) is built. In every other boss level, the big, high-hp `enemy` entry with a `size` override is a **placeholder**, not the boss: it holds the slot (and the loot numbers) until the real boss exists. The ideas below come from each boss's story text; the quotes are lines from `levels.js`.
+Every fifth level is a boss fight, named in the level title, and the story builds each one up in the level before and pays it off in the level after. The shared boss framework is built (v0.30: `boss` spawn type, HP bar, phases with taunts, music hook, death sequence, sub-parts; see LEVELS.md and docs/ARCHITECTURE.md). Each boss level has a `boss` entry, but only L40's (the doppel Original) has its own behaviour: the rest use the base `Boss` placeholder behaviour until their class is written and registered in `src/entities/bosses/index.js`. The ideas below come from each boss's story text; the quotes are lines from `levels.js`.
 
-### Shared boss framework (build this first)
-- **A `boss` entity** (or a `boss: '<name>'` option) with a behaviour per boss. When a boss is built, it **replaces that level's placeholder `enemy` entry** and takes over the placeholder's loot numbers. The smaller escort enemies (e.g. L10's three hp-1 enemies) stay.
-- **A boss HP bar** at the top of the screen, with the boss's name from the level title. It shows a shield segment where there's a shield (see Shield follow-ups).
-- **Phases** at hp thresholds (e.g. 66% / 33%), each changing the attack pattern. A short banner can carry a taunt from the boss.
-- **A unique music track for every boss**, playing for the whole fight in place of the `enemy` track (L20 literally opens with "Boss music time"). There are no boss tracks yet. Each track should match its boss's character, and phases could shift the arrangement (e.g. add a layer or raise the tempo below 33% hp). Use the `add-music-track` skill, and add each track to SONGS.md. Starting points:
+### Boss framework follow-ups
+- **A unique music track for every boss**, playing for the whole fight in place of the `enemy` track (L20 literally opens with "Boss music time"). The hook is built: each `BOSS.roster` entry names its track (`bossWrangler` … `bossTruth`), and the game plays it as soon as it exists in `TRACKS`. A phase can name a faster or heavier variant (`phases[].music`). Use the `add-music-track` skill, and add each track to SONGS.md. Starting points:
   - **Wrangler:** a galloping space-western shuffle, with a whip-crack snare.
   - **Hollow:** slow industrial grind, with heavy low drones and a mechanical clank on the beat.
   - **Tug:** deep pulsing bass that swells and recedes with its pull and push.
@@ -39,11 +36,13 @@ Every fifth level is a boss fight, named in the level title, and the story build
   - **Inquisitor:** organ-like chords in a hymn meter, synced to her volleys.
   - **Admiral Maxim:** a pompous military march, snare rolls and brass-like leads.
   - **Queen:** alien and choral, with detuned voices and an uneasy heartbeat.
-  - **Original:** the player's own theme, played back wrong (echoed, reversed or detuned). The doppel boss uses the generic `enemy` track today.
+  - **Original:** the player's own theme, played back wrong (echoed, reversed or detuned). The doppel boss uses the generic `enemy` track today (it isn't a framework `Boss`, so it would need a `music` hook of its own).
   - **Architect:** cold, precise arpeggios that build up layer by layer, like construction.
   - **Truth Engine:** a collage of fragments from the earlier boss themes, rewritten and colliding, that resolves for the finale.
-- **A death sequence:** chained explosions over a second or two, a slow-mo beat, then the loot burst. Each boss gets its own death flavour (below).
-- **Sub-parts:** turrets, eyes and emitters with their own hp, all going through the damage gate, so shields and `_damage` work on them for free.
+- **Per-boss death flavours** (listed under each boss below): the shared sequence is chained blasts → explosion → slow-mo → loot. A boss's `onDeath()` hook and its `blast` events are where its own flavour goes (e.g. the Queen dissolving like ink).
+- **The doppel Original** gets the HP bar but not the framework's taunts or death sequence. Moving it onto the framework (or giving it the same hooks) would make L40 match the other fights.
+- **Arrival taunts** for the bosses other than the Wrangler: each roster entry can take `arrival`, `defeat` and phase taunts. They show "Hostile signature inbound." until they're written.
+- **L35 / L45 / L50 also list a `mothership`** (planned). When it's built, decide whether L35's Queen *is* the mothership, replacing the `queen` boss entry, or rides alongside it.
 
 ### L5 The Wrangler: the asteroid herder
 "It's herding asteroids toward us. Like a cosmic sheepdog." L4 says the rocks are "being shepherded … by something with intent."
@@ -137,7 +136,6 @@ It's different from `civilian`, which is an escort that attaches to the ship. A 
 ### Shield follow-ups (shields on any asteroid or hostile shipped in v0.28)
 - **The mothership projects shields** onto nearby entities, with a visible tether; killing it drops them all. `Shield.fromSpec` / `entity.shield = ...` make this an attach/detach.
 - **"Eggs":** L34's story says the shielded rocks were hiding drone eggs. A spawn option such as `contains: { type: 'drone', count: 3 }` could release a wave when the rock breaks.
-- **A boss hp bar** that shows a shield segment, if bosses get one (the doppel boss draws its own hp arc).
 - **Drone presets** should lean toward `respawn: 0`: eight regenerating drones would be miserable. Worth a `swarm` preset if drones get shields in levels.
 - **A directional weak-spot shield** as an elite flavour (a gap or bright seam in the rim that rotates with the owner).
 - **A shield link:** two entities share one shield pool, with a tether drawn between them.

@@ -82,8 +82,22 @@ Platinum (₧) and dilithium (♦) follow the same pattern. The score shows top-
 
 ## Entities
 
-Class instances, managed in arrays in `game.js`: ship, asteroids, enemies, drones, stealth, bombers, cargo, mines, comets, blackholes, plasma clouds, civilians, wormholes.
+Class instances, managed in arrays in `game.js`: ship, asteroids, enemies, drones, stealth, bombers, doppels, bosses, cargo, mines, comets, blackholes, plasma clouds, civilians, wormholes.
 
 Plain objects, integrated directly in `game.js`: particles, fragments, coins and other pickups, sparks, missiles, shockwaves, comet trail.
 
 `Starfield` is draw-only, generated once per level.
+
+## Bosses
+
+**One framework, one class per boss.** A `boss` spawn entry names a `BOSS.roster` key. `createBoss` (`src/entities/bosses/index.js`) builds that boss's registered subclass, or the base `Boss` (`src/entities/boss.js`) when it has none. The base class's `think()` is the placeholder behaviour, so every boss level plays before its boss is written. A subclass overrides `think()` (movement and attacks), `drawBody()` and the hooks `onPhase()`, `onPartDestroyed()` and `onDeath()`.
+
+**The boss never touches game state.** It queues bullets (`takeShots()`) and events (`takeEvents()`: `phase`, `partDestroyed`, `dying`, `blast`), and the game drains both every frame: after `boss.update()`, and again after the bullet pass, since hits queue events too. `_onBossEvent` turns them into banners, stings, music changes and explosions.
+
+**Damage gate.** `_hitBoss` runs the shield first (`_absorbByShield`), then `Boss.hit()`, which refuses damage while the boss is materialising, dying, or armoured by a `protects` part (`exposed` is false: the bullet clinks). Sub-parts are hit before the body, and go through the same shield gate. `hit()` checks the phase thresholds high to low, so one big hit can cross two phases and each fires once.
+
+**Death.** At 0 hp the boss turns `dying`: it stops firing, isn't solid, tumbles and queues `blast` events for `BOSS.death.duration`. When it's `finished`, the game removes it with the big explosion, loot and `_slowMo`: `update()` scales `dt` by `BOSS.death.slowMoScale`, easing back to 1 over `slowMoDuration` real seconds. The level can't complete until the boss is removed.
+
+**HP bar.** `_bossBarTarget()` is the first framework boss, else the doppel Original, so anything with `hp`, `maxHp`, `title` and optionally `phaseMarks`, `bossColor` and `shield` can use it. `_bossBar` keeps the display state (fade, fill-in, the trailing chip) and outlives the boss long enough to fade out.
+
+**Music.** `_combatMusic()` returns the live boss's track if `hasTrack()` knows it, else `enemy`. Every place that used to start `enemy` asks it instead, so a boss track takes over as soon as it's added to `TRACKS`.

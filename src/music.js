@@ -223,6 +223,11 @@ export function playMusic(name) {
   _tick();
 }
 
+// True if `name` is a track (boss tracks fall back to 'enemy' until they exist).
+export function hasTrack(name) {
+  return Object.hasOwn(TRACKS, name);
+}
+
 export function stopMusic() {
   _stopScheduler();
 }
