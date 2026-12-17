@@ -3,7 +3,8 @@ import { Wrangler } from './wrangler.js';
 
 // Boss registry: BOSS.roster name → Boss subclass. To build a boss, add its class
 // file here (extending Boss: think(), drawBody(), onPhase(), onPartDestroyed(),
-// onDeath()) and register it. A roster name with no class uses the base Boss, the
+// onDeath()) and register it. Its constructor gets the spawn entry as `opts.spawn`
+// for options of its own. A roster name with no class uses the base Boss, the
 // placeholder behaviour, so its level still plays.
 export const BOSS_CLASSES = {
   wrangler: Wrangler,

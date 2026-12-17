@@ -4,9 +4,10 @@ import { Asteroid } from '../asteroid.js';
 import { drawAtWrappedPositions, wrap } from '../../utils/canvas.js';
 
 // L5 boss: the asteroid herder (see FUTURE.md / LEVELS.md).
-//  - Tethers: on arrival it lassos up to tether.count large rocks, one per emitter
-//    sub-part, and steers them at the ship. Shooting an emitter or breaking its rock
-//    frees that rock. In phase 1, losing every tether makes it panic and flee.
+//  - Herd: `herd` rocks (spawn option, default WRANGLER.herd.count) warp in with it,
+//    on its far side from the ship, each tethered to an emitter sub-part; it steers
+//    them at the ship. Shooting an emitter or breaking its rock frees that rock. In
+//    phase 1, losing every tether makes it panic and flee.
 //  - Whip: when a small rock is within reach (and the cooldown is up) the whip lashes
 //    out, swings it through swingArc (the tell) and throws it at the ship's current
 //    position. A thrown rock slows to normal speed after fastTime.
@@ -17,8 +18,9 @@ import { drawAtWrappedPositions, wrap } from '../../utils/canvas.js';
 export class Wrangler extends Boss {
   constructor(x, y, opts = {}) {
     super(x, y, opts);
-    this.tethers      = [];    // { rock, emitter }
-    this._tethered    = false; // tried to lasso yet (after warp-in)
+    this.herdSize     = opts.spawn?.herd ?? WRANGLER.herd.count;
+    this.tethers      = [];    // { rock, emitter, slot }
+    this._herded      = false; // herd brought in yet (first update)
     this._hadTethers  = false;
     this.panicking    = false;
     this.mode         = 0;     // WRANGLER.phases index
@@ -37,10 +39,8 @@ export class Wrangler extends Boss {
   think(dt, bounds, { target = null, asteroids = [] } = {}) {
     this._clock += dt;
     const alive = new Set(asteroids);
-    for (const r of this.made) if (alive.has(r)) r.wranglerInField = true;
     this.made = this.made.filter(r => !this._gone(r, alive));
 
-    if (!this._tethered) this._lasso(asteroids, bounds);
     this._updateTethers(dt, bounds, target, alive);
     this._move(dt, bounds, target);
     this._updateWhip(dt, bounds, target, asteroids, alive);
@@ -51,34 +51,45 @@ export class Wrangler extends Boss {
     }
   }
 
-  // Lasso the nearest large rocks, one emitter each.
-  _lasso(asteroids, bounds) {
-    this._tethered = true;
+  // Bring in the herd: rocks spread across its far side from the ship, each on a
+  // tether from its own emitter. They reach the field through 'spawnAsteroid' events.
+  _bringHerd(bounds, target) {
+    this._herded = true;
+    const H = WRANGLER.herd;
     const T = WRANGLER.tether;
-    const candidates = asteroids
-      .filter(a => T.sizes.includes(a.size) && !a.dying)
-      .map(a => ({ a, d: dist(delta(this.pos, a.pos, bounds)) }))
-      .sort((p, q) => p.d - q.d)
-      .slice(0, T.count);
-    candidates.forEach(({ a }, i) => {
-      const ang = T.emitterAngles[i % T.emitterAngles.length];
+    const n = this.herdSize;
+    if (n <= 0) return;
+    const away = target
+      ? Math.atan2(-delta(this.pos, target.pos, bounds).y, -delta(this.pos, target.pos, bounds).x)
+      : Math.random() * Math.PI * 2;
+    const r = this.radius + H.distance;
+    for (let i = 0; i < n; i++) {
+      const a = away + (n > 1 ? (i / (n - 1) - 0.5) * H.arc : 0);
+      const rock = new Asteroid(this.pos.x + Math.cos(a) * r, this.pos.y + Math.sin(a) * r, H.size);
+      wrap(rock.pos, bounds.width, bounds.height);
+      rock.vel = { x: this.vel.x, y: this.vel.y };
+      rock.wranglerSpawned = true;
+      this.emit({ type: 'spawnAsteroid', rock, warp: true });
+
+      // Emitters spread over the brim's tail (boss-local: 0 = its nose).
+      const ea = Math.PI + (n > 1 ? (i / (n - 1) - 0.5) * T.emitterArc : 0);
       const emitter = this.addPart({
         id: `emitter${i}`,
-        offset: { x: Math.cos(ang) * this.radius * T.emitterDistance, y: Math.sin(ang) * this.radius * T.emitterDistance },
+        offset: { x: Math.cos(ea) * this.radius * T.emitterDistance, y: Math.sin(ea) * this.radius * T.emitterDistance },
         radius: T.emitterRadius,
         hp: T.emitterHp,
         color: this.color,
       });
-      this.tethers.push({ rock: a, emitter, slot: (i / T.count) * Math.PI * 2 });
-    });
-    this._hadTethers = this.tethers.length > 0;
-    if (this._hadTethers) this.emit({ type: 'sfx', name: 'lasso' });
+      this.tethers.push({ rock, emitter, slot: (i / n) * Math.PI * 2 });
+    }
+    this._hadTethers = true;
+    this.emit({ type: 'sfx', name: 'lasso' });
   }
 
   _updateTethers(dt, bounds, target, alive) {
     const T = WRANGLER.tether;
     const before = this.tethers.length;
-    this.tethers = this.tethers.filter(t => !t.emitter.dead && alive.has(t.rock));
+    this.tethers = this.tethers.filter(t => !t.emitter.dead && !this._gone(t.rock, alive));
     // A cut tether leaves its emitter as scrap: it can't be re-used.
     if (this.tethers.length < before) this.emit({ type: 'sfx', name: 'tetherSnap' });
     if (this.mode === 0 && this._hadTethers && this.tethers.length === 0 && !this.panicking) {
@@ -238,12 +249,15 @@ export class Wrangler extends Boss {
     });
   }
 
-  // Destroyed (or crumbled): not in the field any more. A rock it made counts as
+  // Destroyed (or crumbled): not in the field any more. A rock it spawned counts as
   // alive until it has first shown up in the field, since its 'spawnAsteroid' event
   // may not have been handled yet (e.g. a rock vented by onPhase during a hit).
   _gone(rock, alive) {
-    if (alive.has(rock)) return false;
-    return !rock.wranglerMade || rock.wranglerInField === true;
+    if (alive.has(rock)) {
+      rock.wranglerInField = true;
+      return false;
+    }
+    return !rock.wranglerSpawned || rock.wranglerInField === true;
   }
 
   // Make `count` small rocks at the hull edge, drifting outward. They reach the
@@ -259,7 +273,7 @@ export class Wrangler extends Boss {
       wrap(rock.pos, bounds.width, bounds.height);
       rock.vel = { x: Math.cos(a) * WRANGLER.ventSpeed + this.vel.x, y: Math.sin(a) * WRANGLER.ventSpeed + this.vel.y };
       Object.assign(rock, WRANGLER.madeRockLoot);
-      rock.wranglerMade = true;
+      rock.wranglerSpawned = true;
       this.made.push(rock);
       this.emit({ type: 'spawnAsteroid', rock });
       rocks.push(rock);
@@ -283,7 +297,8 @@ export class Wrangler extends Boss {
     if (index === 0) {
       // Stampede: vent the herd and whip it out, back to back.
       this._stampede.push(...this._vent(WRANGLER.stampede.count, this._bounds));
-      this.whipCooldown = 0;
+      this._resetWhip(); // a rock mid-swing is dropped: the stampede comes first
+      this.whipCooldown = WRANGLER.stampede.delay;
     } else {
       this.whipCooldown = Math.min(this.whipCooldown, WRANGLER.phases[this.mode].cooldown);
     }
@@ -305,8 +320,9 @@ export class Wrangler extends Boss {
     this.made = [];
   }
 
-  update(dt, bounds, ctx) {
+  update(dt, bounds, ctx = {}) {
     this._bounds = bounds;
+    if (!this._herded) this._bringHerd(bounds, ctx.target ?? null); // arrives with it, during warp-in
     super.update(dt, bounds, ctx);
   }
 

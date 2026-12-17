@@ -17,4 +17,4 @@ G - Add one spacebuck to the player total
 T - Add 1000 spacebucks to the player total
 K - Knock 10% of max hp off the boss on screen (`BOSS.devDamage`), ignoring its shield and armour. Use it to step through boss phases and the death sequence. Works on the doppel Original too.
 
-`LEVEL_ZERO` currently holds the Wrangler (warps in after 1 s) with 4 small rocks as its first whip ammo. Uncomment its `large` line to give it rocks to tether. Or start the dev server with `?level=5` for the real fight.
+`LEVEL_ZERO` currently holds the Wrangler (warps in after 1 s with its herd of 3 tethered large rocks; set `herd: N` on its entry to change that) plus some small rocks as whip ammo. Or start the dev server with `?level=5` for the real fight.

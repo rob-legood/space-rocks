@@ -704,8 +704,8 @@ export const BOSS = {
       arrival: 'Easy now. Nobody move, and nobody gets herded.',
       defeat:  'Tell the herd... I tried.',
       phases: [
-        { at: 0.5, taunt: 'Alright, partner. STAMPEDE.' },
-        { at: 0.1, taunt: 'YEE-HAW!' },
+        { at: 0.5, taunt: 'Alright, partner. STAMPEDE.', music: 'bossWranglerStampede' },
+        { at: 0.1, taunt: 'YEE-HAW!', music: 'bossWranglerFrenzy' },
       ],
     },
     hollow:     { color: '#9b8', music: 'bossHollow' },
@@ -734,9 +734,15 @@ export const WRANGLER = {
   crownWidth:     0.5,
   crownHeight:    0.36,
   bandWidth:      0.58,
+  // Its herd: rocks that warp in with it, tethered from the start. The spawn entry's
+  // `herd` option sets how many (0 = none, and then it never panics).
+  herd: {
+    count:          3,       // default when the entry gives no `herd`
+    size:           'large', // ASTEROID.sizes key
+    distance:       70,      // px beyond the hull where each rock appears
+    arc:            2.4,     // rad: spread across the side facing away from the ship
+  },
   tether: {
-    count:          3,     // rocks it lassos when it arrives
-    sizes:          ['large', 'massive'],
     accel:          28,    // px/s² pull on a tethered rock toward the ship
     spread:         70,    // px: each rock aims at its own point around the ship, so they close in from several sides
     maxSpeed:       65,    // px/s cap on a tethered rock
@@ -745,7 +751,7 @@ export const WRANGLER = {
     emitterRadius:  9,     // sub-part (hp below): shoot it to cut that tether
     emitterHp:      2,
     emitterDistance: 0.75, // × radius from the centre
-    emitterAngles:  [2.3, -2.3, Math.PI], // rad, boss-local (0 = its nose)
+    emitterArc:     4.6,   // rad: emitters spread evenly over this arc of the brim, centred on its tail
     color:          '#d94',
     alpha:          0.8,
     dash:           [6, 5],
@@ -755,7 +761,7 @@ export const WRANGLER = {
     range:          150,   // px beyond the hull: how far away it can grab a small rock
     reachTime:      0.12,  // s for the whip to lash out to the rock
     swingArc:       Math.PI * 1.1, // rad the rock is swung through before the throw (the tell)
-    throwSpeed:     420,   // px/s, aimed at the ship's current position (no leading)
+    throwSpeed:     320,   // px/s, aimed at the ship's current position (no leading)
     fastTime:       1.5,   // s a thrown rock keeps its throw speed
     slowTime:       0.6,   // s it then takes to ease back down
     slowSpeed:      100,   // px/s: a thrown rock's speed once it has slowed
@@ -777,9 +783,10 @@ export const WRANGLER = {
   ],
   stampede: {
     count:      8,     // smalls vented at 50%
+    delay:      1.2,   // s after venting before the first throw (time to read the herd)
     reachTime:  0.05,
     swingTime:  0.16,
-    gap:        0.04,  // s between throws (~0.25 s a rock all told)
+    gap:        0.25,  // s between throws (~0.45 s a rock all told)
   },
   ventSpeed:      60,    // px/s outward speed of a rock it makes
   madeRockCap:    12,    // live rocks it made; it stops making more at the cap

@@ -9,9 +9,9 @@ import { BOSS, WRANGLER } from '../../src/config.js';
 const bounds = { width: 800, height: 600 };
 
 // A tiny stand-in for the game: rocks move, the boss thinks, and the events that
-// change the field (spawnAsteroid, crumbleAsteroids) are applied.
-function world({ rocks = [], target = { pos: { x: 520, y: 300 }, vel: { x: 0, y: 0 } } } = {}) {
-  const boss = new Wrangler(300, 300, { name: 'wrangler', title: 'The Wrangler', hp: 50, size: 60 });
+// change the field (spawnAsteroid, crumbleAsteroids) are applied. No herd unless asked.
+function world({ rocks = [], herd = 0, target = { pos: { x: 520, y: 300 }, vel: { x: 0, y: 0 } } } = {}) {
+  const boss = new Wrangler(300, 300, { name: 'wrangler', title: 'The Wrangler', hp: 50, size: 60, spawn: { herd } });
   boss.vel = { x: 0, y: 0 };
   const w = { boss, rocks, target, events: [] };
   w.step = (seconds, dt = 1 / 60) => {
@@ -50,36 +50,48 @@ test('Wrangler: registered for its roster name', () => {
   assert.ok(createBoss('wrangler', 0, 0) instanceof Wrangler);
 });
 
-test('Wrangler: lassos up to 3 large rocks, one emitter each', () => {
-  const w = world({ rocks: [rock('large', 100, 100), rock('large', 500, 100), rock('massive', 100, 500),
-                             rock('large', 700, 550), rock('medium', 320, 300)] });
-  w.arrive();
-  assert.equal(w.boss.tethers.length, WRANGLER.tether.count);
-  assert.equal(w.boss.parts.length, WRANGLER.tether.count);
-  assert.ok(w.boss.tethers.every(t => ['large', 'massive'].includes(t.rock.size)));
+test('Wrangler: brings its own tethered herd, ignoring rocks already on the level', () => {
+  const levelRock = rock('large', 320, 300);
+  const w = world({ rocks: [levelRock], herd: 3 });
+  w.step(1 / 60); // the herd arrives on the boss's first frame, during its warp-in
+  const herd = w.events.filter(e => e.type === 'spawnAsteroid');
+  assert.equal(herd.length, 3);
+  assert.ok(herd.every(e => e.warp && e.rock.size === WRANGLER.herd.size));
+  assert.equal(w.boss.tethers.length, 3);
+  assert.equal(w.boss.parts.length, 3);
+  assert.ok(!w.boss.tethers.some(t => t.rock === levelRock));
   assert.equal(w.count('sfx', 'lasso'), 1);
+  // On the far side from the ship (at x 520): every herd rock is left of the boss.
+  assert.ok(herd.every(e => wrapped(w.boss.pos, e.rock.pos).x < 0));
+  w.arrive();
+  assert.equal(w.boss.tethers.length, 3); // still held once they're in the field
+});
+
+test('Wrangler: herd size comes from the spawn entry, default from config', () => {
+  assert.equal(world({ herd: 1 }).boss.herdSize, 1);
+  assert.equal(new Wrangler(0, 0, { name: 'wrangler' }).herdSize, WRANGLER.herd.count);
 });
 
 test('Wrangler: tethered rocks are steered toward the ship', () => {
-  const big = rock('large', 300, 150);
-  const w = world({ rocks: [big], target: { pos: { x: 300, y: 380 }, vel: { x: 0, y: 0 } } });
+  const w = world({ herd: 1, target: { pos: { x: 300, y: 450 }, vel: { x: 0, y: 0 } } });
   w.arrive();
+  const big = w.boss.tethers[0].rock;
   w.step(2);
   assert.ok(big.vel.y > 20, `rock should head toward the ship (vy ${big.vel.y})`);
   assert.ok(Math.hypot(big.vel.x, big.vel.y) <= WRANGLER.tether.maxSpeed + 1e-6);
 });
 
 test('Wrangler: cutting tethers (emitter or rock) frees rocks; losing all in phase 1 = panic', () => {
-  const a = rock('large', 100, 100), b = rock('large', 500, 100);
-  const w = world({ rocks: [a, b] });
+  const w = world({ herd: 2 });
   w.arrive();
   assert.equal(w.boss.tethers.length, 2);
-  const emitter = w.boss.tethers.find(t => t.rock === a).emitter;
-  w.boss.hitPart(emitter, WRANGLER.tether.emitterHp);
+  const [first, second] = w.boss.tethers;
+  w.boss.hitPart(first.emitter, WRANGLER.tether.emitterHp);
   w.step(1 / 60);
   assert.equal(w.boss.tethers.length, 1);
+  assert.ok(w.rocks.includes(first.rock), 'a cut tether frees the rock, it stays in the field');
   assert.equal(w.boss.panicking, false);
-  w.rocks = w.rocks.filter(r => r !== b); // the player broke it
+  w.rocks = w.rocks.filter(r => r !== second.rock); // the player broke it
   w.step(1 / 60);
   assert.equal(w.boss.tethers.length, 0);
   assert.equal(w.boss.panicking, true);
@@ -89,7 +101,7 @@ test('Wrangler: cutting tethers (emitter or rock) frees rocks; losing all in pha
   assert.ok(w.boss.vel.x < -30, `should flee left, away from the ship (vx ${w.boss.vel.x})`);
 });
 
-test('Wrangler: no tethers to start with means no panic', () => {
+test('Wrangler: no herd means no panic', () => {
   const w = world();
   w.arrive();
   w.step(1);
@@ -124,6 +136,7 @@ test('Wrangler: a thrown rock slows to normal speed', () => {
   w.boss.whipCooldown = 0;
   w.step(0.6);
   assert.equal(w.count('sfx', 'whipCrack'), 1);
+  w.boss.whipCooldown = 1e9; // don't grab it again
   w.step(WRANGLER.whip.fastTime + WRANGLER.whip.slowTime * 6);
   const speed = Math.hypot(small.vel.x, small.vel.y);
   assert.ok(Math.abs(speed - WRANGLER.whip.slowSpeed) < 2, `speed ${speed}`);
@@ -150,7 +163,9 @@ test('Wrangler: 50% Stampede vents 8 rocks and whips them all out back to back',
   assert.equal(w.count('spawnAsteroid'), WRANGLER.stampede.count);
   assert.equal(w.count('loot'), 1);
   assert.equal(w.boss.mode, 1);
-  w.step(3);
+  w.step(WRANGLER.stampede.delay - 0.1);
+  assert.equal(w.count('sfx', 'whipCrack'), 0, 'a beat before the stampede starts');
+  w.step(5);
   assert.equal(w.count('sfx', 'whipCrack'), WRANGLER.stampede.count);
 });
 
@@ -182,8 +197,8 @@ test('Wrangler: from 50% it makes its own ammo, never past the cap', () => {
   assert.ok(w.boss.made.length >= 1);
 });
 
-test('Wrangler: on death every rock it made crumbles and the whip lets go', () => {
-  const w = world({ rocks: [rock('large', 100, 100)] });
+test('Wrangler: on death every rock it made crumbles (not its herd) and the whip lets go', () => {
+  const w = world({ herd: 1 });
   w.arrive();
   w.boss.hit(26);
   w.drain();
@@ -194,7 +209,8 @@ test('Wrangler: on death every rock it made crumbles and the whip lets go', () =
   w.drain();
   const crumble = w.events.find(e => e.type === 'crumbleAsteroids');
   assert.equal(crumble.rocks.length, made);
-  assert.equal(w.rocks.filter(r => r.wranglerMade).length, 0);
+  assert.equal(w.rocks.filter(r => r.wranglerSpawned && r.size === 'small').length, 0);
+  assert.equal(w.rocks.filter(r => r.size === WRANGLER.herd.size).length, 1, 'the freed herd rock stays');
   assert.equal(w.boss.tethers.length, 0);
   assert.equal(w.boss.whip.state, 'idle');
 });

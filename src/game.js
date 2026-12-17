@@ -1494,6 +1494,7 @@ export class Game {
           size:         entry.size         ?? BOSS.size,
           speed:        entry.speed        ?? BOSS.speed,
           shotInterval: entry.shotInterval ?? BOSS.shotInterval,
+          spawn:        entry, // boss-specific options (e.g. the Wrangler's `herd`)
           ...loot,
         });
         this._bosses.push(b);
@@ -1734,6 +1735,8 @@ export class Game {
         break;
       case 'spawnAsteroid':
         this.asteroids.push(ev.rock);
+        // warp: it arrives with a flash ring (e.g. the Wrangler's herd).
+        if (ev.warp) this._flashes.push({ pos: { x: ev.rock.pos.x, y: ev.rock.pos.y }, radius: ev.rock.radius * EXPLOSION.flashRadius, age: 0 });
         break;
       case 'crumbleAsteroids': {
         const gone = new Set(ev.rocks);

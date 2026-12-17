@@ -16,18 +16,43 @@ function ac() {
   return _ctx;
 }
 
+let _noise = null; // 1 s of white noise, shared by every 'noise' note
+
+function noiseBuffer(c) {
+  if (!_noise) {
+    _noise = c.createBuffer(1, c.sampleRate, c.sampleRate);
+    const data = _noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  return _noise;
+}
+
+// type 'noise': white noise through a band-pass filter centred on `freq` (snares,
+// hats, cracks). Any other type is an oscillator.
 function scheduleNote(freq, t0, dur, vol, type) {
   const c = ac();
-  const osc = c.createOscillator();
   const env = c.createGain();
-  osc.connect(env);
   env.connect(_bus);
-  osc.type = type;
-  osc.frequency.value = freq;
   env.gain.setValueAtTime(vol, t0);
   env.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-  osc.start(t0);
-  osc.stop(t0 + dur + 0.01);
+  let src;
+  if (type === 'noise') {
+    src = c.createBufferSource();
+    src.buffer = noiseBuffer(c);
+    const filt = c.createBiquadFilter();
+    filt.type = 'bandpass';
+    filt.frequency.value = freq;
+    filt.Q.value = 1.2;
+    src.connect(filt);
+    filt.connect(env);
+  } else {
+    src = c.createOscillator();
+    src.type = type;
+    src.frequency.value = freq;
+    src.connect(env);
+  }
+  src.start(t0);
+  src.stop(t0 + dur + 0.01);
 }
 
 // ── Note frequencies ──────────────────────────────────────────────────────────
@@ -39,6 +64,59 @@ const Cs4 = 277.2, E4 = 329.6, A4 = 440.0;
 const C2 = 65.4, F2 = 87.3;
 const F3 = 174.6, B3 = 246.9;
 const C4 = 261.6, D4 = 293.7, F4 = 349.2, G4 = 392.0, Gs4 = 415.3, Bb4 = 466.2, D5 = 587.3;
+const B1 = 61.7, Fs2 = 92.5, B2 = 123.5;
+const Ds4 = 311.1, Fs4 = 370.0, B4 = 493.9, C5 = 523.3, E5 = 659.3;
+
+// ── The Wrangler (L5 boss) ────────────────────────────────────────────────────
+// A galloping space-western shuffle in E minor: Em | Em | Am | B7, in triplets
+// (3 steps a beat). The bass gallops DUM-da-da on every beat, a twangy lead rides
+// on top, and a whip-crack snare (band-passed noise) lands on beats 2 and 4.
+// Each phase plays it faster and adds a layer:
+//   'base'     the arrival tempo
+//   'stampede' faster; a crack on every beat and a hat on each beat's last triplet
+//   'frenzy'   faster again; the lead doubled an octave up
+function wranglerSteps(stepTime, layer) {
+  const long  = stepTime * 0.95;
+  const short = stepTime * 0.55;
+  const bars = [
+    { root: E2, oct: E3, fifth: B2 },   // Em
+    { root: E2, oct: E3, fifth: B2 },   // Em
+    { root: A1, oct: A2, fifth: E2 },   // Am
+    { root: B1, oct: B2, fifth: Fs2 },  // B7
+  ];
+  // Lead, one entry per beat: [note, triplet step 0-2] or null.
+  const lead = [
+    [E4, 0], null,    [G4, 2], [B4, 0],
+    [A4, 0], [G4, 2], [E4, 0], null,
+    [A4, 0], [C5, 0], [B4, 2], [A4, 0],
+    [Fs4, 0], [Ds4, 0], [Fs4, 0], [B4, 2],
+  ];
+  const steps = [];
+  bars.forEach((bar, b) => {
+    for (let beat = 0; beat < 4; beat++) {
+      const n = b * 4 + beat;
+      const gallop = [
+        [[bar.root,  long,  0.24, 'square']],
+        [[bar.oct,   short, 0.12, 'square']],
+        [[bar.fifth, short, 0.12, 'square']],
+      ];
+      const crack = layer === 'base' ? beat % 2 === 1 : true;
+      if (crack) {
+        gallop[0].push([3200, short, layer === 'base' ? 0.22 : 0.18, 'noise']);
+        gallop[0].push([1800, short * 0.5, 0.05, 'sine']);
+      }
+      if (layer !== 'base') gallop[2].push([7000, short * 0.4, 0.05, 'noise']);
+      const note = lead[n];
+      if (note) {
+        gallop[note[1]].push([note[0], long, 0.07, 'triangle']);
+        gallop[note[1]].push([note[0], short, 0.025, 'sawtooth']); // twang
+        if (layer === 'frenzy') gallop[note[1]].push([note[0] * 2, short, 0.03, 'triangle']);
+      }
+      steps.push(...gallop);
+    }
+  });
+  return steps;
+}
 
 // ── Track definitions ─────────────────────────────────────────────────────────
 //
@@ -46,6 +124,12 @@ const C4 = 261.6, D4 = 293.7, F4 = 349.2, G4 = 392.0, Gs4 = 415.3, Bb4 = 466.2, 
 // An empty array [] is a rest. Steps loop continuously while the track plays.
 
 const TRACKS = {
+
+  // The Wrangler's fight (BOSS.roster.wrangler), one track per phase.
+  // 48 triplet steps (4 bars of 12/8 feel): 120 → 140 → 165 BPM.
+  bossWrangler:         { stepTime: 0.5   / 3, steps: wranglerSteps(0.5   / 3, 'base') },
+  bossWranglerStampede: { stepTime: 0.43  / 3, steps: wranglerSteps(0.43  / 3, 'stampede') },
+  bossWranglerFrenzy:   { stepTime: 0.364 / 3, steps: wranglerSteps(0.364 / 3, 'frenzy') },
 
   // Campaign intro, captain's log: a lazy Fmaj7 → Cmaj7 sine lullaby. Nothing ever happens out here.
   // 16 steps × 0.6 s = 9.6 s loop (100 BPM, quarter notes).

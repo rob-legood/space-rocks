@@ -28,8 +28,7 @@ The beacon (v0.21) pays a draining jackpot. A second reward idea to layer on:
 Every fifth level is a boss fight, named in the level title, and the story builds each one up in the level before and pays it off in the level after. The shared boss framework is built (v0.30: `boss` spawn type, HP bar, phases with taunts, music hook, death sequence, sub-parts; see LEVELS.md and docs/ARCHITECTURE.md). Each boss level has a `boss` entry, but only L5's (the Wrangler, v0.31) and L40's (the doppel Original) have their own behaviour: the rest use the base `Boss` placeholder behaviour until their class is written and registered in `src/entities/bosses/index.js`. The ideas below come from each boss's story text; the quotes are lines from `levels.js`.
 
 ### Boss framework follow-ups
-- **A unique music track for every boss**, playing for the whole fight in place of the `enemy` track (L20 literally opens with "Boss music time"). The hook is built: each `BOSS.roster` entry names its track (`bossWrangler` … `bossTruth`), and the game plays it as soon as it exists in `TRACKS`. A phase can name a faster or heavier variant (`phases[].music`). Use the `add-music-track` skill, and add each track to SONGS.md. Starting points:
-  - **Wrangler:** a galloping space-western shuffle, with a whip-crack snare.
+- **A unique music track for every boss**, playing for the whole fight in place of the `enemy` track (L20 literally opens with "Boss music time"). The hook is built: each `BOSS.roster` entry names its track (`bossHollow` … `bossTruth`; the Wrangler's are done), and the game plays it as soon as it exists in `TRACKS`. A phase can name a faster or heavier variant (`phases[].music`). Use the `add-music-track` skill, and add each track to SONGS.md. Starting points:
   - **Hollow:** slow industrial grind, with heavy low drones and a mechanical clank on the beat.
   - **Tug:** deep pulsing bass that swells and recedes with its pull and push.
   - **Acquisitions Officer:** smug corporate lounge funk that turns aggressive.
@@ -47,7 +46,6 @@ Every fifth level is a boss fight, named in the level title, and the story build
 ### L5 The Wrangler (shipped in v0.31)
 Tethers, panic, the whip, Stampede and Frenzy are built (LEVELS.md). Follow-ups:
 - **Playtest and retune:** hp 50, tether pull (`accel` 28, `maxSpeed` 65), whip range and throw speed, and the phase cooldowns are first guesses.
-- **Music:** the `bossWrangler` track (see the music follow-up above), galloping faster at each phase via `phases[].music`.
 - **Decided against for L5** (to keep the first boss's ability count low): a large-rock flail (the whip throws only small rocks), and a shield while tethers hold. Both are candidate modifiers for random boss encounters in Endless Mode.
 
 ### L10 The Hollow: the mining vessel

@@ -145,6 +145,7 @@ try {
         if (!boss) return { ok: false, error: 'boss never arrived' };
         if (g._bossBarTarget() !== boss) return { ok: false, error: 'HP bar is not following the boss' };
         if (!g._bossMessage) return { ok: false, error: 'no arrival banner' };
+        if (g._combatMusic() !== 'bossWrangler') return { ok: false, error: `music '${g._combatMusic()}', expected 'bossWrangler'` };
         run(1.5); // warp-in
         g.asteroids = [];
         boss.hp = boss.maxHp = 50;
@@ -157,6 +158,7 @@ try {
         g._hitBoss(boss, 20, boss.pos);           // 4/50: phase 2
         run(0.1);
         if (boss.phase !== 2) return { ok: false, error: `phase ${boss.phase}, expected 2` };
+        if (g._combatMusic() !== 'bossWranglerFrenzy') return { ok: false, error: `music '${g._combatMusic()}' in Frenzy` };
         const coinsBefore = g._coins.length;
         g._hitBoss(boss, 10, boss.pos);
         run(0.05);
@@ -186,7 +188,7 @@ try {
     });
     const async = errors.splice(0);
     if (!result.ok || async.length) failures.push(`boss: ${result.ok ? async.join('\n') : result.error}`);
-    else console.log('ok    boss: arrival, armour, phases, death sequence, loot, level complete; doppel bar');
+    else console.log('ok    boss: arrival, music, armour, phases, death sequence, loot, level complete; doppel bar');
   }
 
   // --- 2. Level sweep ----------------------------------------------------

@@ -119,9 +119,10 @@ Its bullets and hull kill the ship. **Bosses block level completion** until the 
 | `minCoins` … `maxDilithium` | number | 0    | Loot burst on death                                 |
 
 **The Wrangler** (`name: 'wrangler'`, L5; `src/entities/bosses/wrangler.js`, tunables in `WRANGLER`): a stetson-shaped herder that fights with rocks, not bullets. It circles the ship at `WRANGLER.standoff`.
-- **Tethers:** when it arrives it lassos up to 3 large (or massive) rocks, nearest first, each from an emitter on its brim. Tethered rocks are steered at points around the ship and reeled back in past `tether.leash`. Shooting an emitter (2 hp) or breaking the rock frees it. Above 50% hp, losing every tether makes it **panic**: it shakes and flees the ship (only if it had tethers to start with).
+- **Its herd:** `herd` large rocks (spawn option, default `WRANGLER.herd.count` = 3) warp in with it, on its far side from the ship, each on a tether from an emitter on its brim. It doesn't take rocks already on the level. Tethered rocks are steered at points around the ship and reeled back in past `tether.leash`. Shooting an emitter (2 hp) or breaking the rock frees it. Above 50% hp, losing every tether makes it **panic**: it shakes and flees the ship (not with `herd: 0`).
 - **The whip:** when a small rock is within `whip.range` px of its hull and the cooldown is up, the whip lashes out, swings the rock around the hull (the tell) and throws it at the ship's *current* position at `whip.throwSpeed`. A thrown rock slows to normal speed after `whip.fastTime`. Shooting the rock mid-swing breaks the throw. Breaking the tethered rocks makes the smalls that feed the whip.
-- **50% Stampede:** it vents 8 small rocks and whips them out back to back, then makes its own ammo when none is in reach. Whip cooldown 5 s → 3 s.
+- **50% Stampede:** it vents 8 small rocks, waits `stampede.delay` (1.2 s), then whips them out one every ~0.45 s. After that it makes its own ammo when none is in reach. Whip cooldown 5 s → 3 s.
+- **Music:** `bossWrangler`, switching to faster versions at 50% and 10% (SONGS.md).
 - **10% Frenzy:** cooldown 1 s.
 - **Limits:** at most `madeRockCap` (12) live rocks it made, worth 0–1 coins each. When it dies every one of them crumbles.
 - **Loot:** every hit sheds platinum glitter, and each phase drops 1 ₧.
@@ -230,7 +231,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 | 2     | Of Coins and Concerns           | 1 massive · 1 large                                                                 |
 | 3     | The Paperwork                   | 2 massive · 1 large                                                                 |
 | 4     | Welcome Aboard the Rusty Lemon  | 2 massive · 2 large                                                                 |
-| 5     | The Wrangler                    | 3 large · **Wrangler** (hp 50, size 60, spawns 3–5 s, drops 25–35 coins + 2–4 ₧)  |
+| 5     | The Wrangler                    | 4 small · **Wrangler** with a herd of 3 large (hp 50, size 60, spawns 3–5 s, drops 25–35 coins + 2–4 ₧) |
 | 6     | Salvage Rights                  | 3 large · 4 salvage                                                                 |
 | 7     | Distress Becomes You            | 1 beacon (wave: 3 enemies, hp 1) · 2 large                                          |
 | 8     | The Suit From Sector 12         | 2 large · 5 enemies (hp 1, spawns 4–10 s)                                          |

@@ -18,7 +18,7 @@ A single master gain node (`_bus`) sits between all note nodes and the destinati
 | `stopMusic()`     | Stop the scheduler immediately (notes already scheduled will play out naturally) |
 | `hasTrack(name)`  | True if `name` is in `TRACKS`                           |
 
-**Boss tracks.** Each `BOSS.roster` entry in `src/config.js` names a track (`bossWrangler`, `bossHollow`, … `bossTruth`), and a phase can name another. None are written yet, so bosses play `enemy`. Add a track to `TRACKS` under the roster's name and the game plays it for that boss's fight with no other change (`_combatMusic()` in `game.js`).
+**Boss tracks.** Each `BOSS.roster` entry in `src/config.js` names a track (`bossWrangler`, `bossHollow`, … `bossTruth`), and a phase can name another. Only the Wrangler's are written so far; the other bosses play `enemy`. Add a track to `TRACKS` under the roster's name and the game plays it for that boss's fight with no other change (`_combatMusic()` in `game.js`).
 
 ### Adding a new track
 
@@ -31,7 +31,8 @@ A single master gain node (`_bus`) sits between all note nodes and the destinati
 
 ```
 [freq, dur, vol, type]
- │     │    │    └── oscillator type: 'square' | 'sine' | 'triangle' | 'sawtooth'
+ │     │    │    └── oscillator type: 'square' | 'sine' | 'triangle' | 'sawtooth',
+ │     │    │         or 'noise': white noise band-passed around `freq` (snares, hats, cracks)
  │     │    └─────── peak gain (0–1); fades to silence over `dur` seconds
  │     └──────────── note duration in seconds (should be ≤ stepTime)
  └────────────────── frequency in Hz
@@ -136,6 +137,21 @@ A slow A-minor arpeggio in sine waves — ascending from A2 to A3 then descendin
 | Arpeggio   | Sine wave, Am: A2 C3 E3 G3 A3 G3 E3 C3 |
 | Bass drone | Sine wave, A1 on alternating steps |
 | Trigger    | `_startStation()`                  |
+
+### `bossWrangler` — The Wrangler (L5 boss), plus `bossWranglerStampede` and `bossWranglerFrenzy`
+
+> Plays from the moment the Wrangler warps in. Its 50% and 10% phases switch to the faster versions (`BOSS.roster.wrangler.phases[].music`).
+
+A galloping space-western shuffle in E minor (Em | Em | Am | B7), built by `wranglerSteps()` in `music.js`. Each beat is three triplet steps: the bass gallops DUM-da-da (root, octave, fifth) and a twangy lead (triangle plus a quiet sawtooth) rides on top. The whip-crack snare is a burst of band-passed noise with a short sine ping, on beats 2 and 4. Each phase plays the same tune faster and adds a layer.
+
+| Property   | Value                                                         |
+|------------|---------------------------------------------------------------|
+| Tempo      | 120 BPM → 140 (Stampede) → 165 (Frenzy), triplet eighths       |
+| Loop       | 48 steps (4 bars): 8 s → 6.9 s → 5.8 s                         |
+| Bass       | Square wave gallop: root, octave, fifth on every beat          |
+| Lead       | Triangle + sawtooth twang, E minor melody; Frenzy doubles it an octave up |
+| Percussion | Noise whip-crack on beats 2 and 4; Stampede and Frenzy crack on every beat and add a noise hat on each beat's last triplet |
+| Trigger    | The Wrangler arrives (`_combatMusic()`); phase changes switch the variant |
 
 ---
 
