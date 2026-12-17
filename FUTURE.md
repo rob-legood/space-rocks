@@ -23,6 +23,96 @@ The beacon (v0.21) pays a draining jackpot. A second reward idea to layer on:
 
 ---
 
+## Bosses
+
+Every fifth level is a boss fight, named in the level title, and the story builds each one up in the level before and pays it off in the level after. Except for L40 (the doppel Original), every boss is a scaled-up `enemy`: the same diamond that drifts and fires at random, with more hp and a bigger `size`. The ideas below come from each boss's story text; the quotes are lines from `levels.js`.
+
+### Shared boss framework (build this first)
+- **A `boss` entity** (or a `boss: '<name>'` option) with a behaviour per boss, keeping the loot numbers the levels already set.
+- **A boss HP bar** at the top of the screen, with the boss's name from the level title. It shows a shield segment where there's a shield (see Shield follow-ups).
+- **Phases** at hp thresholds (e.g. 66% / 33%), each changing the attack pattern. A short banner can carry a taunt from the boss.
+- **A unique music track for every boss**, playing for the whole fight in place of the `enemy` track (L20 literally opens with "Boss music time"). There are no boss tracks yet. Each track should match its boss's character, and phases could shift the arrangement (e.g. add a layer or raise the tempo below 33% hp). Use the `add-music-track` skill, and add each track to SONGS.md. Starting points:
+  - **Wrangler:** a galloping space-western shuffle, with a whip-crack snare.
+  - **Hollow:** slow industrial grind, with heavy low drones and a mechanical clank on the beat.
+  - **Tug:** deep pulsing bass that swells and recedes with its pull and push.
+  - **Acquisitions Officer:** smug corporate lounge funk that turns aggressive.
+  - **Inquisitor:** organ-like chords in a hymn meter, synced to her volleys.
+  - **Admiral Maxim:** a pompous military march, snare rolls and brass-like leads.
+  - **Queen:** alien and choral, with detuned voices and an uneasy heartbeat.
+  - **Original:** the player's own theme, played back wrong (echoed, reversed or detuned). The doppel boss uses the generic `enemy` track today.
+  - **Architect:** cold, precise arpeggios that build up layer by layer, like construction.
+  - **Truth Engine:** a collage of fragments from the earlier boss themes, rewritten and colliding, that resolves for the finale.
+- **A death sequence:** chained explosions over a second or two, a slow-mo beat, then the loot burst. Each boss gets its own death flavour (below).
+- **Sub-parts:** turrets, eyes and emitters with their own hp, all going through the damage gate, so shields and `_damage` work on them for free.
+
+### L5 The Wrangler: the asteroid herder
+"It's herding asteroids toward us. Like a cosmic sheepdog." L4 says the rocks are "being shepherded … by something with intent."
+- **Tether lines** to 2–3 large rocks, used to steer them at the ship, with an occasional whip-swing of a rock like a flail.
+- **Breaking a tether** (shoot the emitter, or break the rock) frees that rock to drift. With no rocks tethered, it panics and runs, open to fire.
+- **On hit:** it sheds glittering platinum. L6: "It left a TRAIL of strange material … platinum."
+- **What it teaches:** the first boss shows that rocks can be weapons.
+
+### L10 The Hollow: the mining vessel
+"Somebody is grinding up our infrastructure for parts." L32 later reveals that "the mining vessel was a baby" of the Hollows (the drones).
+- **It eats asteroids:** it flies to a rock and grinds it down, healing or spitting out small fast enemies. That explains the three escort enemies in the spawn list.
+- **The purple trick:** if it swallows a fragile purple rock (L9's "piñata"), the rock bursts inside it for heavy damage. Baiting it is the clever kill.
+- **Its maw** is vulnerable while open and eating, and closed and armoured while it travels.
+- **On death:** dilithium spills out (L11 unlocks the dilithium economy).
+
+### L15 The Tug: the gravity structure
+A "BIG structure, pulling rocks toward us … Stay out of the suck-zone." The level already has a black hole.
+- **A slow structure with a gravity well** (reuses the black hole's pull) that drags the ship and asteroids in. Rocks orbit it as a moving shield belt you shoot through.
+- **Pulse phases:** it alternates pull and push, so dodging changes direction.
+- **Jamming:** L14's interference ("a mosquito made of math") could scramble parts of the HUD while it lives.
+- **On death:** the field collapses and every orbiting rock implodes with it. L16: "took half the inbound rocks with it."
+
+### L20 The Acquisitions Officer: the CEO's yacht
+"A literal yacht. With guns." The logo is "a handshake on fire," from the company that "tried to buy the Federation."
+- **A hostile takeover beam:** a tractor beam that drains your coins into the yacht while it's on you. Killing it pays them back with interest.
+- **Paid security:** it spends coins to summon the bombers (its contractors) and escorts. A visible vault counter shows its budget, and shooting the vault cuts the reinforcements.
+- **It leaks money:** hits knock loose coins.
+- **On death:** a black-box quip in a banner. L21: "I have a non-compete with God."
+
+### L25 The Inquisitor: the flying cathedral
+"The flagship is shaped like a cathedral … guns where the gargoyles should be." Her sermon is "about 'the holiness of the audit.' … It rhymed in places." L24's vanguard "believe formation is sacred."
+- **Gargoyle turrets** as sub-parts. Destroy them to expose the core.
+- **Hymn-rhythm volleys:** bursts of fire on the beat of the music, so you can learn the rhythm.
+- **The audit beam:** a sweeping searchlight cone. If it catches you, you're marked: every hostile targets you for a few seconds, or it fines you coins.
+- **Escorts fly in formation** and re-form when broken. The level's stealth ships also suit "procedural violation."
+
+### L30 Admiral Maxim: The Necessary Order
+"They WANT us to swing first." Maxim gave "a forty-minute pre-battle speech."
+- **The speech phase:** he monologues in banners behind a **`mirror` shield**, so early shots bounce back at you (they want you to swing first). The shield drops when the speech ends, or when you've been patient. This uses the shield system as it is.
+- **Fleet orders:** he barks commands in banners, such as "BROADSIDE" or "PINCER", and the escorts (4 enemies, hp 2) carry them out as readable patterns.
+- **The escape pod:** at 0 hp, a pod launches and flees for the edge. Catch it for a bonus; if you don't, it's "immediately hit by his own debris" (L31) anyway.
+
+### L35 The Queen: the mothership (the `mothership` planned type)
+"The size of a small moon … the shape of a hand, sort of … eyes that aren't eyes … several things at once … She's spawning more Hollows." L34: the shielded rocks were "eggs … full of more drones"; it's a nursery.
+- **Eggs:** shielded rocks release drones when they break (see the "Eggs" shield follow-up). The Queen lays new ones.
+- **"Several things at once":** several eyes, each a weak point with its own hp. Eyes open and close; only open eyes take damage.
+- **"Don't look at her":** pointing your nose at an open eye for too long sets off the whispers (L34's dead captains' voices): screen distortion or briefly reversed controls.
+- **Shields:** she projects shields onto her eggs and drones, with a tether (see Shield follow-ups).
+- **On death:** "her body is dispersing into the void, like ink in water." A big particle dissolve, not an explosion.
+
+### L40 Yourself: the Original (shipped)
+The doppel boss already does this. Follow-ups are listed under Doppel follow-ups.
+
+### L45 The Architect: the builder
+"It's the one who built the warp tunnels … a vessel the size of a city. It has windows. The windows have people in them." "It designed the captain catapult." The level has a `mothership` plus a boss `enemy`.
+- **It builds the arena mid-fight:** it lays pairs of warp tunnels (wormholes) that move rocks, bullets and the ship around. It builds turrets and walls, and its fabricator rebuilds destroyed parts until you kill the fabricator.
+- **The catapult:** it fires doppels at you (the level has one). This ties in the "printing captains" plot.
+- **Lit windows** are the weak points. They go dark as it takes damage.
+- **On death:** "It used its dying breath to deliver a lecture" (L46). A long banner you can skip by finishing it off.
+
+### L50 The Truth Engine: the final boss
+"The thing that wrote your story for a hundred years. It's the thing that decided who you were." Defended by everything that's left, "including the last few of you."
+- **Chapters:** each phase it rewrites a rule of the game, announced as story text being typed over the Commander's voice. Examples: controls flip, your bullets turn hostile-coloured and hurt you, gravity changes direction, or the HUD lies.
+- **A recap:** it replays a signature attack from each earlier boss in turn (tethers, the gravity well, the audit beam, the speech shield, eggs …), a story-driven boss rush.
+- **Rewind:** it rewinds you a few seconds (as the doppel echo does), "deciding" your past.
+- **Finale:** its last weak point is its text cursor, typing your story. Shooting the cursor ends it, and the ENDGAME text takes over.
+
+---
+
 ## Entities
 
 ### Defend target ("outpost" / "survivor pod" / "relay"): separate from the beacon
@@ -31,7 +121,7 @@ It's different from `civilian`, which is an escort that attaches to the ship. A 
 - Could start life as a beacon with `real: true` that releases the pod instead of an ambush.
 
 ### Remaining planned spawn types
-`mothership`. `npm run check:levels` lists the levels that are waiting on it.
+`mothership`. `npm run check:levels` lists the levels that are waiting on it. It's the Queen (L35), and it reappears at L45 and L50: see Bosses above.
 
 ### Shield follow-ups (shields on any asteroid or hostile shipped in v0.28)
 - **The mothership projects shields** onto nearby entities, with a visible tether; killing it drops them all. `Shield.fromSpec` / `entity.shield = ...` make this an attach/detach.
@@ -109,5 +199,6 @@ A second mode alongside the campaign. **ENDLESS MODE** is already on the title s
 - `package.json` still says `"name": "asteroids"`, `"version": "0.1.0"`.
 - README.md still says "Asteroids… a modern take on the 1979 arcade classic".
 - LEVELS.md says L16–17 civilians are "not yet implemented", but `civilian` exists.
+- LEVELS.md says "Enemies do not count toward level completion", but they do: the level-complete check in `game.js` waits for every enemy, pending enemy spawn and hostile.
 - Split `game.js` (~3k lines): state modules, `particles.js`, a spawn registry, named collision passes. Do this on a branch with the tests as a safety net.
 - Remove the now-unused coin-shot effects (`_spawnCoinParticles`, `_spawnPlatinumParticles`, `playCoinDestroy`) once v0.18 pace is settled.
