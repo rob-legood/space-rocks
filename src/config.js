@@ -859,3 +859,26 @@ export const SHOP = {
   messageFont:   '14px "Courier New", monospace',
   notAvailable:  'NOT AVAILABLE YET',
 };
+
+// Room intro: when a station door opens, its `intro` text (upgrades.json) shows in a small
+// transmission window over the title block beside the LAUNCH pane, so it never covers a door.
+// It takes no input. It stays while the cursor is on that door, and for at least the reading
+// time, then fades out and the title comes back.
+export const ROOM_INTRO = {
+  x: 272, y: 48, w: 512, h: 160, // canvas px: right of the pane (STATION.pane), above the door grid
+  pad:          16,                // px inside the border
+  header:       '{name} // NOW OPEN',
+  headerFont:   '12px "Courier New", monospace',
+  headerColor:  '#4af',
+  ruleColor:    'rgba(68,170,255,0.25)',
+  bg:           'rgba(0,8,18,0.92)',
+  border:       '#4af',
+  textColor:    'rgba(255,255,255,0.82)',
+  fontSize:     13,                // px; shrinks (to fontMin) until the text fits
+  fontMin:      10,
+  lineHeight:   1.4,               // × font size
+  minTime:      3.0,               // s on screen at least, plus perChar for each character
+  perChar:      0.04,
+  fadeIn:       0.25,              // s
+  fadeOut:      0.6,               // s
+};

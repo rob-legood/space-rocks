@@ -14,6 +14,7 @@ Space bucks (§) are spent at the Space Station between levels. The dock pane is
 - With `?level=N`, doors unlocked by earlier levels start open (no animation); pay-to-open doors start locked.
 - Navigation: arrow keys move through the grid (left/right wrap within a row, `??????` doors included); up from the top row selects the dock pane (LAUNCH turns from grey to white and the pane gets corner brackets) and down from it returns to the column you left. The pane starts selected every visit.
 - "Can't afford it" and "not available" messages replace the key hint at the bottom for `SHOP.messageDuration` seconds.
+- **Room intro:** when a door opens, its `intro` text shows in a small transmission window (header `NAME // NOW OPEN`, styled like the story panel) over the title block beside the LAUNCH pane. It never covers a door and takes no input. It stays while the cursor is on that door, and for at least `minTime + perChar × length` seconds, then fades and the title block returns. A door bought open replaces the current intro; free doors that open together on arrival take turns. Launching clears it. Settings are in `ROOM_INTRO` in `src/config.js`; the code is `_showRoomIntro` / `_updateRoomIntro` / `_renderRoomIntro` in `game.js`.
 - Layout, colours and timings are in `SHOP` in `src/config.js`; the code is the "Station upgrade doors" section of `game.js` (`_updateDoors`, `_selectDoor`, `_renderDoors`).
 
 ### EXTRA LIFE (`extraLife`, `"type": "life"`)
@@ -28,6 +29,7 @@ All doors are defined in `src/upgrades.json` under `doors`. Each entry has:
 |----------|------------|----------------------------------------------------------|
 | `id`     | string     | Internal key used by game logic                          |
 | `name`   | string     | Door name, shown under it once available                 |
+| `intro`  | string     | Optional: what the room does, in the story's voice, shown in the room-intro window when the door opens. Name the stat it upgrades; keep it to about 300 characters so it fits at full size |
 | `stat`   | string     | Short stat label shown inside the open door              |
 | `unit`   | string     | Optional suffix appended to values (e.g. `s`)            |
 | `unlockLevel` | number | The door becomes available after this level is cleared |

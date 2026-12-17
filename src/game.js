@@ -1,4 +1,4 @@
-import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, PAUSE, TITLE_MENU, EXPLOSION, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, DOPPEL, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON, SHIELD } from './config.js';
+import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, PAUSE, TITLE_MENU, EXPLOSION, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, DOPPEL, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON, SHIELD, ROOM_INTRO } from './config.js';
 import UPGRADES from './upgrades.json';
 import { getLevel } from './levels.js';
 import { Intro } from './intro.js';
@@ -93,6 +93,8 @@ export class Game {
     this._beacons             = [];
     this._salvageMessage      = null; // { text, timer } data-core banner
     this._shopMessage         = null; // { text, timer } station 'insufficient funds' banner
+    this._roomIntro           = null; // { door, age, leaving } the room-intro window, or null
+    this._roomIntroQueue      = [];   // doors opened together, waiting their turn in the window
     this._paused              = false; // pause overlay (see PAUSE); the state underneath is frozen
     this._pauseIndex          = 0;
     this._score        = 0;
@@ -352,6 +354,8 @@ export class Game {
     this._beacons             = [];
     this._salvageMessage      = null; // { text, timer } data-core banner
     this._shopMessage         = null; // { text, timer } station 'insufficient funds' banner
+    this._roomIntro           = null; // { door, age, leaving } the room-intro window, or null
+    this._roomIntroQueue      = [];   // doors opened together, waiting their turn in the window
     this._paused              = false; // pause overlay (see PAUSE); the state underneath is frozen
     this._pauseIndex          = 0;
     this.ship.radius = SHIP.size * 0.7;
@@ -396,6 +400,8 @@ export class Game {
     this._doorConfirm     = null;
     this._doorAnims       = {};
     this._shopMessage     = null;
+    this._roomIntro       = null;
+    this._roomIntroQueue  = [];
     this.ship.vel  = { x: 0, y: 0 };
     this.ship.dead = false;
     this._state    = 'station';
@@ -453,6 +459,7 @@ export class Game {
       if (animate && !door.unlockCost) {
         this._doorAnims[door.id] = -delay;
         delay += SHOP.openStagger;
+        this._queueRoomIntro(door);
       }
     }
     if (delay > 0) playDoorOpen();
@@ -503,8 +510,10 @@ export class Game {
     if (!fire) return;
     if (this._doorIndex === LAUNCH_DOOR) {
       playMenuSelect();
-      this._stationPhase = 'launching';
-      this._stationTimer = 0;
+      this._stationPhase   = 'launching';
+      this._stationTimer   = 0;
+      this._roomIntro      = null;
+      this._roomIntroQueue = [];
       return;
     }
     this._selectDoor(this._doorAt(this._doorIndex));
@@ -529,6 +538,7 @@ export class Game {
         this._paidDoors[door.id] = true;
         this._doorAnims[door.id] = 0;
         playDoorOpen();
+        this._showRoomIntro(door);
       }
       return;
     }
@@ -554,6 +564,88 @@ export class Game {
     this._setShopMessage(`${name} COSTS ${sym}${cost}. YOU NEED ${sym}${cost - this._score} MORE.`);
     playMenuDeny();
     return false;
+  }
+
+  // ── Room intro window ─────────────────────────────────────────────────────
+  // A door bought open replaces whatever intro is showing; doors that open together on
+  // arrival take turns. See ROOM_INTRO in config.js.
+  _showRoomIntro(door) {
+    if (!door.intro) return;
+    this._roomIntro = { door, age: 0, leaving: 0 };
+  }
+
+  _queueRoomIntro(door) {
+    if (!door.intro) return;
+    if (this._roomIntro) this._roomIntroQueue.push(door);
+    else this._showRoomIntro(door);
+  }
+
+  // Stays while the cursor is on its door and until the reading time is up, then fades out.
+  // Coming back to the door while it fades brings it back.
+  _updateRoomIntro(dt) {
+    const intro = this._roomIntro;
+    if (!intro) return;
+    intro.age += dt;
+    const readFor  = ROOM_INTRO.minTime + intro.door.intro.length * ROOM_INTRO.perChar;
+    const watching = this._doorAt(this._doorIndex) === intro.door;
+    if (intro.age < readFor || watching) { intro.leaving = 0; return; }
+    intro.leaving += dt;
+    if (intro.leaving < ROOM_INTRO.fadeOut) return;
+    this._roomIntro = null;
+    const next = this._roomIntroQueue.shift();
+    if (next) this._showRoomIntro(next);
+  }
+
+  // 0–1: how much of the window is showing (the title block shows through the rest).
+  _roomIntroAlpha() {
+    const intro = this._roomIntro;
+    if (!intro) return 0;
+    return Math.min(1, intro.age / ROOM_INTRO.fadeIn) * (1 - intro.leaving / ROOM_INTRO.fadeOut);
+  }
+
+  _renderRoomIntro(ctx, alpha) {
+    const R = ROOM_INTRO;
+    const { door } = this._roomIntro;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle   = R.bg;
+    ctx.fillRect(R.x, R.y, R.w, R.h);
+    ctx.strokeStyle = R.border;
+    ctx.lineWidth   = 1.5;
+    ctx.strokeRect(R.x, R.y, R.w, R.h);
+
+    const innerX = R.x + R.pad;
+    const innerW = R.w - R.pad * 2;
+    let   curY   = R.y + R.pad - 4;
+    ctx.textAlign    = 'left';
+    ctx.textBaseline = 'top';
+    ctx.font         = R.headerFont;
+    ctx.fillStyle    = R.headerColor;
+    ctx.fillText(R.header.replace('{name}', door.name), innerX, curY);
+    curY += 20;
+    ctx.strokeStyle = R.ruleColor;
+    ctx.lineWidth   = 1;
+    ctx.beginPath();
+    ctx.moveTo(innerX, curY);
+    ctx.lineTo(innerX + innerW, curY);
+    ctx.stroke();
+    curY += 10;
+
+    // Shrink the font until the text fits, as the story panel does.
+    const bottom = R.y + R.h - R.pad + 4;
+    let size = R.fontSize;
+    let lines, lineHeight;
+    do {
+      ctx.font   = `${size}px "Courier New", monospace`;
+      lineHeight = Math.round(size * R.lineHeight);
+      lines      = wrapText(ctx, door.intro, innerW);
+    } while (curY + lines.length * lineHeight > bottom && --size >= R.fontMin);
+    ctx.fillStyle = R.textColor;
+    for (const line of lines) {
+      ctx.fillText(line, innerX, curY);
+      curY += lineHeight;
+    }
+    ctx.restore();
   }
 
   _setShopMessage(text) {
@@ -845,6 +937,8 @@ export class Game {
     this._beacons             = [];
     this._salvageMessage      = null; // { text, timer } data-core banner
     this._shopMessage         = null; // { text, timer } station 'insufficient funds' banner
+    this._roomIntro           = null; // { door, age, leaving } the room-intro window, or null
+    this._roomIntroQueue      = [];   // doors opened together, waiting their turn in the window
     this.ship.radius = SHIP.size * 0.7;
     this._warpPhase           = 'none';
     this._warpTimer           = 0;
@@ -2025,6 +2119,7 @@ export class Game {
       this._shopMessage.timer -= dt;
       if (this._shopMessage.timer <= 0) this._shopMessage = null;
     }
+    this._updateRoomIntro(dt);
     // The story window is up from arrival; SPACE closes it, even mid-docking.
     // If docking finishes first, the station waits in 'storytext' until it's closed.
     if (this._stationPhase === 'docking' || this._stationPhase === 'storytext') {
@@ -2315,10 +2410,12 @@ export class Game {
 
     if (this._storyOpen) this._renderStoryPanel(ctx);
 
-    {
+    const introAlpha = this._roomIntroAlpha();
+    if (introAlpha < 1) {
       const titleX = (px + pw + CANVAS.width) / 2;
       const titleY = py + ph / 2;
       ctx.save();
+      ctx.globalAlpha  = 1 - introAlpha;
       ctx.textAlign    = 'center';
       ctx.textBaseline = 'middle';
       ctx.font         = STATION.headingFont;
@@ -2337,6 +2434,7 @@ export class Game {
       ctx.fillText(name, titleX, titleY + STATION.levelNameY);
       ctx.restore();
     }
+    if (introAlpha > 0) this._renderRoomIntro(ctx, introAlpha);
 
     // Upgrade doors (hidden behind the story panel)
     if (!this._storyOpen) this._renderDoors(ctx);

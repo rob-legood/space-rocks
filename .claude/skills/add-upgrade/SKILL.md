@@ -17,6 +17,7 @@ Task: $ARGUMENTS
 ## Steps
 1. Add an entry to `src/upgrades.json` with these fields:
    - `id`, `name` (UPPERCASE door name), `stat` (short label inside the open door, ~12 chars) and optional `unit`
+   - `intro`: 2–4 sentences shown when the room opens. Say what the room does (name the stat in CAPS) in the story's voice: the Commander's dry humour, Engineering and the Quartermaster as running jokes. About 300 characters at most
    - `unlockLevel`: the door opens after this level is cleared; optional `unlockCost` makes it a pay-to-open door
    - the entry's position in `doors` is its grid slot (5 per row); keep the `current→next` text short enough for the door (~16 chars)
    - `levels[]`: index 0 is the free default
