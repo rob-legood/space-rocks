@@ -4,14 +4,14 @@ import { drawPolygon, wrap } from '../utils/canvas.js';
 
 // Ship outline in local space (nose at +x, stern at -x). Angle = 0 means
 // pointing right; the ship spawns at -PI/2 so it points up on screen.
-const SHIP_SHAPE = [
+export const SHIP_SHAPE = [
   { x: SHIP.size, y: 0 },
   { x: -SHIP.size * 0.7, y: -SHIP.size * 0.6 },
   { x: -SHIP.size * 0.4, y: 0 },
   { x: -SHIP.size * 0.7, y: SHIP.size * 0.6 },
 ];
 
-const FLAME_SHAPE = [
+export const FLAME_SHAPE = [
   { x: -SHIP.size * 0.4, y: -SHIP.size * 0.3 },
   { x: -SHIP.size * 1.0, y: 0 },
   { x: -SHIP.size * 0.4, y: SHIP.size * 0.3 },

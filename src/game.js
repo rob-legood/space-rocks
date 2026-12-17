@@ -1,4 +1,4 @@
-import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, PAUSE, TITLE_MENU, EXPLOSION, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON } from './config.js';
+import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, PAUSE, TITLE_MENU, EXPLOSION, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, DOPPEL, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON } from './config.js';
 import UPGRADES from './upgrades.json';
 import { getLevel } from './levels.js';
 import { Intro } from './intro.js';
@@ -8,6 +8,7 @@ import { Asteroid } from './entities/asteroid.js';
 import { Enemy } from './entities/enemy.js';
 import { Drone } from './entities/drone.js';
 import { Stealth } from './entities/stealth.js';
+import { Doppel } from './entities/doppel.js';
 import { Bomber } from './entities/bomber.js';
 import { Cargo } from './entities/cargo.js';
 import { Salvage } from './entities/salvage.js';
@@ -26,6 +27,7 @@ import {
   playFire, playBang, playExplosion, playEnemyExplosion, playHit, playShieldHit,
   playCoinCollect, playCoinDestroy, playCargoDestroy, playEnemyFire,
   playStealthFire, playStealthDestroy, playDroneDestroy,
+  playDoppelFire, playDoppelLearn,
   playMissileLaunch, playMissileExplode, playBomberDestroy,
   playWarpOut, playWarpIn,
   playCivilianWarp, playCivilianDestroy, playCivilianAttach, playSalvageComplete,
@@ -74,6 +76,7 @@ export class Game {
     this._bombers             = [];
     this._missiles            = [];
     this._bomberFragments     = [];
+    this._doppels             = [];
     this._cargos              = [];
     this._splinterParticles   = [];
     this._mines               = [];
@@ -280,6 +283,7 @@ export class Game {
       this._bombers              = [];
       this._missiles             = [];
       this._bomberFragments      = [];
+      this._doppels              = [];
       this._civilians            = [];
       this.ship.radius = SHIP.size * 0.7;
       this.ship.dead = true;
@@ -329,6 +333,7 @@ export class Game {
     this._bombers             = [];
     this._missiles            = [];
     this._bomberFragments     = [];
+    this._doppels             = [];
     this._cargos              = [];
     this._splinterParticles   = [];
     this._mines               = [];
@@ -678,6 +683,7 @@ export class Game {
     this._bombers             = [];
     this._missiles            = [];
     this._bomberFragments     = [];
+    this._doppels             = [];
     this._splinterParticles   = [];
     this._mines               = [];
     this._shockwaves          = [];
@@ -728,7 +734,7 @@ export class Game {
       this._entryWormhole = null;
       this._invulnTimer   = INVULN.invulnDuration;
       this._state         = 'playing';
-      playMusic(this._drones.length > 0 || this._stealth.length > 0 || this._bombers.length > 0 ? 'enemy' : 'playing');
+      playMusic(this._hostileCount() > 0 ? 'enemy' : 'playing');
     }
   }
 
@@ -1064,7 +1070,7 @@ export class Game {
             { size: entry.size, speed: entry.speed },
           ));
         }
-      } else if (entry.type === 'stealth' || entry.type === 'drone' || entry.type === 'bomber') {
+      } else if (entry.type === 'stealth' || entry.type === 'drone' || entry.type === 'bomber' || entry.type === 'doppel') {
         for (let i = 0; i < (entry.count ?? 1); i++) {
           let x, y;
           do {
@@ -1174,15 +1180,44 @@ export class Game {
         this._bombers.push(b);
         return b;
       }
+      case 'doppel': {
+        // Copies fly the player's profile: they start facing the way the player faces.
+        const d = new Doppel(x, y, {
+          hp:        entry.hp        ?? (entry.boss ? DOPPEL.boss.hp : DOPPEL.hp),
+          boss:      entry.boss      ?? false,
+          echoDelay: entry.echoDelay ?? DOPPEL.echoDelay,
+          learnTime: entry.learnTime ?? DOPPEL.learnTime,
+          angle:     this.ship.angle,
+          ...this._lootOpts({ ...DOPPEL, ...entry }),
+        });
+        this._doppels.push(d);
+        return d;
+      }
       default:
         console.warn(`Spawn type '${type}' can't be spawned as a hostile; skipping.`);
         return null;
     }
   }
 
+  // Damage a doppel: hit spark and sound, or the "learned" chirp when an echo wakes up.
+  _hitDoppel(d, damage, at) {
+    const { dead, learned } = d.hit(damage);
+    if (dead) return;
+    this._spawnHitParticles(at);
+    if (learned) playDoppelLearn();
+    else playHit();
+  }
+
   _hostileAlive(h) {
     return this._enemies.includes(h) || this._drones.includes(h) ||
-           this._stealth.includes(h) || this._bombers.includes(h);
+           this._stealth.includes(h) || this._bombers.includes(h) ||
+           this._doppels.includes(h);
+  }
+
+  // Live hostiles of every kind: drives the 'enemy' / 'playing' music switch.
+  _hostileCount() {
+    return this._enemies.length + this._drones.length + this._stealth.length +
+           this._bombers.length + this._doppels.length;
   }
 
   // Landing points for a beacon's wave: evenly spaced on a ring around it,
@@ -1225,7 +1260,7 @@ export class Game {
       } else if (b.state === 'springing') {
         b.springTimer -= dt;
         if (b.springTimer <= 0) {
-          const hadEnemies = this._enemies.length + this._drones.length + this._stealth.length + this._bombers.length > 0;
+          const hadEnemies = this._hostileCount() > 0;
           let k = 0;
           for (const entry of b.wave) {
             for (let i = 0; i < (entry.count ?? 1); i++) {
@@ -2124,7 +2159,9 @@ export class Game {
     else this._fireBuffer = Math.max(0, this._fireBuffer - dt);
     const cooldown = this._getUpgradeValue('rechargeCooldown');
     const wantFire = this.input.fire || this._fireBuffer > 0;
+    let playerFired = false; // echo doppels replay this
     if (!this.ship.dead && wantFire && this._fireTimer >= cooldown && !this._inPlasma) {
+      playerFired = true;
       this.bullets.push(new Bullet(this.ship));
       playFire();
       // Carry at most one frame of overshoot so held fire keeps an even cadence.
@@ -2233,7 +2270,7 @@ export class Game {
         if (p.timer <= 0) ready.push(p);
       }
       this._pendingEnemySpawns = this._pendingEnemySpawns.filter(p => p.timer > 0);
-      const hadEnemies = this._enemies.length > 0;
+      const hadEnemies = this._hostileCount() > 0;
       for (const p of ready) {
         let x, y;
         do {
@@ -2242,7 +2279,7 @@ export class Game {
         } while (Math.hypot(x - this.ship.pos.x, y - this.ship.pos.y) < ASTEROID.safeRadius);
         this._spawnHostile('enemy', x, y, p);
       }
-      if (!hadEnemies && this._enemies.length > 0) playMusic('enemy');
+      if (!hadEnemies && this._hostileCount() > 0) playMusic('enemy');
     }
 
     // Update enemies and collect any shots they fire.
@@ -2276,6 +2313,43 @@ export class Game {
       bm.update(dt, this.bounds);
       const m = bm.tryFire(this.ship.pos, this.bounds);
       if (m) { this._missiles.push(m); playMissileLaunch(); }
+    }
+
+    // Doppels: echoes replay the player's inputs from echoDelay ago; learned ones
+    // steer themselves. Both use the player's current thrust and recharge upgrades.
+    {
+      const alive = !this.ship.dead;
+      const doppelCtx = {
+        player: {
+          left:   alive && this.input.left,
+          right:  alive && this.input.right,
+          thrust: alive && this.input.thrust,
+          fired:  playerFired,
+        },
+        target:      alive && this._warpPhase === 'none' ? this.ship : null,
+        thrustAccel: this._getUpgradeValue('thrustAccel'),
+        cooldown,
+        asteroids:   this.asteroids,
+      };
+      const printed = [];
+      for (const d of this._doppels) {
+        d.update(dt, this.bounds, doppelCtx);
+        const shot = d.takeShot();
+        if (shot) { this._enemyBullets.push(shot); playDoppelFire(); }
+        if (d.prints > 0) { printed.push([d, d.prints]); d.prints = 0; }
+      }
+      // The Original prints echo copies of you around itself.
+      for (const [d, n] of printed) {
+        const base = Math.random() * Math.PI * 2;
+        for (let i = 0; i < n; i++) {
+          const a = base + (i / n) * Math.PI * 2;
+          const p = { x: d.pos.x + Math.cos(a) * DOPPEL.boss.printOffset,
+                      y: d.pos.y + Math.sin(a) * DOPPEL.boss.printOffset };
+          wrap(p, this.bounds.width, this.bounds.height);
+          this._spawnHostile('doppel', p.x, p.y, { hp: DOPPEL.boss.printHp, minCoins: 0, maxCoins: 0, minPlatinum: 0, maxPlatinum: 0 });
+        }
+        playWarpIn();
+      }
     }
 
     // Missiles: home toward ship, age out.
@@ -2535,6 +2609,42 @@ export class Game {
     });
     const bomberGone = bomberCountBefore > 0 && this._bombers.length === 0;
 
+    // Player bullets vs doppels (immune only while materialising).
+    for (const b of this.bullets) {
+      if (b.dead) continue;
+      for (const d of this._doppels) {
+        if (d.vulnerable && circlesOverlap(b, d, this.bounds)) {
+          b.dead = true;
+          this._hitDoppel(d, b.damage, b.pos);
+          break;
+        }
+      }
+    }
+    // Doppels vs asteroids: they fly into rocks the way you would (the echo can be baited).
+    for (const d of this._doppels) {
+      if (!d.bumpable || d.hp <= 0) continue;
+      for (const a of this.asteroids) {
+        if (circlesOverlap(a, d, this.bounds)) {
+          const away = this._wrappedDelta(a.pos, d.pos);
+          d.bounceFrom(away.x, away.y);
+          this._hitDoppel(d, 1, d.pos);
+          break;
+        }
+      }
+    }
+    const doppelCountBefore = this._doppels.length;
+    this._doppels = this._doppels.filter(d => {
+      if (d.hp <= 0) {
+        // It explodes the same way you would.
+        this._explodeHostile(d, { segments: d.outline(), color: d.boss ? DOPPEL.boss.color : DOPPEL.color, sound: false });
+        this._spawnResources(d.pos, d);
+        playExplosion();
+        return false;
+      }
+      return true;
+    });
+    const doppelGone = doppelCountBefore > 0 && this._doppels.length === 0;
+
     // Player bullets vs missiles.
     const deadMissiles = new Set();
     for (const b of this.bullets) {
@@ -2551,10 +2661,8 @@ export class Game {
     }
     this._missiles = this._missiles.filter(m => !deadMissiles.has(m));
 
-    if ((enemiesGone && this._drones.length === 0 && this._stealth.length === 0 && this._bombers.length === 0) ||
-        (dronesGone  && this._enemies.length === 0 && this._stealth.length === 0 && this._bombers.length === 0) ||
-        (stealthGone && this._enemies.length === 0 && this._drones.length  === 0 && this._bombers.length === 0) ||
-        (bomberGone  && this._enemies.length === 0 && this._drones.length  === 0 && this._stealth.length === 0)) playMusic('playing');
+    if ((enemiesGone || dronesGone || stealthGone || bomberGone || doppelGone) &&
+        this._hostileCount() === 0) playMusic('playing');
 
     // Pickup magnet: steer nearby coins, platinum and dilithium toward the ship.
     if (!this.ship.dead) {
@@ -2845,6 +2953,15 @@ export class Game {
           }
         }
       }
+      // Ship vs doppel: a collision with yourself (not while it's still materialising).
+      if (!this.ship.dead) {
+        for (const d of this._doppels) {
+          if (!d.materialising && circlesOverlap(this.ship, d, this.bounds)) {
+            this._killShip();
+            break;
+          }
+        }
+      }
     }
 
     // Asteroids vs free civilians.
@@ -2962,7 +3079,7 @@ export class Game {
     }
     this._civilians = this._civilians.filter(c => !c.dead);
 
-    // Level complete: all required asteroids, enemies, drones, stealth, mines and comets cleared, and every beacon sprung and its wave beaten.
+    // Level complete: all required asteroids, enemies, drones, stealth, bombers, doppels, mines and comets cleared, and every beacon sprung and its wave beaten.
     if (this._state === 'playing' &&
         this.asteroids.filter(a => !a.optional).length === 0 &&
         this._enemies.length === 0 &&
@@ -2970,6 +3087,7 @@ export class Game {
         this._drones.length === 0 &&
         this._stealth.length === 0 &&
         this._bombers.length === 0 &&
+        this._doppels.length === 0 &&
         this._missiles.length === 0 &&
         this._mines.length === 0 &&
         this._comets.length === 0 &&
@@ -3145,6 +3263,7 @@ export class Game {
     for (const d of this._drones) d.draw(ctx, this.bounds);
     for (const s of this._stealth) s.draw(ctx, this.bounds);
     for (const bm of this._bombers) bm.draw(ctx, this.bounds);
+    for (const d of this._doppels) d.draw(ctx, this.bounds);
 
     // Hostile death: flash rings, then hull debris fading out.
     ctx.save();
@@ -3248,9 +3367,9 @@ export class Game {
     ctx.fillStyle = CANVAS.stroke;
     for (const b of this.bullets) b.draw(ctx);
 
-    // Enemy bullets drawn in red.
-    ctx.fillStyle = ENEMY.color;
+    // Enemy bullets: red unless the shooter set its own colour (doppels).
     for (const b of this._enemyBullets) {
+      ctx.fillStyle = b.color ?? ENEMY.color;
       ctx.beginPath();
       ctx.arc(b.pos.x, b.pos.y, b.radius, 0, Math.PI * 2);
       ctx.fill();

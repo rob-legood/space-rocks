@@ -499,6 +499,64 @@ export const DRONE = {
   sparkColor:       '#4ef',
 };
 
+// Doppel: a printed copy of the player's ship (src/entities/doppel.js). It starts as an
+// ECHO that replays the player's own inputs from echoDelay seconds ago, then LEARNS
+// (on its first hit, or after learnTime) and switches to a steering AI. Both modes use
+// the player's ship physics and the player's current THRUST / RECHARGE upgrade values.
+// `boss: true` (L40, the Original) starts in AI mode and runs the boss phases below.
+export const DOPPEL = {
+  hp:                 3,
+  color:              '#fd4',  // "Rusty Lemon" yellow, so it never reads as the player's white ship
+  echoAlpha:          0.55,    // echo mode draws translucent and dashed, like a recording
+  echoDash:           [5, 4],
+  hitFlashColor:      '#fff',
+  hitFlashDuration:   0.12,
+  echoDelay:          1.5,     // s behind the player's inputs while echoing
+  learnTime:          15,      // s of echoing before it learns on its own
+  learnRingDuration:  0.6,     // s the "learned" ring expands
+  learnRingRadius:    40,      // px final radius of that ring
+  warpInDuration:     0.8,     // s materialising (invulnerable, frozen) after spawning
+  warpRingRadius:     36,      // px ring that collapses onto it while materialising
+  blinkRate:          14,      // Hz blink after an asteroid bump (cosmetic: bullets still hit)
+  bumpCooldown:       1.0,     // s before another asteroid bump can cost hp (each bump costs 1)
+  bumpSpeed:          160,     // px/s it is knocked away from the rock
+  // AI steering (positions are toroidal deltas to the player)
+  standoff:           230,     // px it tries to hold from the player
+  closeDistance:      120,     // px inside which it turns and backs off
+  thrustCone:         0.5,     // rad: thrusts only when facing within this of its target heading
+  fireCone:           0.14,    // rad: fires only when aimed within this
+  fireRange:          520,     // px
+  aimError:           0.08,    // rad random spread per AI shot
+  cooldownMult:       1.6,     // × the player's recharge cooldown
+  thrustMult:         0.85,    // × the player's thrust acceleration
+  jukeMinInterval:    1.4,     // s between sideways dodges
+  jukeMaxInterval:    2.6,
+  jukeDuration:       0.55,    // s of turning 90° and thrusting
+  avoidMargin:        45,      // px of clearance it keeps from asteroid edges
+  bullet: {
+    speed:       420,   // px/s (the player's is 520, so its shots stay dodgeable)
+    maxDistance: 560,
+    maxAge:      1.35,
+    radius:      2,
+  },
+  // Default loot when the spawn entry gives none.
+  minCoins: 8, maxCoins: 16, minPlatinum: 1, maxPlatinum: 3, minDilithium: 0, maxDilithium: 0,
+  boss: {
+    color:          '#fa3',      // brighter amber, with an inner hull outline
+    innerScale:     0.5,
+    cooldownMult:   0.9,
+    thrustMult:     1.0,
+    aimError:       0.05,
+    printAt:        [0.66, 0.33], // hp fractions at which it prints echo copies of you
+    printCount:     2,
+    printHp:        2,
+    printOffset:    60,          // px from the boss where the copies materialise
+    surrenderAt:    0.1,         // hp fraction below which it stops firing and drifts
+    surrenderSpin:  0.6,         // rad/s slow tumble while surrendered
+    hp:             200,         // default when a boss entry gives no hp
+  },
+};
+
 export const CIVILIAN = {
   size:               10,   // visual size (player is 14)
   radius:              7,   // collision radius when free

@@ -31,7 +31,7 @@
 //   'beacon'     — fake distress beacon; hover to hail, springs an ambush wave, pays a draining jackpot - DONE!
 //   'salvage'    — derelict ship; fly close and the salvage beam strips it for loot + optional data-core message - DONE!
 //   'mothership' — boss-class, periodically spawns drones
-//   'doppel'     — special enemy: AI copy of the player ship
+//   'doppel'     — copy of the player ship: echoes your inputs, then learns and hunts (boss: true = the Original) - DONE!
 //
 // SUGGESTED NEW CURRENCY TIERS (These have been implemented):
 //   §  — Space Bucks (existing)
@@ -739,7 +739,7 @@ export const LEVELS = [
     title: 'Level 40: Yourself',
     spawn: [
       { type: 'large', count: 2 },
-      { type: 'doppel', count: 1, speed: 90, hp: 200, size: 220, minCoins: 80, maxCoins: 140, minPlatinum: 20, maxPlatinum: 35, minDilithium: 4, maxDilithium: 8 },
+      { type: 'doppel', count: 1, boss: true, hp: 200, minCoins: 80, maxCoins: 140, minPlatinum: 20, maxPlatinum: 35, minDilithium: 4, maxDilithium: 8 },
       { type: 'drone', count: 6 },
     ],
     storytext: story`
@@ -970,14 +970,18 @@ export const LEVEL_ZERO = {
   id: 0,
   title: 'Level 0: Dev Sandbox',
   spawn: [
-    { type: 'massive', count: 1 },
+    { type: 'massive', count: 2 },
+          { type: 'dangerous', count: 2 },)
+          
+//    { type: 'doppel', count: 1 },
+//    { type: 'doppel', count: 1, boss: true, hp: 30 },
 //    { type: 'enemy', count: 1, speed: 40, shotInterval: 2, minSpawnTime: 2, maxSpawnTime: 4, hp: 1, size: 15, shield: 2, minCoins: 5, maxCoins: 10 },
 //    { type: 'large', count: 2 },
 //    { type: 'civilian', count: 2, reward: 50 },
-//    { type: 'drone', count: 5 },
+    { type: 'drone', count: 5 },
 //    { type: 'plasmacloud', count: 1, size: 110, speed: 60 },
-    { type: 'salvage', count: 3, message: 'Sandbox data core: this is a test message long enough to wrap onto a second line of the banner.' },
-    { type: 'beacon', count: 1, wave: [{ type: 'enemy', count: 2, hp: 1 }, { type: 'drone', count: 2 }] },
+//    { type: 'salvage', count: 3, message: 'Sandbox data core: this is a test message long enough to wrap onto a second line of the banner.' },
+//    { type: 'beacon', count: 1, wave: [{ type: 'enemy', count: 2, hp: 1 }, { type: 'drone', count: 2 }] },
 
 //    { type: 'stealth', count: 3 },
 //    { type: 'large', count: 0, maxCoins: 10, maxCoins: 10, minPlatinum: 0, maxPlatinum: 0, minDilithium: 0, maxDilithium: 0 },

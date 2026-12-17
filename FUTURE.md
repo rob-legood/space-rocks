@@ -31,7 +31,14 @@ It's different from `civilian`, which is an escort that attaches to the ship. A 
 - Could start life as a beacon with `real: true` that releases the pod instead of an ambush.
 
 ### Remaining planned spawn types
-`mothership`, `shielded`, `doppel`. `npm run check:levels` lists the levels that are waiting on each.
+`mothership`, `shielded`. `npm run check:levels` lists the levels that are waiting on each.
+
+### Doppel follow-ups (the doppel itself shipped)
+- **L39 spin-off:** once doppels have appeared, drones lead their shots (they "learn from the doppels"). This is a small drone change.
+- Its bullets could break asteroids too, making the field messier.
+- It could steal coins with its own magnet and drop them when killed.
+- Draw the backwards-N hull joke, mirrored on the copy.
+- Allow `doppel` in beacon waves (`BEACON.waveTypes`; `_spawnHostile` already builds it).
 
 ---
 

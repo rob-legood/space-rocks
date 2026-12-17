@@ -181,6 +181,19 @@ export function playStealthFire() {
   noiseBurst(480, 3.5, 0.10, 0.14);
 }
 
+export function playDoppelFire() {
+  // Your own laser, a fifth lower and thinner: recognisable, but not quite you.
+  sweep('triangle', 1870, 670, 0.03, 0.12);
+  sweep('sine', 930, 130, 0.10, 0.18);
+}
+
+export function playDoppelLearn() {
+  // The copy wakes up: a rising two-step chirp over a soft static burst.
+  sweep('square', 330, 660, 0.12, 0.14);
+  sweep('square', 660, 1320, 0.16, 0.10);
+  noiseBurst(1200, 2.0, 0.20, 0.18);
+}
+
 export function playShieldHit() {
   // Resonant energy deflection — glassy high-pitched ping with a brief shimmer.
   sweep('sine', 1900, 700, 0.22, 0.28);

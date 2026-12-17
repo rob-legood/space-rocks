@@ -94,6 +94,26 @@ Enemies do not count toward level completion (all non-optional asteroid types mu
 | `shockwaveRadius`   | number | 160       | Max radius the shockwave expands to (px)      |
 | `shockwaveSpeed`    | number | 220       | How fast the shockwave expands (px/s)         |
 
+**Doppel entries**: a printed copy of the player's ship, drawn in yellow. It uses the player's ship physics and the player's current THRUST POWER and RECHARGE SPEED upgrade values, so it keeps pace as the player upgrades. It materialises over `DOPPEL.warpInDuration`, facing the way the player faces (immune and harmless while a ring collapses onto it), then runs in one of two modes:
+- **Echo** (translucent, dashed outline): it records the player's left, right and thrust inputs and replays them `echoDelay` seconds later, firing exactly when the player fired. It flies the player's own arc, so the player can bait it into rocks or into their own crossfire.
+- **AI** (solid outline): on its first hit, or after `learnTime` seconds, a ring bursts out and a chirp plays as it *learns*. From then on it steers with the same left/right/thrust controls, leads its shots, holds about `DOPPEL.standoff` px, backs off when too close, jukes sideways and avoids asteroids. Its fire rate is the player's cooldown × `DOPPEL.cooldownMult`.
+
+Its yellow bullets kill the ship. Touching it costs a life. Asteroids bump it away and cost it 1 hp (at most once per `DOPPEL.bumpCooldown`). It dies with the player's own death sound and hull debris. **Doppels block level completion.** With `boss: true` it is **the Original** (L40): amber with an inner hull outline, in AI mode from the start, with a sharper aim and faster fire. At 66% and 33% hp it prints 2 echo copies of the player around itself (2 hp, no loot). Below 10% it stops firing and drifts. Defaults live in `DOPPEL` in `src/config.js`.
+
+| Doppel option    | Type    | Default        | Description                                              |
+|------------------|---------|----------------|----------------------------------------------------------|
+| `count`          | number  | —              | Number of doppels to place                               |
+| `hp`             | number  | 3 (boss: 200)  | Hit points                                               |
+| `boss`           | boolean | false          | The Original: AI from the start, prints copies, surrenders |
+| `echoDelay`      | number  | 1.5            | Seconds the echo lags the player's inputs                |
+| `learnTime`      | number  | 15             | Seconds of echoing before it learns without being hit    |
+| `minCoins`       | number  | 8              | Min space bucks dropped on death                         |
+| `maxCoins`       | number  | 16             | Max space bucks dropped on death                         |
+| `minPlatinum`    | number  | 1              | Min platinum dropped on death                            |
+| `maxPlatinum`    | number  | 3              | Max platinum dropped on death                            |
+| `minDilithium`   | number  | 0              | Min dilithium dropped on death                           |
+| `maxDilithium`   | number  | 0              | Max dilithium dropped on death                           |
+
 ### Story text
 
 `storytext` is written with the `story` tag from `src/utils/story.js`, so you can type plain prose with no escaping:
@@ -233,8 +253,8 @@ A scratch level for testing new entities and combinations. Its contents change o
 - L33 introduces shielded asteroids (not yet implemented).
 - L34 introduces plasma cloud hazards (not yet implemented).
 - L35 is the Act IV midpoint boss — The Queen — with a mothership (not yet implemented).
-- L37 introduces the doppel enemy (not yet implemented; AI copy of the player ship).
-- L40 is the Act IV climax — fighting a powered-up version of yourself.
+- L37 introduces the doppel: a copy of the player's ship that echoes their inputs, then learns and hunts.
+- L40 is the Act IV climax: the Original (`doppel` with `boss: true`), ship-sized, printing echo copies as it weakens.
 
 ---
 
