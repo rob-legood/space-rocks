@@ -11,7 +11,13 @@ import { drawAtWrappedPositions, wrap } from '../utils/canvas.js';
 //   - the death timeline: hp 0 → dying (chained 'blast' events, tumbling, no
 //     longer solid) → `finished`, when the game plays the final explosion and loot
 // The game drains shots with takeShots() and events with takeEvents() every frame,
-// so entity code never touches game state.
+// so entity code never touches game state. Events a subclass can queue with emit():
+//   { type: 'taunt', text }              banner with the boss's title
+//   { type: 'sfx', name }                a sound from the game's BOSS_SOUNDS table
+//   { type: 'spawnAsteroid', rock }      add an Asteroid the boss built to the field
+//   { type: 'crumbleAsteroids', rocks }  remove these asteroids, no loot
+//   { type: 'shed', at }                 platinum glitter particles
+//   { type: 'loot', at, loot }           drop loot ({ minCoins, maxPlatinum, ... })
 //
 // Subclasses override think() (movement and attacks), drawBody(), and the hooks
 // onPhase(), onPartDestroyed() and onDeath(). The base think() is the placeholder
@@ -149,6 +155,10 @@ export class Boss {
     return s;
   }
 
+  emit(event) {
+    this._events.push(event);
+  }
+
   takeEvents() {
     const e = this._events;
     this._events = [];
@@ -162,6 +172,7 @@ export class Boss {
     if (!(force ? this.vulnerable : this.exposed)) return { dead: false, blocked: true };
     this.hp = Math.max(0, this.hp - damage);
     this.hitFlash = BOSS.hitFlashDuration;
+    this.onHit(damage);
     if (this.hp > 0) {
       const frac = this.hp / this.maxHp;
       while (this.phase < this.phases.length && frac <= this.phases[this.phase].at) {
@@ -200,6 +211,7 @@ export class Boss {
   }
 
   // Hooks for subclasses.
+  onHit(_damage) {}
   onPhase(_index, _phase) {}
   onPartDestroyed(_part) {}
   onDeath() {}

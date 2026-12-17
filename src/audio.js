@@ -201,6 +201,31 @@ export function playBossPhase() {
   noiseBurst(90, 0.6, 0.6, 0.5);
 }
 
+export function playWhipCrack() {
+  // The Wrangler's whip: a whoosh rising into a sharp crack.
+  sweep('sine', 300, 1400, 0.10, 0.12);
+  noiseBurst(4200, 2.5, 0.06, 0.9);
+  noiseBurst(2400, 1.2, 0.12, 0.35);
+}
+
+export function playRockVent() {
+  // Rocks vented from a hold: a hollow thump and a gravelly hiss.
+  sweep('triangle', 140, 50, 0.25, 0.35);
+  noiseBurst(900, 0.7, 0.35, 0.4);
+}
+
+export function playLasso() {
+  // Tethers lock on: a falling twang.
+  sweep('sawtooth', 520, 260, 0.25, 0.12);
+  sweep('sine', 780, 390, 0.30, 0.10);
+}
+
+export function playTetherSnap() {
+  // A tether parts: a bright snap and a falling twang.
+  noiseBurst(3000, 2.0, 0.05, 0.5);
+  sweep('sawtooth', 700, 180, 0.18, 0.12);
+}
+
 export function playShieldHit() {
   // Resonant energy deflection — glassy high-pitched ping with a brief shimmer.
   sweep('sine', 1900, 700, 0.22, 0.28);

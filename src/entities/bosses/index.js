@@ -1,10 +1,13 @@
 import { Boss } from '../boss.js';
+import { Wrangler } from './wrangler.js';
 
 // Boss registry: BOSS.roster name → Boss subclass. To build a boss, add its class
 // file here (extending Boss: think(), drawBody(), onPhase(), onPartDestroyed(),
 // onDeath()) and register it. A roster name with no class uses the base Boss, the
 // placeholder behaviour, so its level still plays.
-export const BOSS_CLASSES = {};
+export const BOSS_CLASSES = {
+  wrangler: Wrangler,
+};
 
 export function createBoss(name, x, y, opts = {}) {
   const Cls = BOSS_CLASSES[name] ?? Boss;

@@ -719,6 +719,74 @@ export const BOSS = {
   },
 };
 
+// L5 boss (src/entities/bosses/wrangler.js): herds large rocks at the ship on
+// tethers and whips small rocks at it. Look, phases and taunts: BOSS.roster.wrangler.
+export const WRANGLER = {
+  // Movement: circles the ship at a standoff; flees in a panic once its tethers are gone.
+  speed:          40,    // px/s
+  steer:          1.5,   // per s: how quickly its velocity turns toward the desired one
+  standoff:       260,   // px it keeps from the ship
+  orbit:          0.7,   // share of its speed spent circling the ship rather than closing in
+  panicSpeed:     95,    // px/s fleeing (phase 1, after losing every tether)
+  panicTaunt:     'Whoa. WHOA. Easy there, partner!',
+  // Hull: a stetson seen from above (fractions of its radius).
+  brimSquash:     0.8,   // brim ellipse: height / width
+  crownWidth:     0.5,
+  crownHeight:    0.36,
+  bandWidth:      0.58,
+  tether: {
+    count:          3,     // rocks it lassos when it arrives
+    sizes:          ['large', 'massive'],
+    accel:          28,    // px/s² pull on a tethered rock toward the ship
+    spread:         70,    // px: each rock aims at its own point around the ship, so they close in from several sides
+    maxSpeed:       65,    // px/s cap on a tethered rock
+    leash:          300,   // px: beyond this from the boss, the rock is reeled back in
+    leashAccel:     60,    // px/s²
+    emitterRadius:  9,     // sub-part (hp below): shoot it to cut that tether
+    emitterHp:      2,
+    emitterDistance: 0.75, // × radius from the centre
+    emitterAngles:  [2.3, -2.3, Math.PI], // rad, boss-local (0 = its nose)
+    color:          '#d94',
+    alpha:          0.8,
+    dash:           [6, 5],
+    pulseRate:      3,     // Hz brightness pulse along the line
+  },
+  whip: {
+    range:          150,   // px beyond the hull: how far away it can grab a small rock
+    reachTime:      0.12,  // s for the whip to lash out to the rock
+    swingArc:       Math.PI * 1.1, // rad the rock is swung through before the throw (the tell)
+    throwSpeed:     420,   // px/s, aimed at the ship's current position (no leading)
+    fastTime:       1.5,   // s a thrown rock keeps its throw speed
+    slowTime:       0.6,   // s it then takes to ease back down
+    slowSpeed:      100,   // px/s: a thrown rock's speed once it has slowed
+    firstDelay:     2,     // s after arriving before the first whip
+    anchor:         0.9,   // × radius: the whip hand, at its nose
+    segments:       10,
+    wave:           7,     // px sideways ripple along the whip
+    waveRate:       30,    // rad/s
+    color:          '#fda',
+    crackDuration:  0.15,  // s the crack burst shows at the release point
+    crackRadius:    14,
+  },
+  // Per phase (index = thresholds crossed: 0 above 50%, 1 Stampede, 2 Frenzy).
+  // produce: makes its own small rock when none is in reach.
+  phases: [
+    { cooldown: 5, swingTime: 0.35, produce: false },
+    { cooldown: 3, swingTime: 0.3,  produce: true  },
+    { cooldown: 1, swingTime: 0.25, produce: true  },
+  ],
+  stampede: {
+    count:      8,     // smalls vented at 50%
+    reachTime:  0.05,
+    swingTime:  0.16,
+    gap:        0.04,  // s between throws (~0.25 s a rock all told)
+  },
+  ventSpeed:      60,    // px/s outward speed of a rock it makes
+  madeRockCap:    12,    // live rocks it made; it stops making more at the cap
+  madeRockLoot:   { minCoins: 0, maxCoins: 1, minPlatinum: 0, maxPlatinum: 0, minDilithium: 0, maxDilithium: 0 },
+  phaseLoot:      { minCoins: 0, maxCoins: 0, minPlatinum: 1, maxPlatinum: 1, minDilithium: 0, maxDilithium: 0 },
+};
+
 export const CIVILIAN = {
   size:               10,   // visual size (player is 14)
   radius:              7,   // collision radius when free

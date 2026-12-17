@@ -118,6 +118,14 @@ Its bullets and hull kill the ship. **Bosses block level completion** until the 
 | `shield`         | number \| string \| object | none | Shield (see **Shields** below)        |
 | `minCoins` … `maxDilithium` | number | 0    | Loot burst on death                                 |
 
+**The Wrangler** (`name: 'wrangler'`, L5; `src/entities/bosses/wrangler.js`, tunables in `WRANGLER`): a stetson-shaped herder that fights with rocks, not bullets. It circles the ship at `WRANGLER.standoff`.
+- **Tethers:** when it arrives it lassos up to 3 large (or massive) rocks, nearest first, each from an emitter on its brim. Tethered rocks are steered at points around the ship and reeled back in past `tether.leash`. Shooting an emitter (2 hp) or breaking the rock frees it. Above 50% hp, losing every tether makes it **panic**: it shakes and flees the ship (only if it had tethers to start with).
+- **The whip:** when a small rock is within `whip.range` px of its hull and the cooldown is up, the whip lashes out, swings the rock around the hull (the tell) and throws it at the ship's *current* position at `whip.throwSpeed`. A thrown rock slows to normal speed after `whip.fastTime`. Shooting the rock mid-swing breaks the throw. Breaking the tethered rocks makes the smalls that feed the whip.
+- **50% Stampede:** it vents 8 small rocks and whips them out back to back, then makes its own ammo when none is in reach. Whip cooldown 5 s → 3 s.
+- **10% Frenzy:** cooldown 1 s.
+- **Limits:** at most `madeRockCap` (12) live rocks it made, worth 0–1 coins each. When it dies every one of them crumbles.
+- **Loot:** every hit sheds platinum glitter, and each phase drops 1 ₧.
+
 **Doppel entries**: a printed copy of the player's ship, drawn in yellow. It uses the player's ship physics and the player's current THRUST POWER and RECHARGE SPEED upgrade values, so it keeps pace as the player upgrades. It materialises over `DOPPEL.warpInDuration`, facing the way the player faces (immune and harmless while a ring collapses onto it), then runs in one of two modes:
 - **Echo** (translucent, dashed outline): it records the player's left, right and thrust inputs and replays them `echoDelay` seconds later, firing exactly when the player fired. It flies the player's own arc, so the player can bait it into rocks or into their own crossfire.
 - **AI** (solid outline): on its first hit, or after `learnTime` seconds, a ring bursts out and a chirp plays as it *learns*. From then on it steers with the same left/right/thrust controls, leads its shots, holds about `DOPPEL.standoff` px, backs off when too close, jukes sideways and avoids asteroids. Its fire rate is the player's cooldown × `DOPPEL.cooldownMult`.
@@ -212,7 +220,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 ## Current levels
 
-> **Boss behaviours are placeholders.** Every fifth level is a named boss fight: a `boss` entry with the shared HP bar, taunts and death sequence. Only L40's (the doppel Original) has its own behaviour so far. The others use the base `Boss` placeholder behaviour (drift and shoot) until their class is built (FUTURE.md, *Bosses*).
+> **Boss behaviours are placeholders.** Every fifth level is a named boss fight: a `boss` entry with the shared HP bar, taunts and death sequence. So far L5's (the Wrangler) and L40's (the doppel Original) have their own behaviour. The others use the base `Boss` placeholder behaviour (drift and shoot) until their class is built (FUTURE.md, *Bosses*).
 
 ### Act I — Last Captain Standing (L1–L10)
 
@@ -222,7 +230,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 | 2     | Of Coins and Concerns           | 1 massive · 1 large                                                                 |
 | 3     | The Paperwork                   | 2 massive · 1 large                                                                 |
 | 4     | Welcome Aboard the Rusty Lemon  | 2 massive · 2 large                                                                 |
-| 5     | The Wrangler                    | 3 large · **boss** (hp 12, speed 25, spawns 6–10 s, drops 25–35 coins + 2–4 ₧)    |
+| 5     | The Wrangler                    | 3 large · **Wrangler** (hp 50, size 60, spawns 3–5 s, drops 25–35 coins + 2–4 ₧)  |
 | 6     | Salvage Rights                  | 3 large · 4 salvage                                                                 |
 | 7     | Distress Becomes You            | 1 beacon (wave: 3 enemies, hp 1) · 2 large                                          |
 | 8     | The Suit From Sector 12         | 2 large · 5 enemies (hp 1, spawns 4–10 s)                                          |
@@ -231,7 +239,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 **Notes:**
 - L1–L4 open on massive asteroids (5 hits → 2 large): one on L1–L2, two on L3–L4.
-- L5 introduces the first named boss — The Wrangler.
+- L5 introduces the first named boss — The Wrangler, who tethers the three large rocks and whips small ones at the ship.
 - L6 introduces salvage: fly close to a derelict and the ship's salvage beam cuts it open. Each salvage level (6, 27, 36, 41) carries one data-core message.
 - L7 introduces the beacon: a fake distress call that springs an ambush of 3 enemies, with a draining jackpot for a fast clear.
 - L9 introduces fragile asteroids (purple; 1 shot → 10 small shards).

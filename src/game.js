@@ -30,6 +30,7 @@ import {
   playCoinCollect, playCoinDestroy, playCargoDestroy, playEnemyFire,
   playStealthFire, playStealthDestroy, playDroneDestroy,
   playDoppelFire, playDoppelLearn, playBossPhase,
+  playWhipCrack, playRockVent, playLasso, playTetherSnap,
   playMissileLaunch, playMissileExplode, playBomberDestroy,
   playWarpOut, playWarpIn,
   playCivilianWarp, playCivilianDestroy, playCivilianAttach, playSalvageComplete,
@@ -39,6 +40,14 @@ import {
   startThrust, stopThrust,
 } from './audio.js';
 import { playMusic, stopMusic, setMusicLevel, hasTrack } from './music.js';
+
+// Sounds a boss can ask for with an { type: 'sfx', name } event.
+const BOSS_SOUNDS = {
+  whipCrack:  playWhipCrack,
+  vent:       playRockVent,
+  lasso:      playLasso,
+  tetherSnap: playTetherSnap,
+};
 
 const LAUNCH_DOOR = -1; // _doorIndex when the dock pane (LAUNCH) is selected, above the door grid
 
@@ -1716,6 +1725,28 @@ export class Game {
       case 'blast':
         this._explodeHostile({ pos: ev.at, radius: ev.radius, vel: boss.vel }, { sound: false });
         playBang('large');
+        break;
+      case 'taunt':
+        banner(ev.text);
+        break;
+      case 'sfx':
+        BOSS_SOUNDS[ev.name]?.();
+        break;
+      case 'spawnAsteroid':
+        this.asteroids.push(ev.rock);
+        break;
+      case 'crumbleAsteroids': {
+        const gone = new Set(ev.rocks);
+        for (const a of this.asteroids) if (gone.has(a)) this._spawnSplinterParticles(a.pos);
+        this.asteroids = this.asteroids.filter(a => !gone.has(a));
+        if (gone.size) playRockVent();
+        break;
+      }
+      case 'shed':
+        this._spawnPlatinumParticles(ev.at);
+        break;
+      case 'loot':
+        this._spawnResources(ev.at, ev.loot);
         break;
     }
   }

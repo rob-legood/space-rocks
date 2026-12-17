@@ -135,7 +135,7 @@ export const LEVELS = [
     title: 'Level 5: The Wrangler',
     spawn: [
       { type: 'large', count: 3 },
-      { type: 'boss', name: 'wrangler', speed: 25, shotInterval: 1.8, minSpawnTime: 6, maxSpawnTime: 10, hp: 12, size: 110, minCoins: 25, maxCoins: 35, minPlatinum: 2, maxPlatinum: 4, minDilithium: 0, maxDilithium: 0 },
+      { type: 'boss', name: 'wrangler', minSpawnTime: 3, maxSpawnTime: 5, hp: 50, size: 60, minCoins: 25, maxCoins: 35, minPlatinum: 2, maxPlatinum: 4, minDilithium: 0, maxDilithium: 0 },
     ],
     storytext: story`
       Captain. We have eyes on it.
@@ -981,10 +981,14 @@ export const LEVEL_ZERO = {
 //    { type: 'dangerous', count: 2 },
 //    { type: 'doppel', count: 1 },
 //    { type: 'doppel', count: 1, boss: true, hp: 30 },
-//    { type: 'boss', name: 'wrangler', hp: 50, size: 110, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 5, maxCoins: 10 },
 //    { type: 'enemy', count: 1, speed: 40, shotInterval: 2, minSpawnTime: 2, maxSpawnTime: 4, hp: 1, size: 15, shield: 2, minCoins: 5, maxCoins: 10 },
-    { type: 'shielded', count: 2 },
-    { type: 'enemy', count: 1, shotInterval: 2, minSpawnTime: 2, maxSpawnTime: 3, hp: 2, shield: 'hollow' },
+    // The Wrangler, with 4 small rocks as its first whip ammo. Uncomment the large
+    // rocks to give it something to tether.
+    { type: 'boss', name: 'wrangler', title: 'The Wrangler', hp: 50, size: 60, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 5, maxCoins: 10 },
+    { type: 'small', count: 4 },
+//    { type: 'large', count: 2 },
+//    { type: 'shielded', count: 2 },
+//    { type: 'enemy', count: 1, shotInterval: 2, minSpawnTime: 2, maxSpawnTime: 3, hp: 2, shield: 'hollow' },
 //    { type: 'medium', count: 2, shield: 'mirror' },
 //    { type: 'large', count: 1, shield: 'fortress' },
 //    { type: 'drone', count: 3, shield: { preset: 'hollow', hp: 1, respawn: 0 } },
