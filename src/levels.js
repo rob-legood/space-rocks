@@ -15,6 +15,11 @@
 // mission starts. It opens with the aftermath of the previous
 // level and rolls into the briefing for the current one.
 //
+// BOSSES: every fifth level is a named boss fight. Except L40 (doppel boss),
+// the big high-hp `enemy` with a `size` override in those levels is a
+// PLACEHOLDER for the real boss; replace it when that boss is built
+// (see FUTURE.md, "Bosses").
+//
 // SUGGESTED NEW ENTITY TYPES used below (not yet implemented).
 // They are referenced in `spawn` so you can ctrl-F and wire them up:
 //

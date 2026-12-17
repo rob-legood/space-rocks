@@ -25,10 +25,10 @@ The beacon (v0.21) pays a draining jackpot. A second reward idea to layer on:
 
 ## Bosses
 
-Every fifth level is a boss fight, named in the level title, and the story builds each one up in the level before and pays it off in the level after. Except for L40 (the doppel Original), every boss is a scaled-up `enemy`: the same diamond that drifts and fires at random, with more hp and a bigger `size`. The ideas below come from each boss's story text; the quotes are lines from `levels.js`.
+Every fifth level is a boss fight, named in the level title, and the story builds each one up in the level before and pays it off in the level after. Only L40's boss (the doppel Original) is built. In every other boss level, the big, high-hp `enemy` entry with a `size` override is a **placeholder**, not the boss: it holds the slot (and the loot numbers) until the real boss exists. The ideas below come from each boss's story text; the quotes are lines from `levels.js`.
 
 ### Shared boss framework (build this first)
-- **A `boss` entity** (or a `boss: '<name>'` option) with a behaviour per boss, keeping the loot numbers the levels already set.
+- **A `boss` entity** (or a `boss: '<name>'` option) with a behaviour per boss. When a boss is built, it **replaces that level's placeholder `enemy` entry** and takes over the placeholder's loot numbers. The smaller escort enemies (e.g. L10's three hp-1 enemies) stay.
 - **A boss HP bar** at the top of the screen, with the boss's name from the level title. It shows a shield segment where there's a shield (see Shield follow-ups).
 - **Phases** at hp thresholds (e.g. 66% / 33%), each changing the attack pattern. A short banner can carry a taunt from the boss.
 - **A unique music track for every boss**, playing for the whole fight in place of the `enemy` track (L20 literally opens with "Boss music time"). There are no boss tracks yet. Each track should match its boss's character, and phases could shift the arrangement (e.g. add a layer or raise the tempo below 33% hp). Use the `add-music-track` skill, and add each track to SONGS.md. Starting points:
@@ -98,7 +98,7 @@ A "BIG structure, pulling rocks toward us … Stay out of the suck-zone." The le
 The doppel boss already does this. Follow-ups are listed under Doppel follow-ups.
 
 ### L45 The Architect: the builder
-"It's the one who built the warp tunnels … a vessel the size of a city. It has windows. The windows have people in them." "It designed the captain catapult." The level has a `mothership` plus a boss `enemy`.
+"It's the one who built the warp tunnels … a vessel the size of a city. It has windows. The windows have people in them." "It designed the captain catapult." The level has a `mothership` plus a placeholder boss `enemy`.
 - **It builds the arena mid-fight:** it lays pairs of warp tunnels (wormholes) that move rocks, bullets and the ship around. It builds turrets and walls, and its fabricator rebuilds destroyed parts until you kill the fabricator.
 - **The catapult:** it fires doppels at you (the level has one). This ties in the "printing captains" plot.
 - **Lit windows** are the weak points. They go dark as it takes damage.

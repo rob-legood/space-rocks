@@ -187,6 +187,8 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 ## Current levels
 
+> **Bosses are placeholders.** Every fifth level is a named boss fight, but only L40's (the doppel Original) is built. Elsewhere, the **boss** entry in these tables is a big, high-hp `enemy` with a `size` override standing in for the real boss. Each one gets replaced when its boss is built (FUTURE.md, *Bosses*).
+
 ### Act I — Last Captain Standing (L1–L10)
 
 | Level | Title                           | Spawn                                                                               |
