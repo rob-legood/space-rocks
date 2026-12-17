@@ -7,6 +7,26 @@ When a brainstorm produces ideas that don't get built straight away, add them he
 
 ## Next up
 
+### Naming cleanup: drop "Asteroids", rename "the Federation"
+Two renames, both for identity (and a prerequisite for *Road to Steam*, below).
+
+**1. Remove "Asteroids" as a name.** The game is Space Rocks; "Asteroids" is Atari's trademark. The common noun is fine (`asteroid`, `this.asteroids`, `_spawnInitialAsteroids`, the "asteroids if you will" line in the L2 story): only uses as a *title* or *reference to the 1979 game* go.
+- `package.json` / `package-lock.json`: `"name": "asteroids"` → `"space-rocks"`, and set `"version"` to the current release instead of `0.1.0`.
+- `README.md`: the `# Asteroids` title, the "modern take on the 1979 arcade classic" line, and the "⬜ Asteroids: large/medium/small…" checklist item. Rewrite the intro around Space Rocks' own pitch (the Rusty Lemon, the campaign, the bosses).
+- `SONGS.md` (`playing` track: "Inspired by the original 1979 Asteroids 'heartbeat'") and the matching comment in `src/music.js` ("Asteroids-inspired"): describe the track on its own terms.
+- Check the Cloudflare Pages project name and the GitHub repo description for the same (`index.html`'s `<title>` already says Space Rocks).
+
+**2. Rename "the Federation".** It reads too Star Trek and not campy enough. It appears about 40 times, all in story text in `src/levels.js`: `INTRO_TEXT` and the storytext of roughly L1–L50, plus compounds ("Federation HQ", "Federation marshals", "Federation Intelligence", "Federation patrol craft"). FUTURE.md quotes it once (the L20 Acquisitions Officer: "tried to buy the Federation").
+- **Leading choice: "Space Command"** (generic, 1950s-serial camp; the jokes carry it). Compounds read naturally ("Space Command HQ", "Space Command marshals", "Space Command Intelligence"), and "the company tried to buy Space Command" lands better than buying a Federation. It has no short form the way "the Feds" does, so use **"Command"** for repeat mentions ("Command sent a follow-up directive") and reword rather than find-and-replace. (US Space Command is a real military body; fine as a generic in-story faction name.)
+- Other candidates considered, if it doesn't sit right once the story is reread. The name should fit the running jokes: paperwork (Form 7-J in triplicate), corporate memos ("Operation: Bad Idea") and a bureaucracy that turns out to be running the captain catapult:
+  - **The Spaceways Authority** ("the Authority"): a transit bureaucracy that owns the warp tunnels.
+  - **The Interstellar Commerce & Compliance Bureau (ICCB)**: an acronym the captain can mangle.
+  - **The Galactic Hauling Commission**: fits a cargo captain's life.
+  - **The Consolidated Starlanes Concern**: sounds like a company, which sharpens the late reveal.
+  - **Space Management** (always capitalised, never explained).
+- Then replace every mention, rewording where a sentence leans on "Federation" (e.g. "Federation Intelligence" → the new body's own spy branch), and reread the story in order so the jokes still land. Keep the short form consistent (e.g. "the Authority" after first use).
+- Update the FUTURE.md quote and any LEVELS.md notes that mention it. Use the `add-level` skill for the storytext edits.
+
 ### Beacon loot crate
 The beacon (v0.21) pays a draining jackpot. A second reward idea to layer on:
 - When a beacon's wave is cleared, it also drops a **crate** (shoot it or fly into it to open).
@@ -191,9 +211,39 @@ A second mode alongside the campaign. **ENDLESS MODE** is already on the title s
 
 ---
 
+## Road to Steam (far future)
+Listing the game on Steam is possible: many Steam games are web games in a desktop wrapper. This is a planning note for when the campaign is complete and polished, not current work. Check the Steamworks docs for current fees and rules before starting; the details below are from memory (Dec 2026).
+
+### 1. Package it as a desktop app
+Steam ships downloadable builds, not URLs, so the Vite build needs a desktop shell.
+- **Electron** (the usual choice for web games on Steam): mature, and `steamworks.js` exposes achievements, cloud saves and the overlay. Builds are large (~100 MB+), which rarely matters for a game.
+- **Tauri:** much smaller builds, but it uses the OS web view, so audio and rendering can differ between Windows, macOS and Linux.
+- No runtime dependencies and procedural audio make this an easy wrap.
+
+### 2. The Steam side (Steamworks)
+- A Steamworks partner account: identity, bank and tax details.
+- The Steam Direct fee per game (US $100 last checked, refunded after $1,000 gross).
+- A store page: capsule art in several required sizes, screenshots, description, ideally a trailer, and the content survey.
+- Valve reviews the store page and the build. The page should go public as "Coming Soon" a couple of weeks or more before launch; wishlists gathered then drive launch visibility.
+
+### 3. Polish PC players (and the review) expect
+- **Resolution:** the canvas is a fixed 800×600. Add fullscreen with scaling or letterboxing for widescreen.
+- **Settings menu:** music and sound-effect volume, fullscreen toggle, ideally key rebinding.
+- **Controller support:** close to expected, and needed for a Steam Deck "Verified" badge.
+- **Save and continue:** see *Meta* below; important for a 50-level campaign.
+- **Quit to desktop**, and the dev keys (F2 cheats, Shift+0 sandbox, `?level=N`) stripped from release builds.
+- Optional Steam features: achievements (e.g. one per boss) and cloud saves.
+
+### 4. Legal and policy
+- **Stay clear of the "Asteroids" trademark:** game mechanics can't be copyrighted, but the name is Atari's trademark and they have gone after look-alikes. The title, story, ships and bosses are original, which is good. Keep "Asteroids" out of the game's name and marketing; see *Naming cleanup* under Next up for the leftovers in `package.json`, the README and SONGS.md.
+- **AI disclosure:** the content survey asks about AI-generated content. The rules have focused on content players see (art, text, audio) more than on AI-assisted code, but they've changed over time. Read the current wording and answer accurately.
+
+### 5. A lower-effort first step
+itch.io takes a web build directly, with no fee and no review: a cheap way to find players and feedback before committing to Steam.
+
+---
+
 ## Housekeeping
-- `package.json` still says `"name": "asteroids"`, `"version": "0.1.0"`.
-- README.md still says "Asteroids… a modern take on the 1979 arcade classic".
 - LEVELS.md says L16–17 civilians are "not yet implemented", but `civilian` exists.
 - LEVELS.md says "Enemies do not count toward level completion", but they do: the level-complete check in `game.js` waits for every enemy, pending enemy spawn and hostile.
 - Split `game.js` (~3k lines): state modules, `particles.js`, a spawn registry, named collision passes. Do this on a branch with the tests as a safety net.
