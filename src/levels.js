@@ -25,7 +25,7 @@
 //   'bomber'     — slow enemy with heavy, slow projectiles - DONE!
 //   'stealth'    — enemy that cloaks between shots - DONE!
 //   'drone'      — small fast enemy in swarms - DONE!
-//   'shielded'   — asteroid with regenerating shield bubble (shields exist on enemies only)
+//   'shielded'   — asteroid in a regenerating soap-bubble shield (alias: `shield: 'hollow'` on any asteroid/hostile) - DONE!
 //   'blackhole'  — env hazard, pulls everything toward it - DONE!
 //   'plasmacloud'— env hazard, weapons offline inside; kills after 3s exposure - DONE!
 //   'beacon'     — fake distress beacon; hover to hail, springs an ambush wave, pays a draining jackpot - DONE!
@@ -970,15 +970,19 @@ export const LEVEL_ZERO = {
   id: 0,
   title: 'Level 0: Dev Sandbox',
   spawn: [
-    { type: 'massive', count: 2 },
-          { type: 'dangerous', count: 2 },
-          
+//    { type: 'massive', count: 2 },
+//    { type: 'dangerous', count: 2 },
 //    { type: 'doppel', count: 1 },
 //    { type: 'doppel', count: 1, boss: true, hp: 30 },
 //    { type: 'enemy', count: 1, speed: 40, shotInterval: 2, minSpawnTime: 2, maxSpawnTime: 4, hp: 1, size: 15, shield: 2, minCoins: 5, maxCoins: 10 },
+    { type: 'shielded', count: 2 },
+    { type: 'enemy', count: 1, shotInterval: 2, minSpawnTime: 2, maxSpawnTime: 3, hp: 2, shield: 'hollow' },
+//    { type: 'medium', count: 2, shield: 'mirror' },
+//    { type: 'large', count: 1, shield: 'fortress' },
+//    { type: 'drone', count: 3, shield: { preset: 'hollow', hp: 1, respawn: 0 } },
 //    { type: 'large', count: 2 },
 //    { type: 'civilian', count: 2, reward: 50 },
-    { type: 'drone', count: 5 },
+//    { type: 'drone', count: 5 },
 //    { type: 'plasmacloud', count: 1, size: 110, speed: 60 },
 //    { type: 'salvage', count: 3, message: 'Sandbox data core: this is a test message long enough to wrap onto a second line of the banner.' },
 //    { type: 'beacon', count: 1, wave: [{ type: 'enemy', count: 2, hp: 1 }, { type: 'drone', count: 2 }] },

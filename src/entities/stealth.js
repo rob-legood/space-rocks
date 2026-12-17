@@ -75,6 +75,9 @@ export class Stealth {
     };
   }
 
+  // How visible it is (0–1); its shield, if any, fades with it so it can't give the stealth away.
+  get visibility() { return this._alpha(); }
+
   _alpha() {
     if (this.hitFlash > 0) return 1;
     if (this.phase === 'cloaked')    return STEALTH.cloakAlpha;

@@ -407,18 +407,36 @@ export const SHIP = {
   flameColor: '#f60',      // thrust flame stroke colour
 };
 
-// Shield component (src/entities/shield.js): a damage-absorbing bubble any entity can wear.
-// A preset is a flavour; the entity's spawn options may override any preset field.
+// Shield component (src/entities/shield.js): a damage-absorbing bubble any asteroid or hostile
+// can wear, set by the `shield` spawn option (preset name | hp number | { preset, ...overrides }).
+// A preset is a flavour; the spawn entry may override any field of `defaults`.
 export const SHIELD = {
   defaults: {
-    hp:          2,      // shield HP; a hit removes the bullet's damage, never spilling into hull hp
-    regenDelay:  3.0,    // seconds after the last hit before regeneration starts
-    regenRate:   2.0,    // shield HP per second while regenerating
-    color:       '#4af', // ring and glow colour
+    hp:          2,        // shield HP; a hit removes the bullet's damage, never spilling into hull hp
+    regenDelay:  3.0,      // seconds after the last hit before a damaged shield regenerates
+    regenRate:   2.0,      // shield HP per second while regenerating (0 = never)
+    respawn:     3.0,      // seconds after popping before it starts regrowing from 0 (0 = never comes back)
+    bullets:     'absorb', // 'absorb': the bullet is spent | 'deflect': it bounces off (still costs shield hp)
+    onRam:       'kill',   // 'kill': ramming it is a normal collision | 'bounce': the ship bounces off the bubble
+    cloud:       'none',   // 'strip': a plasma cloud pops it and holds it down | 'none'
+    blast:       'none',   // 'pop': a mine shockwave sweeping over it pops it | 'none'
+    look:        'ring',   // 'ring': a plain arc in `color` | 'bubble': a wobbly iridescent soap bubble in `hues`
+    color:       '#4af',   // ring colour (and the glow of both looks)
+    hues:        [180, 300], // bubble: hue sweeps between these two (degrees), around the ring and over time
+    lightness:   65,       // bubble: HSL lightness %
   },
   presets: {
-    enemy: {},           // the original enemy shield: the defaults as they are
+    enemy:    {},          // the original enemy shield: the defaults as they are
+    hollow:   { hp: 3, regenDelay: 2.5, regenRate: 1, respawn: 6, onRam: 'bounce', cloud: 'strip',
+                blast: 'pop', look: 'bubble', color: '#8cf' },            // L33's "soap bubbles"
+    mirror:   { hp: 3, regenDelay: 2.5, regenRate: 1, respawn: 6, bullets: 'deflect', onRam: 'bounce',
+                cloud: 'strip', blast: 'pop', look: 'bubble', color: '#ddf', hues: [200, 240], lightness: 85 },
+    fortress: { hp: 8, regenRate: 0, respawn: 0, onRam: 'bounce', blast: 'pop', color: '#fc4' }, // chip it away; it never returns
   },
+  defaultPreset: 'hollow', // preset for a numeric `shield: N` (except enemies: ENEMY.shieldPreset)
+  // Spawn types that can wear one: every ASTEROID size plus these.
+  hostileTypes:  ['enemy', 'drone', 'stealth', 'bomber', 'doppel'],
+
   offset:        7,      // px gap between the owner's radius and the ring
   lineWidth:     2,
   glowBlur:      6,
@@ -428,6 +446,32 @@ export const SHIELD = {
   alphaWaiting:  0.25,   // ring alpha while the regen delay is counting down
   alphaMin:      0.35,   // ring alpha at (near) zero hp; rises to alphaMin + alphaRange when full
   alphaRange:    0.55,
+
+  bubble: {
+    segments:    40,     // polyline segments around the bubble
+    wobbleAmp:   1.6,    // px radius wobble
+    wobbleLobes: 3,      // bumps around the rim
+    wobbleSpeed: 2.2,    // rad/s
+    hueSpeed:    0.9,    // rad/s the colour bands drift
+    dentDepth:   5,      // px the rim dents in at the point of a hit (fades with the flash)
+    dentWidth:   6,      // higher = narrower dent (cosine power)
+    highlightArc: 0.7,   // rad either side of the hit point drawn in flashColor while flashing
+  },
+  ram: {
+    damage:      1,      // shield hp a bounce costs
+    restitution: 0.8,    // share of the ship's inbound speed returned on a bounce
+    minSpeed:    120,    // px/s outward speed after a bounce, at least
+    cooldown:    0.25,   // seconds before the same shield can be bounced off again
+  },
+  pop: {
+    count:       14,     // droplet particles
+    minSpeed:    60,
+    maxSpeed:    150,
+    minAge:      0.25,
+    maxAge:      0.5,
+    radius:      1.5,
+  },
+  rippleCount:   3,      // sparks on a hit that doesn't pop it
 };
 
 export const ENEMY = {

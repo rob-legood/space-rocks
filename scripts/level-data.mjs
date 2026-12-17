@@ -14,7 +14,8 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { LEVELS, LEVEL_ZERO, getLevel } from '../src/levels.js';
-import { ASTEROID, BEACON } from '../src/config.js';
+import { ASTEROID, BEACON, SHIELD } from '../src/config.js';
+import { shieldSpecError } from '../src/entities/shield.js';
 
 const read = (rel) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
 
@@ -29,6 +30,19 @@ export function analyzeLevels() {
 
   const errors = [];
   const warnings = [];
+  // `shield`: a valid spec, on a type that can wear one ('shielded' brings its own).
+  const shieldable = new Set([...Object.keys(ASTEROID.sizes), ...SHIELD.hostileTypes, 'shielded']);
+  const checkShield = (e, where) => {
+    if (e.shield === undefined) return;
+    if (!shieldable.has(e.type)) errors.push(`${where}: type '${e.type}' can't wear a shield`);
+    const problem = shieldSpecError(e.shield);
+    if (problem) errors.push(`${where}: ${problem}`);
+  };
+  const checkShieldedSize = (e, where) => {
+    if (e.type === 'shielded' && e.size !== undefined && !ASTEROID.sizes[e.size]) {
+      errors.push(`${where}: shielded size '${e.size}' is not an asteroid size`);
+    }
+  };
   const plannedUse = new Map();   // type → Set of level labels
   const incompleteLevels = new Set(); // level numbers that reference a planned type
 
@@ -53,6 +67,8 @@ export function analyzeLevels() {
       if (entry.count !== undefined && (!Number.isInteger(entry.count) || entry.count < 0)) {
         errors.push(`${where}: count must be a non-negative integer, got ${entry.count}`);
       }
+      checkShield(entry, where);
+      checkShieldedSize(entry, where);
       for (const [lo, hi] of [['minSpawnTime', 'maxSpawnTime'], ['minCoins', 'maxCoins'],
                               ['minPlatinum', 'maxPlatinum'], ['minDilithium', 'maxDilithium']]) {
         if (entry[lo] !== undefined && entry[hi] !== undefined && entry[lo] > entry[hi]) {
@@ -70,6 +86,7 @@ export function analyzeLevels() {
           if (w.count !== undefined && (!Number.isInteger(w.count) || w.count < 0)) {
             errors.push(`${where} wave[${j}]: count must be a non-negative integer, got ${w.count}`);
           }
+          checkShield(w, `${where} wave[${j}]`);
         });
       }
     });

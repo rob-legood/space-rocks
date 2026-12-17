@@ -39,7 +39,13 @@ Every state drains every consume flag every frame, even the ones it doesn't use.
 - `_damage(target, amount, at, hitFlashDuration)` covers hostiles with plain hp: enemy, drone, stealth and bomber.
 - The asteroid pass and `_hitDoppel` keep their own death handling, but call `_absorbByShield` first.
 
-A shield is a component (`src/entities/shield.js`) held in `entity.shield`. The gate calls `shield.absorb()` before touching hp; while the shield is up it eats the whole hit, with no spill-over into hp. The owner calls `shield.update(dt)` and `shield.draw(ctx, this, bounds)` itself. Flavours are `SHIELD.presets` in `config.js`, and spawn options override them. Only enemies wear shields so far (the numeric `shield: N` option); FUTURE.md has the plan to extend them to every spawn type. Instant kills (explosions, mines) bypass the gate.
+A shield is a component (`src/entities/shield.js`) held in `entity.shield`, attached at spawn from the `shield` option: asteroids in `_spawnInitialAsteroids`, hostiles in `_spawnHostile` (which wraps `_buildHostile`). Children of a split asteroid don't get one. The game owns every shield, and entity classes don't know about them:
+- **Update:** each frame, `_shieldOwners()` collects them. `_updateShields` ticks timers and applies plasma-cloud strips and shockwave pops.
+- **Bullets:** `_bulletsVsShields` catches player bullets at the shield's rim (`radiusFor(owner)`, which uses `outerRadius` for jagged asteroids). It runs before the body passes, so a bullet is absorbed or deflected before it can reach the body.
+- **Ramming:** `_shipVsShields` runs before the ship-collision passes, so a `bounce` shield pushes the ship out before it can touch the body.
+- **Drawing:** `_drawShields` runs after all hostiles.
+
+While a shield is up, `absorb()` eats the whole hit, with no spill-over into hp. Flavours are `SHIELD.presets` in `config.js`, and spawn options override any field (LEVELS.md has the table). Instant kills (explosions, mines) bypass the gate.
 
 **Pass ordering matters.** Bullet-vs-cargo, mine and comet passes run before the bullet filter and skip `b.dead`, so a bullet already spent on an asteroid can't also hit something else in the same frame.
 

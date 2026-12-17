@@ -33,6 +33,8 @@ export class Asteroid {
     this.angle = Math.random() * Math.PI * 2;
 
     this.shape = buildShape(cfg.radius);
+    // Furthest vertex: the outline pokes past the collision radius, and a shield must enclose it.
+    this.outerRadius = Math.max(...this.shape.map(p => Math.hypot(p.x, p.y)));
     this.hp = cfg.hp;
     this.hitFlash = 0;
     this.childType = cfg.childType ?? null;

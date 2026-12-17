@@ -200,6 +200,19 @@ export function playShieldHit() {
   sweep('sine', 2800, 1400, 0.10, 0.12);
 }
 
+export function playShieldPop() {
+  // A bubble bursting: a bright upward glassy blip, then a fine spray of hiss.
+  sweep('sine', 1200, 3200, 0.07, 0.30);
+  sweep('triangle', 2400, 900, 0.14, 0.14);
+  noiseBurst(4000, 4.0, 0.12, 0.16);
+}
+
+export function playShieldBounce() {
+  // The ship boinging off a bubble: a soft rubbery dip and recovery.
+  sweep('sine', 420, 160, 0.10, 0.30);
+  sweep('sine', 160, 520, 0.16, 0.18);
+}
+
 export function playDroneDestroy() {
   // Electronic pop: sharp high-freq zap + narrow noise crackle.
   sweep('square', 1400, 280, 0.18, 0.35);

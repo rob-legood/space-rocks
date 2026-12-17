@@ -1,4 +1,4 @@
-import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, PAUSE, TITLE_MENU, EXPLOSION, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, DOPPEL, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON } from './config.js';
+import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, PAUSE, TITLE_MENU, EXPLOSION, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, DOPPEL, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON, SHIELD } from './config.js';
 import UPGRADES from './upgrades.json';
 import { getLevel } from './levels.js';
 import { Intro } from './intro.js';
@@ -18,13 +18,14 @@ import { Comet } from './entities/comet.js';
 import { Blackhole } from './entities/blackhole.js';
 import { PlasmaCloud } from './entities/plasmacloud.js';
 import { Civilian } from './entities/civilian.js';
+import { Shield } from './entities/shield.js';
 import { Wormhole } from './entities/wormhole.js';
 import { Starfield } from './entities/starfield.js';
 import { Input } from './input.js';
 import { circlesOverlap } from './utils/collision.js';
 import { drawAtWrappedPositions, wrap, wrapText } from './utils/canvas.js';
 import {
-  playFire, playBang, playExplosion, playEnemyExplosion, playHit, playShieldHit,
+  playFire, playBang, playExplosion, playEnemyExplosion, playHit, playShieldHit, playShieldPop, playShieldBounce,
   playCoinCollect, playCoinDestroy, playCargoDestroy, playEnemyFire,
   playStealthFire, playStealthDestroy, playDroneDestroy,
   playDoppelFire, playDoppelLearn,
@@ -898,6 +899,7 @@ export class Game {
 
     for (const bh of this._blackholes) bh.draw(ctx);
     for (const a of this.asteroids) a.draw(ctx, this.bounds);
+    this._drawShields(ctx, this.asteroids.filter(a => a.shield));
     for (const s of this._salvage) s.draw(ctx, this.bounds);
     for (const b of this._beacons) b.draw(ctx, this.bounds);
     for (const c of this._cargos) c.draw(ctx, this.bounds);
@@ -1012,6 +1014,7 @@ export class Game {
 
     for (const bh of this._blackholes) bh.draw(ctx);
     for (const a of this.asteroids) a.draw(ctx, this.bounds);
+    this._drawShields(ctx, this.asteroids.filter(a => a.shield));
 
     for (const f of this._fragments) {
       const cos = Math.cos(f.angle);
@@ -1137,7 +1140,11 @@ export class Game {
     const shipX = CANVAS.width / 2;
     const shipY = CANVAS.height / 2;
     const lvl = getLevel(level);
-    for (const entry of lvl.spawn) {
+    for (let entry of lvl.spawn) {
+      // 'shielded' is an asteroid (`size`, default large) in the hollow soap-bubble shield.
+      if (entry.type === 'shielded') {
+        entry = { ...entry, type: entry.size ?? 'large', shield: entry.shield ?? 'hollow' };
+      }
       if (entry.type === 'enemy') {
         const minT = entry.minSpawnTime ?? 5;
         const maxT = entry.maxSpawnTime ?? 10;
@@ -1148,7 +1155,7 @@ export class Game {
             shotInterval: entry.shotInterval ?? 1,
             hp:           entry.hp           ?? 1,
             size:         entry.size         ?? undefined,
-            shield:       entry.shield       ?? 0,
+            shield:       entry.shield,
             minCoins:     entry.minCoins     ?? 0,
             maxCoins:     entry.maxCoins     ?? 0,
             minPlatinum:  entry.minPlatinum  ?? 0,
@@ -1258,7 +1265,9 @@ export class Game {
           const x = Math.random() * CANVAS.width;
           const y = Math.random() * CANVAS.height;
           if (Math.hypot(x - shipX, y - shipY) >= ASTEROID.safeRadius) {
-            asteroids.push(new Asteroid(x, y, type));
+            const a = new Asteroid(x, y, type);
+            a.shield = Shield.fromSpec(entry.shield); // children of a split never inherit it
+            asteroids.push(a);
             spawned++;
           }
         }
@@ -1280,7 +1289,14 @@ export class Game {
 
   // Build a hostile from a spawn entry, add it to its array and return it.
   // Shared by level spawns, timed enemy spawns and beacon waves (BEACON.waveTypes).
+  // Builds a hostile into its array and dresses it in the entry's `shield`, if any.
   _spawnHostile(type, x, y, entry) {
+    const h = this._buildHostile(type, x, y, entry);
+    if (h) h.shield = Shield.fromSpec(entry.shield, type === 'enemy' ? ENEMY.shieldPreset : SHIELD.defaultPreset);
+    return h;
+  }
+
+  _buildHostile(type, x, y, entry) {
     const loot = this._lootOpts(entry);
     switch (type) {
       case 'enemy': {
@@ -1289,7 +1305,6 @@ export class Game {
           shotInterval: entry.shotInterval ?? 1,
           hp:           entry.hp           ?? 1,
           size:         entry.size         ?? undefined,
-          shield:       entry.shield       ?? 0,
           ...loot,
         });
         this._enemies.push(e);
@@ -1349,10 +1364,136 @@ export class Game {
   // Damage gate, part 1: a shield, if the target wears one, takes the hit first.
   // Returns true if it did (the caller then leaves the target's hp alone).
   _absorbByShield(target, damage, at) {
-    if (!target.shield?.absorb(damage)) return false;
-    this._spawnHitParticles(at);
-    playShieldHit();
+    const shield = target.shield;
+    if (!shield?.up) return false;
+    const d = this._wrappedDelta(target.pos, at);
+    const { popped } = shield.absorb(damage, Math.atan2(d.y, d.x));
+    if (popped) this._popShieldEffects(target);
+    else {
+      this._spawnHitParticles(at);
+      playShieldHit();
+    }
     return true;
+  }
+
+  _popShieldEffects(owner) {
+    const s = owner.shield;
+    const P = SHIELD.pop;
+    const r = s.radiusFor(owner);
+    for (let i = 0; i < P.count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = P.minSpeed + Math.random() * (P.maxSpeed - P.minSpeed);
+      const hue   = s.hues[0] + Math.random() * (s.hues[1] - s.hues[0]);
+      this._hitParticles.push({
+        pos:    { x: owner.pos.x + Math.cos(angle) * r, y: owner.pos.y + Math.sin(angle) * r },
+        vel:    { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed },
+        age:    0,
+        maxAge: P.minAge + Math.random() * (P.maxAge - P.minAge),
+        radius: P.radius,
+        color:  s.look === 'bubble' ? `hsl(${hue}, 90%, ${s.lightness}%)` : s.color,
+      });
+    }
+    playShieldPop();
+  }
+
+  // Everything wearing a shield (popped ones included: they still tick toward respawning).
+  _shieldOwners() {
+    const owners = [];
+    for (const list of [this.asteroids, this._enemies, this._drones, this._stealth, this._bombers, this._doppels]) {
+      for (const o of list) if (o.shield) owners.push(o);
+    }
+    return owners;
+  }
+
+  // Shield timers, plus the hazards that strip shields: plasma clouds (cloud: 'strip') and
+  // mine shockwaves sweeping over them (blast: 'pop').
+  _updateShields(dt, owners) {
+    for (const o of owners) {
+      const s = o.shield;
+      s.update(dt);
+      if (s.cloud === 'strip' && this._plasmaClouds.some(pc => pc.contains(o.pos, this.bounds))) {
+        if (s.up) this._popShieldEffects(o);
+        s.pop(); // also holds a popped shield down while it stays inside
+      }
+      if (s.blast === 'pop' && s.up) {
+        for (const sw of this._shockwaves) {
+          const d = this._wrappedDelta(sw.pos, o.pos);
+          if (Math.abs(Math.hypot(d.x, d.y) - sw.radius) <= MINE.shockwaveKillBand + o.radius) {
+            s.pop();
+            this._popShieldEffects(o);
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  // Player bullets meet a shield at its rim, before any body pass sees them: absorbed
+  // (bullet spent) or deflected (bullet bounces off). Either way the shield takes the damage.
+  _bulletsVsShields(owners) {
+    for (const b of this.bullets) {
+      if (b.dead) continue;
+      for (const o of owners) {
+        const s = o.shield;
+        if (!s.up || o.vulnerable === false) continue;
+        const r = s.radiusFor(o);
+        if (!circlesOverlap(b, { pos: o.pos, radius: r }, this.bounds)) continue;
+        const d = this._wrappedDelta(o.pos, b.pos);
+        const len = Math.hypot(d.x, d.y) || 1;
+        const nx = d.x / len, ny = d.y / len;
+        if (s.bullets === 'deflect') {
+          const dot = b.vel.x * nx + b.vel.y * ny;
+          if (dot >= 0) continue; // already heading out (bounced last frame)
+          this._absorbByShield(o, b.damage, b.pos);
+          b.vel.x -= 2 * dot * nx;
+          b.vel.y -= 2 * dot * ny;
+          b.pos.x = o.pos.x + nx * (r + b.radius + 1);
+          b.pos.y = o.pos.y + ny * (r + b.radius + 1);
+          wrap(b.pos, this.bounds.width, this.bounds.height);
+        } else {
+          b.dead = true;
+          this._absorbByShield(o, b.damage, b.pos);
+        }
+        break;
+      }
+    }
+  }
+
+  // onRam: 'bounce' shields push the ship back off the bubble instead of letting it reach
+  // the body, at a cost of SHIELD.ram.damage shield hp. Harmless, so it ignores invulnerability.
+  _shipVsShields(owners) {
+    if (this.ship.dead) return;
+    const R = SHIELD.ram;
+    for (const o of owners) {
+      const s = o.shield;
+      if (!s.up || s.onRam !== 'bounce' || s.ramCooldown > 0 || o.materialising) continue;
+      const r = s.radiusFor(o);
+      if (!circlesOverlap(this.ship, { pos: o.pos, radius: r }, this.bounds)) continue;
+      const d = this._wrappedDelta(o.pos, this.ship.pos);
+      const len = Math.hypot(d.x, d.y);
+      const nx = len ? d.x / len : 1, ny = len ? d.y / len : 0;
+      const v = this.ship.vel, ov = o.vel ?? { x: 0, y: 0 };
+      const inbound = (v.x - ov.x) * nx + (v.y - ov.y) * ny;
+      if (inbound < 0) {
+        v.x -= (1 + R.restitution) * inbound * nx;
+        v.y -= (1 + R.restitution) * inbound * ny;
+      }
+      const outward = (v.x - ov.x) * nx + (v.y - ov.y) * ny;
+      if (outward < R.minSpeed) {
+        v.x += (R.minSpeed - outward) * nx;
+        v.y += (R.minSpeed - outward) * ny;
+      }
+      this.ship.pos.x = o.pos.x + nx * (r + this.ship.radius + 1);
+      this.ship.pos.y = o.pos.y + ny * (r + this.ship.radius + 1);
+      wrap(this.ship.pos, this.bounds.width, this.bounds.height);
+      s.ramCooldown = R.cooldown;
+      playShieldBounce();
+      this._absorbByShield(o, R.damage, this.ship.pos);
+    }
+  }
+
+  _drawShields(ctx, owners) {
+    for (const o of owners) o.shield.draw(ctx, o, this.bounds, o.visibility ?? 1);
   }
 
   // Damage gate for hostiles with plain hp: shield first, then hp, with a hit flash and
@@ -2531,6 +2672,11 @@ export class Game {
     this._enemyBullets = this._enemyBullets.filter(b => !b.dead);
     this._civilians    = this._civilians.filter(c => !c.dead);
 
+    // Shields: tick, get stripped by clouds and blasts, then catch bullets at their rim.
+    const shieldOwners = this._shieldOwners();
+    this._updateShields(dt, shieldOwners);
+    this._bulletsVsShields(shieldOwners);
+
     // Bullets vs asteroids: accumulate damage per asteroid so two bullets in one frame
     // don't double-split, but do stack damage.
     const asteroidHits = new Map(); // asteroid → { damage, impactPos }
@@ -2958,6 +3104,9 @@ export class Game {
     for (const f of this._flashes) f.age += dt;
     this._flashes = this._flashes.filter(f => f.age < EXPLOSION.flashDuration);
 
+    // Ship vs bouncy shields first, so a bounce keeps the ship off the body.
+    this._shipVsShields(this._shieldOwners());
+
     // Ship vs asteroids: skip while dead or invulnerable.
     if (!this.ship.dead && this._invulnTimer <= 0) {
       for (const a of this.asteroids) {
@@ -3344,6 +3493,7 @@ export class Game {
     for (const s of this._stealth) s.draw(ctx, this.bounds);
     for (const bm of this._bombers) bm.draw(ctx, this.bounds);
     for (const d of this._doppels) d.draw(ctx, this.bounds);
+    this._drawShields(ctx, this._shieldOwners());
 
     // Hostile death: flash rings, then hull debris fading out.
     ctx.save();

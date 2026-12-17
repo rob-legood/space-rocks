@@ -31,7 +31,7 @@ Asteroid sizes (`ASTEROID.sizes` in `src/config.js`): `massive` (radius 90, slow
 | `minSpawnTime`   | number | 5       | Earliest the enemy can appear (seconds)     |
 | `maxSpawnTime`   | number | 10      | Latest the enemy can appear (seconds)       |
 | `hp`             | number | 1       | Hit points (1 shot = 1 damage)              |
-| `shield`         | number | 0       | Shield HP; bullets absorbed until depleted; recharges after 3 s delay |
+| `shield`         | number \| string \| object | none | Shield (see **Shields** below). A number is shield HP in the `enemy` preset: bullets absorbed until depleted, recharges after a 3 s delay |
 | `size`           | number | —       | Visual radius override (boss enemies)       |
 | `minCoins`       | number | 0       | Min space bucks dropped on death            |
 | `maxCoins`       | number | 0       | Max space bucks dropped on death            |
@@ -113,6 +113,35 @@ Its yellow bullets kill the ship. Touching it costs a life. Asteroids bump it aw
 | `maxPlatinum`    | number  | 3              | Max platinum dropped on death                            |
 | `minDilithium`   | number  | 0              | Min dilithium dropped on death                           |
 | `maxDilithium`   | number  | 0              | Max dilithium dropped on death                           |
+
+### Shields
+
+Every asteroid size and every hostile (`enemy`, `drone`, `stealth`, `bomber`, `doppel`, including beacon wave members) takes a `shield` option. Other types can't wear one, and `check:levels` reports it as an error. The component is `src/entities/shield.js`; presets and tunables live in `SHIELD` in `src/config.js`.
+
+| `shield` value                         | Meaning                                                                 |
+|----------------------------------------|-------------------------------------------------------------------------|
+| none / `0`                             | No shield                                                               |
+| `'hollow'` (a preset name)             | That preset as it is                                                    |
+| `3` (a number)                         | Shield HP in the default preset: `enemy` for enemies, `hollow` for everything else |
+| `{ preset: 'mirror', hp: 1, ... }`     | A preset (default as for a number) with any of the fields below overridden |
+
+**`shielded` type:** `{ type: 'shielded', count: 2 }` is shorthand for `{ type: 'large', count: 2, shield: 'hollow' }`. Use `size` to choose another asteroid size (e.g. `size: 'massive'`) and `shield` to choose another shield.
+
+| Field        | `enemy` | `hollow` | `mirror` | `fortress` | Meaning |
+|--------------|---------|----------|----------|------------|---------|
+| `hp`         | 2       | 3        | 3        | 8          | Shield HP. A hit is absorbed whole and never spills over into the owner's hp |
+| `regenDelay` | 3       | 2.5      | 2.5      | 3          | Seconds after the last hit before a damaged shield regenerates |
+| `regenRate`  | 2       | 1        | 1        | 0          | HP per second while regenerating |
+| `respawn`    | 3       | 6        | 6        | 0          | Seconds after popping before it regrows from 0 (0 = never comes back) |
+| `bullets`    | absorb  | absorb   | deflect  | absorb     | `absorb`: the bullet is spent. `deflect`: it bounces off the bubble, still costing shield HP |
+| `onRam`      | kill    | bounce   | bounce   | bounce     | `bounce`: the ship bounces off the bubble, unharmed, for 1 shield HP. `kill`: a normal collision |
+| `cloud`      | none    | strip    | strip    | none       | `strip`: inside a plasma cloud the shield pops and stays down |
+| `blast`      | none    | pop      | pop      | pop        | `pop`: a mine shockwave sweeping over it pops the shield |
+| `look`       | ring    | bubble   | bubble   | ring       | `ring`: a plain arc in `color`. `bubble`: a wobbly iridescent rim in `hues` |
+| `color`      | `#4af`  | `#8cf`   | `#ddf`   | `#fc4`     | Ring colour, and the glow of both looks |
+| `hues`, `lightness` | | 180–300, 65 | 200–240, 85 | | The bubble's colour sweep (degrees) and HSL lightness |
+
+Bullets meet a shield at its rim (around the owner's outline), before they can reach the body. The rim shrinks clockwise as the shield loses HP; a hit flashes white and dents the rim at the point of impact. When the shield pops, droplets spray out with a glassy pop, and a returning shield redraws as an arc filling in. Children of a split asteroid never inherit a shield. A cloaked stealth's shield fades with it.
 
 ### Story text
 
@@ -250,7 +279,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 **Notes:**
 - L31 introduces comet entities (not yet implemented).
 - L32 introduces drone swarms (not yet implemented).
-- L33 introduces shielded asteroids (not yet implemented).
+- L33 introduces shielded asteroids (`shielded`: large rocks in the `hollow` soap-bubble shield).
 - L34 introduces plasma cloud hazards (not yet implemented).
 - L35 is the Act IV midpoint boss — The Queen — with a mothership (not yet implemented).
 - L37 introduces the doppel: a copy of the player's ship that echoes their inputs, then learns and hunts.

@@ -31,41 +31,18 @@ It's different from `civilian`, which is an escort that attaches to the ship. A 
 - Could start life as a beacon with `real: true` that releases the pod instead of an ambush.
 
 ### Remaining planned spawn types
-`mothership`, `shielded`. `npm run check:levels` lists the levels that are waiting on each.
+`mothership`. `npm run check:levels` lists the levels that are waiting on it.
 
-### Shields on any entity (replaces a dedicated `shielded` type)
-A shield is a component (`src/entities/shield.js`) that any entity can wear, not its own entity.
-- **Step 1, refactor (patch):** pull the enemy-only shield out into the component, and route all player damage through one gate (`_damage` / `_absorbByShield` in `game.js`) that checks `target.shield` first. Behaviour stays the same.
-- **Step 2, v0.28.0:** a `shield` spawn option on every type:
-  - a preset name (`shield: 'hollow'`), a number (the old enemy meaning: hp), or an object (`{ preset: 'mirror', hp: 1 }`);
-  - `{ type: 'shielded' }` becomes an alias for `{ type: 'large', shield: 'hollow' }`, so L33/35/39/45/49/50 come alive;
-  - `check:levels` validates the option.
-- **Config:** `SHIELD.defaults` + `SHIELD.presets` (hollow, enemy, mirror, fortress). Per-spawn overrides on top.
-- **Configurable per flavour:**
-  - `hp`, `regenDelay`, `regenRate`, `color`;
-  - `respawn` (seconds before a popped shield returns; 0 = never);
-  - `bullets: 'absorb' | 'deflect'`;
-  - `onRam: 'bounce' | 'kill'` (what the ship hitting the bubble does);
-  - `cloud: 'strip' | 'none'` (plasma cloud removes it or stops regen);
-  - `blast: 'pop' | 'none'` (bomber/mine explosions pop it).
-- **Fixed, not configurable:**
-  - Children don't inherit a shield (a 2→4→8 split would be a balance trap).
-  - The bubble's look beyond its colour, and the pop effect.
-- **Hollow look ("soap bubble"):**
-  - an iridescent cyan→magenta ring with a wobbly radius, whose alpha and thickness show the shield's hp;
-  - a hit makes a bright arc and a dent on the side that was struck;
-  - a pop sends out droplet particles with a glassy sound;
-  - regen redraws the ring as an arc filling clockwise.
-- **Watch:**
-  - A boss hp bar should show a shield segment.
-  - Drone presets should lean toward `respawn: 0`, because eight regenerating drones are miserable.
-  - A shield on a cloaked stealth must not give away its position.
-- **Later:**
-  - The mothership projects shields onto nearby entities, with a tether; killing it drops them.
-  - A directional weak-spot shield as an elite flavour.
-  - A shield link: two entities share one pool.
-  - A ship-shield upgrade built on the same component.
-  - Endless-mode "shielded" elites.
+### Shield follow-ups (shields on any asteroid or hostile shipped in v0.28)
+- **The mothership projects shields** onto nearby entities, with a visible tether; killing it drops them all. `Shield.fromSpec` / `entity.shield = ...` make this an attach/detach.
+- **"Eggs":** L34's story says the shielded rocks were hiding drone eggs. A spawn option such as `contains: { type: 'drone', count: 3 }` could release a wave when the rock breaks.
+- **A boss hp bar** that shows a shield segment, if bosses get one (the doppel boss draws its own hp arc).
+- **Drone presets** should lean toward `respawn: 0`: eight regenerating drones would be miserable. Worth a `swarm` preset if drones get shields in levels.
+- **A directional weak-spot shield** as an elite flavour (a gap or bright seam in the rim that rotates with the owner).
+- **A shield link:** two entities share one shield pool, with a tether drawn between them.
+- **A ship-shield upgrade** built on the same component.
+- **Endless-mode elites** with a shield modifier.
+- **Enemy and doppel bullets vs shields:** they currently pass through; only player bullets meet a shield.
 
 ### Doppel follow-ups (the doppel itself shipped)
 - **L39 spin-off:** once doppels have appeared, drones lead their shots (they "learn from the doppels"). This is a small drone change.

@@ -1,10 +1,8 @@
 import { ENEMY } from '../config.js';
 import { drawAtWrappedPositions, wrap } from '../utils/canvas.js';
-import { Shield } from './shield.js';
 
 export class Enemy {
   constructor(x, y, { speed = 60, shotInterval = 1, hp = 1, size = ENEMY.radius,
-    shield = 0,
     minCoins = 0, maxCoins = 0,
     minPlatinum = 0, maxPlatinum = 0,
     minDilithium = 0, maxDilithium = 0,
@@ -18,8 +16,6 @@ export class Enemy {
     this.minDilithium = minDilithium; this.maxDilithium = maxDilithium;
     this.hp = hp;
     this.hitFlash = 0;
-    // `shield` is the spawn option's shield hp; 0 means no shield.
-    this.shield = shield > 0 ? new Shield(ENEMY.shieldPreset, { hp: shield }) : null;
     // Stagger first shot so enemies spawning simultaneously don't all fire at once.
     this.shotTimer = Math.random() * shotInterval;
     this.shotInterval = shotInterval;
@@ -29,7 +25,6 @@ export class Enemy {
     this.pos.x += this.vel.x * dt;
     this.pos.y += this.vel.y * dt;
     if (this.hitFlash > 0) this.hitFlash = Math.max(0, this.hitFlash - dt);
-    this.shield?.update(dt);
     this.shotTimer -= dt;
     wrap(this.pos, bounds.width, bounds.height);
   }
@@ -79,7 +74,5 @@ export class Enemy {
       ctx.stroke();
     });
     ctx.restore();
-
-    this.shield?.draw(ctx, this, bounds);
   }
 }
