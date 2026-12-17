@@ -407,15 +407,34 @@ export const SHIP = {
   flameColor: '#f60',      // thrust flame stroke colour
 };
 
+// Shield component (src/entities/shield.js): a damage-absorbing bubble any entity can wear.
+// A preset is a flavour; the entity's spawn options may override any preset field.
+export const SHIELD = {
+  defaults: {
+    hp:          2,      // shield HP; a hit removes the bullet's damage, never spilling into hull hp
+    regenDelay:  3.0,    // seconds after the last hit before regeneration starts
+    regenRate:   2.0,    // shield HP per second while regenerating
+    color:       '#4af', // ring and glow colour
+  },
+  presets: {
+    enemy: {},           // the original enemy shield: the defaults as they are
+  },
+  offset:        7,      // px gap between the owner's radius and the ring
+  lineWidth:     2,
+  glowBlur:      6,
+  flashColor:    '#fff', // ring colour while flashing from a hit
+  flashDuration: 0.15,   // seconds the ring flashes after a hit
+  alphaFlash:    1.0,    // ring alpha while flashing
+  alphaWaiting:  0.25,   // ring alpha while the regen delay is counting down
+  alphaMin:      0.35,   // ring alpha at (near) zero hp; rises to alphaMin + alphaRange when full
+  alphaRange:    0.55,
+};
+
 export const ENEMY = {
   radius:              12,     // collision and visual radius px
   color:               '#f44', // stroke colour
   hitFlashDuration:    0.12,   // seconds the red-hit tint lasts
-  shieldColor:         '#4af', // cyan-blue shield arc
-  shieldFlashDuration: 0.15,   // seconds shield flashes white on hit
-  shieldRechargeDelay: 3.0,    // seconds after last hit before recharge starts
-  shieldRechargeRate:  2.0,    // shield HP per second while recharging
-  shieldOffset:        7,      // px gap between enemy edge and shield arc
+  shieldPreset:        'enemy', // SHIELD.presets entry used by the numeric `shield: N` spawn option
   bullet: {
     speed:       280,  // px/s
     maxDistance: 520,  // px before expiry

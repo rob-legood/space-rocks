@@ -35,6 +35,12 @@ Every state drains every consume flag every frame, even the ones it doesn't use.
 
 **Bullets vs asteroids.** Each bullet hits at most one asteroid (`break`). Hits are gathered into a `Map` (asteroid → `{damage, impactPos}`) and applied after the loop, so two bullets hitting one asteroid in the same frame stack their damage but split it only once. Asteroids with `dyingDuration` run a countdown before exploding and are immune while `dying`.
 
+**Damage gate and shields.** Player bullets damage things through one gate in `game.js`:
+- `_damage(target, amount, at, hitFlashDuration)` covers hostiles with plain hp: enemy, drone, stealth and bomber.
+- The asteroid pass and `_hitDoppel` keep their own death handling, but call `_absorbByShield` first.
+
+A shield is a component (`src/entities/shield.js`) held in `entity.shield`. The gate calls `shield.absorb()` before touching hp; while the shield is up it eats the whole hit, with no spill-over into hp. The owner calls `shield.update(dt)` and `shield.draw(ctx, this, bounds)` itself. Flavours are `SHIELD.presets` in `config.js`, and spawn options override them. Only enemies wear shields so far (the numeric `shield: N` option); FUTURE.md has the plan to extend them to every spawn type. Instant kills (explosions, mines) bypass the gate.
+
 **Pass ordering matters.** Bullet-vs-cargo, mine and comet passes run before the bullet filter and skip `b.dead`, so a bullet already spent on an asteroid can't also hit something else in the same frame.
 
 ## Ship life cycle

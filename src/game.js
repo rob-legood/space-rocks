@@ -1346,7 +1346,29 @@ export class Game {
   }
 
   // Damage a doppel: hit spark and sound, or the "learned" chirp when an echo wakes up.
+  // Damage gate, part 1: a shield, if the target wears one, takes the hit first.
+  // Returns true if it did (the caller then leaves the target's hp alone).
+  _absorbByShield(target, damage, at) {
+    if (!target.shield?.absorb(damage)) return false;
+    this._spawnHitParticles(at);
+    playShieldHit();
+    return true;
+  }
+
+  // Damage gate for hostiles with plain hp: shield first, then hp, with a hit flash and
+  // sparks if it survives. Removing the dead (hp <= 0) is left to each type's own pass.
+  _damage(target, damage, at, hitFlashDuration) {
+    if (this._absorbByShield(target, damage, at)) return;
+    target.hp -= damage;
+    if (target.hp > 0) {
+      target.hitFlash = hitFlashDuration;
+      this._spawnHitParticles(at);
+      playHit();
+    }
+  }
+
   _hitDoppel(d, damage, at) {
+    if (this._absorbByShield(d, damage, at)) return;
     const { dead, learned } = d.hit(damage);
     if (dead) return;
     this._spawnHitParticles(at);
@@ -2527,6 +2549,7 @@ export class Game {
       }
     }
     for (const [a, { damage, impactPos }] of asteroidHits) {
+      if (this._absorbByShield(a, damage, impactPos)) continue;
       a.hp -= damage;
       if (a.hp <= 0) {
         if (a.dyingDuration > 0) {
@@ -2575,20 +2598,7 @@ export class Game {
       for (const e of this._enemies) {
         if (circlesOverlap(b, e, this.bounds)) {
           b.dead = true;
-          if (e.shield > 0) {
-            e.shield = Math.max(0, e.shield - b.damage);
-            e._shieldRechargeTimer = ENEMY.shieldRechargeDelay;
-            e.shieldFlash = ENEMY.shieldFlashDuration;
-            this._spawnHitParticles(b.pos);
-            playShieldHit();
-          } else {
-            e.hp -= b.damage;
-            if (e.hp > 0) {
-              e.hitFlash = ENEMY.hitFlashDuration;
-              this._spawnHitParticles(b.pos);
-              playHit();
-            }
-          }
+          this._damage(e, b.damage, b.pos, ENEMY.hitFlashDuration);
           break;
         }
       }
@@ -2611,12 +2621,7 @@ export class Game {
       for (const d of this._drones) {
         if (circlesOverlap(b, d, this.bounds)) {
           b.dead = true;
-          d.hp -= b.damage;
-          if (d.hp > 0) {
-            d.hitFlash = DRONE.hitFlashDuration;
-            this._spawnHitParticles(b.pos);
-            playHit();
-          }
+          this._damage(d, b.damage, b.pos, DRONE.hitFlashDuration);
           break;
         }
       }
@@ -2641,12 +2646,7 @@ export class Game {
       for (const s of this._stealth) {
         if (circlesOverlap(b, s, this.bounds)) {
           b.dead = true;
-          s.hp -= b.damage;
-          if (s.hp > 0) {
-            s.hitFlash = STEALTH.hitFlashDuration;
-            this._spawnHitParticles(b.pos);
-            playHit();
-          }
+          this._damage(s, b.damage, b.pos, STEALTH.hitFlashDuration);
           break;
         }
       }
@@ -2670,12 +2670,7 @@ export class Game {
       for (const bm of this._bombers) {
         if (circlesOverlap(b, bm, this.bounds)) {
           b.dead = true;
-          bm.hp -= b.damage;
-          if (bm.hp > 0) {
-            bm.hitFlash = BOMBER.hitFlashDuration;
-            this._spawnHitParticles(b.pos);
-            playHit();
-          }
+          this._damage(bm, b.damage, b.pos, BOMBER.hitFlashDuration);
           break;
         }
       }
