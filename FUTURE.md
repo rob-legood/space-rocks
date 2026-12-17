@@ -47,10 +47,21 @@ Every fifth level is a boss fight, named in the level title, and the story build
 
 ### L5 The Wrangler: the asteroid herder
 "It's herding asteroids toward us. Like a cosmic sheepdog." L4 says the rocks are "being shepherded … by something with intent."
-- **Tether lines** to 2–3 large rocks, used to steer them at the ship, with an occasional whip-swing of a rock like a flail.
-- **Breaking a tether** (shoot the emitter, or break the rock) frees that rock to drift. With no rocks tethered, it panics and runs, open to fire.
+- **Tether lines** to 2–3 large rocks, used to steer them at the ship. These are slow, steady glowing lines; the throwing is the whip's job (below), so the tethers no longer flail.
+- **Breaking a tether** (shoot the emitter, or break the rock) frees that rock to drift. With no rocks tethered, it panics and runs, open to fire. Panic applies only in phase 1: from 50% it makes its own rocks and never runs out.
+- **The whip:** when a small asteroid comes within range (~150 px), a short segmented whip lashes out, grabs it, swings it through a quick arc (the tell, ~0.3–0.4 s) and flings it at the ship's *current* position (no leading, so it can be dodged) at high speed, with a whip-crack SFX. Cooldown 5 s. Breaking the tethered large rocks makes the smalls that feed the whip, so the player's own shooting arms the boss.
+  - A thrown rock is fast for ~1.5 s, then slows back to normal small-rock speed, so missed throws don't fill the toroidal field with fast rocks.
+- **Phases** (taunt banner on each):
+  - **100–50%:** tethers plus the whip (5 s), using only smalls the player made.
+  - **50% "Stampede":** it vents 8 smalls from its hold and whips them out in quick succession (~0.25 s apart). After that it makes a new small and whips every 3 s.
+  - **10% "Frenzy":** production and whipping every 1 s.
+- **HP 50** (up from the placeholder's 12; retune after playtesting), so the 10% phase lasts 5 hp instead of one hit. Shown on the shared boss HP bar.
+- **Caps and cleanup:** limit live boss-made smalls (e.g. 12) so the field doesn't flood. On death, every boss-made rock crumbles, so the level can still clear.
+- **Music:** the shuffle gallops faster at each phase.
 - **On hit:** it sheds glittering platinum. L6: "It left a TRAIL of strange material … platinum."
-- **What it teaches:** the first boss shows that rocks can be weapons.
+- **What it teaches:** the first boss shows that rocks can be weapons, and that breaking rocks near it is risky.
+- **Decided against for L5** (to keep the first boss's ability count low): no large-rock flail (the whip throws only small rocks), and no shield while tethers hold. Both are candidate modifiers for random boss encounters in Endless Mode.
+- **Testing:** when it's ready to test, add a Wrangler entry to `LEVEL_ZERO` (Shift+0 sandbox) with the boss plus 4 small rocks as its starting whip ammo, and note it in DEVTOOLS.md.
 
 ### L10 The Hollow: the mining vessel
 "Somebody is grinding up our infrastructure for parts." L32 later reveals that "the mining vessel was a baby" of the Hollows (the drones).
@@ -180,6 +191,7 @@ A second mode alongside the campaign. **ENDLESS MODE** is already on the title s
 - **Branching route:** after each sector, pick the next jump from 2–3 choices (e.g. combat, salvage, beacon, elite, station), so the player steers risk against reward.
 - **Draft upgrades:** instead of the station's fixed tier shop, offer a pick-one-of-three upgrade after a sector, including build-changing ones (spread shot, piercing, orbiting drones) that stack in odd ways.
 - **Elites and bosses:** a boss sector every N sectors (mothership, once built), and elite variants with a modifier such as shielded, fast or splitting.
+  - **Boss ability modifiers:** random boss encounters can add an extra ability on top of a boss's campaign kit. The Wrangler ideas held back from L5 are a starting point: a large-rock flail, and a shield that holds while any tether does.
 - **Meta progression (optional):** a small persistent currency earned per run that unlocks new starting ships or upgrades for the pool, kept small so skill matters more than grind.
 - **Seeds:** show the run's seed so a run can be replayed or shared.
 
