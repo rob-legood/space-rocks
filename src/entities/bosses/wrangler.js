@@ -6,8 +6,10 @@ import { drawAtWrappedPositions, wrap } from '../../utils/canvas.js';
 // L5 boss: the asteroid herder (see FUTURE.md / LEVELS.md).
 //  - Herd: `herd` rocks (spawn option, default WRANGLER.herd.count) warp in with it,
 //    on its far side from the ship, each tethered to an emitter sub-part; it steers
-//    them at the ship. Shooting an emitter or breaking its rock frees that rock. In
-//    phase 1, losing every tether makes it panic and flee.
+//    them at the ship. Shooting an emitter or breaking its rock frees that rock.
+//  - Shell: losing its last tether makes it stall, sparking and shaking, for
+//    shell.crackTime; then its brim blows off as shell.rocks rocks it can whip, and it
+//    fights on as a smaller, faster hull (shell.radiusScale, shell.speed).
 //  - Whip: when a small rock is within reach (and the cooldown is up) the whip lashes
 //    out, swings it through swingArc (the tell) and throws it at the ship's current
 //    position. A thrown rock slows to normal speed after fastTime.
@@ -22,7 +24,10 @@ export class Wrangler extends Boss {
     this.tethers      = [];    // { rock, emitter, slot }
     this._herded      = false; // herd brought in yet (first update)
     this._hadTethers  = false;
-    this.panicking    = false;
+    this.shell        = 'intact'; // 'intact' | 'cracking' | 'shed'
+    this._crackTimer  = 0;
+    this._crackBase   = 0;     // angle of the first crack (boss-local)
+    this._shellRocks  = [];    // brim pieces: the whip can throw these whatever their size
     this.mode         = 0;     // WRANGLER.phases index
     this.whip         = { state: 'idle', rock: null, t: 0, reach: 0, swing: 0, angle0: 0, dir: 1, r: 0 };
     this.whipCooldown = WRANGLER.whip.firstDelay;
@@ -40,10 +45,15 @@ export class Wrangler extends Boss {
     this._clock += dt;
     const alive = new Set(asteroids);
     this.made = this.made.filter(r => !this._gone(r, alive));
+    this._shellRocks = this._shellRocks.filter(r => !this._gone(r, alive));
 
     this._updateTethers(dt, bounds, target, alive);
-    this._move(dt, bounds, target);
-    this._updateWhip(dt, bounds, target, asteroids, alive);
+    if (this.shell === 'cracking') {
+      this._updateCracking(dt, bounds);
+    } else {
+      this._move(dt, bounds, target);
+      this._updateWhip(dt, bounds, target, asteroids, alive);
+    }
     this._updateThrown(dt, alive);
     if (this._crack) {
       this._crack.t -= dt;
@@ -92,9 +102,13 @@ export class Wrangler extends Boss {
     this.tethers = this.tethers.filter(t => !t.emitter.dead && !this._gone(t.rock, alive));
     // A cut tether leaves its emitter as scrap: it can't be re-used.
     if (this.tethers.length < before) this.emit({ type: 'sfx', name: 'tetherSnap' });
-    if (this.mode === 0 && this._hadTethers && this.tethers.length === 0 && !this.panicking) {
-      this.panicking = true;
-      this.emit({ type: 'taunt', text: WRANGLER.panicTaunt });
+    if (this._hadTethers && this.tethers.length === 0 && this.shell === 'intact') {
+      this.shell       = 'cracking';
+      this._crackTimer = WRANGLER.shell.crackTime;
+      this._crackBase  = Math.random() * Math.PI * 2;
+      this._resetWhip(); // a rock mid-swing is dropped
+      this.emit({ type: 'taunt', text: WRANGLER.shell.crackTaunt });
+      this.emit({ type: 'sfx', name: 'sparks', args: [WRANGLER.shell.crackTime] });
     }
 
     for (const { rock, slot } of this.tethers) {
@@ -120,24 +134,63 @@ export class Wrangler extends Boss {
     }
   }
 
-  // Circle the ship at a standoff (or flee it in a panic), easing toward that velocity.
+  // Stalled and sparking; when the timer runs out the brim blows.
+  _updateCracking(dt, bounds) {
+    const keep = Math.pow(WRANGLER.shell.drag, dt);
+    this.vel.x *= keep;
+    this.vel.y *= keep;
+    this._crackTimer -= dt;
+    if (this._crackTimer <= 0) this._shedShell(bounds);
+  }
+
+  // The brim breaks along its cracks into rocks flung outward; the hull shrinks and
+  // speeds up, and grabs a piece for the whip almost at once.
+  _shedShell(bounds) {
+    const S = WRANGLER.shell;
+    const oldR = this.radius;
+    this.shell  = 'shed';
+    this.radius = Math.round(oldR * S.radiusScale);
+    // Leftover emitters were on the brim: they go with it.
+    for (const p of this.parts) {
+      if (p.dead) continue;
+      p.dead = true;
+      this.emit({ type: 'partDestroyed', part: p });
+    }
+    const pieceR = ASTEROID.sizes[S.rockSize].radius;
+    for (let i = 0; i < S.rocks; i++) {
+      // Each piece sits between two cracks.
+      const a = this.angle + this._crackBase + ((i + 0.5) / S.rocks) * Math.PI * 2;
+      const r = Math.max(oldR - pieceR, this.radius + pieceR * 0.5);
+      const rock = new Asteroid(this.pos.x + Math.cos(a) * r, this.pos.y + Math.sin(a) * r, S.rockSize);
+      wrap(rock.pos, bounds.width, bounds.height);
+      rock.vel = { x: Math.cos(a) * S.rockSpeed + this.vel.x, y: Math.sin(a) * S.rockSpeed + this.vel.y };
+      Object.assign(rock, WRANGLER.madeRockLoot);
+      rock.wranglerSpawned = true;
+      this.made.push(rock);
+      this._shellRocks.push(rock);
+      this.emit({ type: 'spawnAsteroid', rock });
+    }
+    this.emit({ type: 'blast', at: { x: this.pos.x, y: this.pos.y }, radius: oldR });
+    this.emit({ type: 'sfx', name: 'shellBreak' });
+    this.emit({ type: 'taunt', text: S.shedTaunt });
+    this.whipCooldown = S.whipDelay;
+  }
+
+  // Circle the ship at a standoff, easing toward that velocity.
   _move(dt, bounds, target) {
     const W = WRANGLER;
+    const speed = this.shell === 'shed' ? W.shell.speed : W.speed;
     let want = { x: this.vel.x, y: this.vel.y };
     if (target) {
       const d = delta(this.pos, target.pos, bounds);
       const len = dist(d) || 1;
       const ux = d.x / len, uy = d.y / len;
-      if (this.panicking) {
-        want = { x: -ux * W.panicSpeed, y: -uy * W.panicSpeed };
-      } else {
-        const radial = len > W.standoff ? 1 : -1;
-        const tang = W.orbit * this._orbitDir();
-        want = {
-          x: (ux * radial * (1 - W.orbit) - uy * tang) * W.speed,
-          y: (uy * radial * (1 - W.orbit) + ux * tang) * W.speed,
-        };
-      }
+      const radial = len > W.standoff ? 1 : -1;
+      const tang = W.orbit * this._orbitDir();
+      want = {
+        x: (ux * radial * (1 - W.orbit) - uy * tang) * speed,
+        y: (uy * radial * (1 - W.orbit) + ux * tang) * speed,
+      };
     }
     const k = Math.min(1, W.steer * dt);
     this.vel.x += (want.x - this.vel.x) * k;
@@ -221,13 +274,14 @@ export class Wrangler extends Boss {
     Object.assign(this.whip, { state: 'idle', rock: null, t: 0 });
   }
 
-  // The nearest small rock within reach that isn't already flying from a throw.
+  // The nearest small rock (or brim piece) within reach that isn't already flying from a throw.
   _smallInReach(asteroids, bounds) {
     const reach = this.radius + WRANGLER.whip.range;
     const busy = new Set(this._thrown.map(t => t.rock));
+    const shell = new Set(this._shellRocks);
     let best = null, bestD = Infinity;
     for (const a of asteroids) {
-      if (a.size !== 'small' || a.dying || busy.has(a)) continue;
+      if ((a.size !== 'small' && !shell.has(a)) || a.dying || busy.has(a)) continue;
       const d = dist(delta(this.pos, a.pos, bounds)) - a.radius;
       if (d < reach && d < bestD) { best = a; bestD = d; }
     }
@@ -292,7 +346,6 @@ export class Wrangler extends Boss {
 
   onPhase(index) {
     this.mode = Math.min(index + 1, WRANGLER.phases.length - 1);
-    this.panicking = false;
     this.emit({ type: 'loot', at: { x: this.pos.x, y: this.pos.y }, loot: WRANGLER.phaseLoot });
     if (index === 0) {
       // Stampede: vent the herd and whip it out, back to back.
@@ -316,6 +369,7 @@ export class Wrangler extends Boss {
     }
     this._thrown = [];
     this._stampede = [];
+    this._shellRocks = [];
     if (this.made.length) this.emit({ type: 'crumbleAsteroids', rocks: [...this.made] });
     this.made = [];
   }
@@ -411,14 +465,20 @@ export class Wrangler extends Boss {
     ctx.restore();
   }
 
-  // A stetson from above: brim, crown with a crease, and a hat band. Panic makes it shake.
+  // A stetson from above: brim, crown with a crease, and a hat band. Cracking, it
+  // shakes and sparks while cracks spread across the brim; once shed, just the crown.
   drawBody(ctx, x, y) {
+    if (this.shell === 'shed') { this._drawCrown(ctx, x, y); return; }
     const W = WRANGLER;
+    const S = W.shell;
     const r = this.radius;
-    const shake = this.panicking ? Math.sin(this._clock * 60) * 2 : 0;
+    const k = this.shell === 'cracking' ? 1 - this._crackTimer / S.crackTime : 0; // 0 → 1
+    const jx = k ? (Math.random() * 2 - 1) * S.shake * (0.4 + 0.6 * k) : 0;
+    const jy = k ? (Math.random() * 2 - 1) * S.shake * (0.4 + 0.6 * k) : 0;
     ctx.save();
-    ctx.translate(x + shake, y);
+    ctx.translate(x + jx, y + jy);
     ctx.rotate(this.angle);
+    if (k) this._drawCracks(ctx, r, k);
     ctx.beginPath();
     ctx.ellipse(0, 0, r, r * W.brimSquash, 0, 0, Math.PI * 2);
     ctx.stroke();
@@ -431,6 +491,65 @@ export class Wrangler extends Boss {
     ctx.beginPath();
     ctx.moveTo(-r * W.crownWidth * 0.7, 0);
     ctx.lineTo(r * W.crownWidth * 0.7, 0);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Cracks run from the band out across the brim (boss-local; rotated already),
+  // and sparks spit off the hull edge. Stroke colour is set.
+  _drawCracks(ctx, r, k) {
+    const S = WRANGLER.shell;
+    const r0 = r * WRANGLER.bandWidth;
+    ctx.save();
+    for (let i = 0; i < S.cracks; i++) {
+      const a = this._crackBase + (i / S.cracks) * Math.PI * 2;
+      const len = (r - r0) * Math.min(1, k * 1.4);
+      ctx.beginPath();
+      const steps = 4;
+      for (let j = 0; j <= steps; j++) {
+        const d = r0 + (len * j) / steps;
+        const off = j % 2 ? 4 : -3;
+        const px = Math.cos(a) * d - Math.sin(a) * off;
+        const py = (Math.sin(a) * d + Math.cos(a) * off) * WRANGLER.brimSquash;
+        if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+    ctx.strokeStyle = S.sparkColor;
+    for (let i = 0; i < S.sparkCount; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const ex = Math.cos(a) * r, ey = Math.sin(a) * r * WRANGLER.brimSquash;
+      const sa = a + (Math.random() - 0.5) * 1.2;
+      const l = S.sparkLength * (0.4 + Math.random() * 0.6);
+      ctx.beginPath();
+      ctx.moveTo(ex, ey);
+      ctx.lineTo(ex + Math.cos(sa) * l, ey + Math.sin(sa) * l);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // After the brim blows: the crown alone, a pinched oval with its crease and band,
+  // nose (its whip hand) at +x.
+  _drawCrown(ctx, x, y) {
+    const r = this.radius;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(this.angle);
+    ctx.beginPath();
+    ctx.moveTo(r, 0);
+    ctx.quadraticCurveTo(r * 0.55, -r * 0.8, -r * 0.55, -r * 0.7);
+    ctx.quadraticCurveTo(-r * 1.05, -r * 0.4, -r, 0);
+    ctx.quadraticCurveTo(-r * 1.05, r * 0.4, -r * 0.55, r * 0.7);
+    ctx.quadraticCurveTo(r * 0.55, r * 0.8, r, 0);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.1, 0, r * 0.62, r * 0.45, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.6, 0);
+    ctx.lineTo(r * 0.55, 0);
     ctx.stroke();
     ctx.restore();
   }

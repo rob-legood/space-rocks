@@ -1,4 +1,4 @@
-import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, PAUSE, TITLE_MENU, EXPLOSION, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, DOPPEL, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON, SHIELD, ROOM_INTRO, BOSS, DEV_JUMP } from './config.js';
+import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, PAUSE, TITLE_MENU, EXPLOSION, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, DOPPEL, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON, SHIELD, ROOM_INTRO, BOSS, ARENA, DEV_JUMP } from './config.js';
 import UPGRADES from './upgrades.json';
 import { getLevel, LEVELS } from './levels.js';
 import { Intro } from './intro.js';
@@ -36,17 +36,19 @@ import {
   playCivilianWarp, playCivilianDestroy, playCivilianAttach, playSalvageComplete,
   startSalvageHum, stopSalvageHum, setSalvageHumProgress,
   playBeaconPing, playBeaconSpring, playBeaconJackpot,
-  playMenuNav, playMenuSelect, playMenuDeny, playDoorOpen, playDoorBuzz, playBayRumble,
+  playMenuNav, playMenuSelect, playMenuDeny, playDoorOpen, playDoorBuzz, playBayRumble, playArenaExpand, playSparkCrackle, playShellBreak,
   startThrust, stopThrust,
 } from './audio.js';
 import { playMusic, stopMusic, setMusicLevel, hasTrack } from './music.js';
 
-// Sounds a boss can ask for with an { type: 'sfx', name } event.
+// Sounds a boss can ask for with an { type: 'sfx', name, args? } event.
 const BOSS_SOUNDS = {
   whipCrack:  playWhipCrack,
   vent:       playRockVent,
   lasso:      playLasso,
   tetherSnap: playTetherSnap,
+  sparks:     playSparkCrackle,
+  shellBreak: playShellBreak,
 };
 
 const LAUNCH_DOOR = -1; // _doorIndex when the dock pane (LAUNCH) is selected, above the door grid
@@ -92,6 +94,7 @@ export class Game {
     this._bossBar             = null; // HP bar state (see _updateBossBar)
     this._bossMessage         = null; // { text, prefix, timer } boss taunt banner
     this._slowMo              = 0;    // real s left of the boss-death slow-mo
+    this._arena               = null; // boss arena pull-back: { t } once the world has grown (see _expandArena)
     this._cargos              = [];
     this._splinterParticles   = [];
     this._mines               = [];
@@ -325,8 +328,8 @@ export class Game {
   _randomRespawnPos() {
     const m = WARP.inMargin;
     return {
-      x: m + Math.random() * (CANVAS.width  - 2 * m),
-      y: m + Math.random() * (CANVAS.height - 2 * m),
+      x: m + Math.random() * (this.bounds.width  - 2 * m),
+      y: m + Math.random() * (this.bounds.height - 2 * m),
     };
   }
 
@@ -364,6 +367,8 @@ export class Game {
     this._bossBar             = null; // HP bar state (see _updateBossBar)
     this._bossMessage         = null; // { text, prefix, timer } boss taunt banner
     this._slowMo              = 0;    // real s left of the boss-death slow-mo
+    this._arena               = null; // boss arena pull-back: { t } once the world has grown (see _expandArena)
+    this.bounds               = { width: CANVAS.width, height: CANVAS.height };
     this._cargos              = [];
     this._splinterParticles   = [];
     this._mines               = [];
@@ -1234,6 +1239,8 @@ export class Game {
     this._bossBar             = null;
     this._bossMessage         = null;
     this._slowMo              = 0;
+    this._arena               = null;
+    this.bounds               = { width: CANVAS.width, height: CANVAS.height };
     this._splinterParticles   = [];
     this._mines               = [];
     this._shockwaves          = [];
@@ -1261,8 +1268,8 @@ export class Game {
   _spawnExitWormhole() {
     let x, y;
     do {
-      x = Math.random() * CANVAS.width;
-      y = Math.random() * CANVAS.height;
+      x = Math.random() * this.bounds.width;
+      y = Math.random() * this.bounds.height;
     } while (Math.hypot(x - this.ship.pos.x, y - this.ship.pos.y) < WORMHOLE.safeDistance);
     return new Wormhole(x, y);
   }
@@ -1346,7 +1353,9 @@ export class Game {
   _renderExiting(ctx) {
     ctx.fillStyle = CANVAS.background;
     ctx.fillRect(0, 0, CANVAS.width, CANVAS.height);
-    this.starfield.draw(ctx);
+    ctx.save(); // world camera (boss arena zooms back in here)
+    this.starfield.draw(ctx, this._starZoom());
+    this._applyCamera(ctx);
 
     ctx.strokeStyle = CANVAS.stroke;
     ctx.lineWidth   = CANVAS.lineWidth;
@@ -1367,6 +1376,7 @@ export class Game {
       this.ship.draw(ctx);
       ctx.restore();
     }
+    ctx.restore(); // world camera
 
     this._renderHUD(ctx);
   }
@@ -1408,8 +1418,9 @@ export class Game {
     // Live scene
     ctx.fillStyle = CANVAS.background;
     ctx.fillRect(0, 0, CANVAS.width, CANVAS.height);
-    this.starfield.draw(ctx);
-
+    ctx.save(); // world camera (boss arena)
+    this.starfield.draw(ctx, this._starZoom());
+    this._applyCamera(ctx);
     ctx.strokeStyle = CANVAS.stroke;
     ctx.lineWidth = CANVAS.lineWidth;
     ctx.lineCap = 'round';
@@ -1448,6 +1459,7 @@ export class Game {
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+    ctx.restore(); // world camera
 
     // Dim overlay so text reads clearly
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
@@ -1955,6 +1967,80 @@ export class Game {
     else playHit();
   }
 
+  // --- Boss arena: bigger world + camera pull-back ------------------------------
+
+  // Grow the world to ARENA.scale × the canvas and move everything in it to the middle,
+  // so at zoom 1 the camera shows exactly what was on screen; the zoom then eases out.
+  _expandArena() {
+    const w  = Math.round(CANVAS.width  * ARENA.scale);
+    const h  = Math.round(CANVAS.height * ARENA.scale);
+    const dx = (w - this.bounds.width)  / 2;
+    const dy = (h - this.bounds.height) / 2;
+    const moved = new Set(); // a pos object shared by two lists moves once
+    const shift = (o) => {
+      const p = o?.pos;
+      if (!p || typeof p.x !== 'number' || moved.has(p)) return;
+      moved.add(p);
+      p.x += dx;
+      p.y += dy;
+    };
+    shift(this.ship);
+    shift(this._exitWormhole);
+    for (const v of Object.values(this)) if (Array.isArray(v)) v.forEach(shift);
+    this.bounds = { width: w, height: h };
+    this._arena = { t: 0 };
+    playArenaExpand(ARENA.zoomDuration);
+  }
+
+  // World → screen camera: { zoom, cx, cy } (world point at screen centre), or null at 1:1.
+  _camera() {
+    if (!this._arena) return null;
+    const ease = (t) => t * t * (3 - 2 * t);
+    const p    = ease(Math.min(this._arena.t / ARENA.zoomDuration, 1));
+    // Grow the visible width linearly, so the pull-back reads as steady.
+    const zoom = 1 / (1 + (ARENA.scale - 1) * p);
+    const cx   = this.bounds.width / 2;
+    const cy   = this.bounds.height / 2;
+    if (this._state === 'exiting' && ARENA.exitZoomIn && this._exitWormhole) {
+      // Back in on the wormhole as the ship is pulled through.
+      const q = ease(Math.min(this._exitTimer / WORMHOLE.exitDuration, 1));
+      const { x, y } = this._exitWormhole.pos;
+      return { zoom: zoom + (1 - zoom) * q, cx: cx + (x - cx) * q, cy: cy + (y - cy) * q };
+    }
+    return { zoom, cx, cy };
+  }
+
+  // Apply the camera to ctx (callers save/restore around the world pass).
+  _applyCamera(ctx) {
+    const cam = this._camera();
+    if (!cam || cam.zoom === 1 && cam.cx === CANVAS.width / 2 && cam.cy === CANVAS.height / 2) return;
+    ctx.translate(CANVAS.width / 2, CANVAS.height / 2);
+    ctx.scale(cam.zoom, cam.zoom);
+    ctx.translate(-cam.cx, -cam.cy);
+  }
+
+  // The starfield follows ARENA.starParallax of the camera zoom, so the pull-back reads.
+  _starZoom() {
+    const cam = this._camera();
+    return cam ? 1 - (1 - cam.zoom) * ARENA.starParallax : 1;
+  }
+
+  // Screen shake for the pull-back: a rumble that builds with it, then a jolt as it lands.
+  // Seeded by the arena clock, so it freezes while paused.
+  _applyShake(ctx) {
+    if (!this._arena) return;
+    const S = ARENA.shake;
+    const t = this._arena.t;
+    const D = ARENA.zoomDuration;
+    const amp = t < D
+      ? S.rumble * (t / D) ** 2
+      : S.impact * Math.max(0, 1 - (t - D) / S.impactTime) ** 2;
+    if (amp <= 0) return;
+    const ox = (Math.sin(t * 97.3) + Math.sin(t * 41.9)) / 2;
+    const oy = (Math.sin(t * 83.1 + 1.7) + Math.sin(t * 57.7 + 0.4)) / 2;
+    ctx.translate(ox * amp, oy * amp);
+  }
+
   // --- Bosses (shared framework; see src/entities/boss.js) ---------------------
 
   // Display name: the entry's `title`, else the roster's, else the level title
@@ -2016,7 +2102,7 @@ export class Game {
         banner(ev.text);
         break;
       case 'sfx':
-        BOSS_SOUNDS[ev.name]?.();
+        BOSS_SOUNDS[ev.name]?.(...(ev.args ?? []));
         break;
       case 'spawnAsteroid':
         this.asteroids.push(ev.rock);
@@ -2104,7 +2190,8 @@ export class Game {
     }
     ctx.strokeStyle = B.tickColor;
     ctx.lineWidth = 1;
-    for (const m of bar.marks) {
+    // Phase thresholds: a debugging aid, shown only in dev mode (F2).
+    for (const m of this._devMode ? bar.marks : []) {
       const tx = Math.round(x + B.width * m) + 0.5;
       ctx.beginPath();
       ctx.moveTo(tx, y - B.tickHeight);
@@ -3151,14 +3238,23 @@ export class Game {
       if (sw.radius >= sw.maxRadius) sw.dead = true;
     }
 
+    // Boss arena: the field pulls back zoomLead s before the first boss warps in.
+    if (this._arena) this._arena.t += dt;
+    else if (this._state === 'playing' &&
+             this._pendingEnemySpawns.some(p => p.type === 'boss' && p.timer <= ARENA.zoomLead)) {
+      this._expandArena();
+    }
+
     // Tick pending enemy spawns (only while level is still active).
     if (this._state === 'playing') {
       const ready = [];
+      // A boss waits for the arena pull-back to land before it warps in.
+      const zooming = !this._arena || this._arena.t < ARENA.zoomDuration;
       for (const p of this._pendingEnemySpawns) {
         p.timer -= dt;
-        if (p.timer <= 0) ready.push(p);
+        if (p.timer <= 0 && !(p.type === 'boss' && zooming)) ready.push(p);
       }
-      this._pendingEnemySpawns = this._pendingEnemySpawns.filter(p => p.timer > 0);
+      this._pendingEnemySpawns = this._pendingEnemySpawns.filter(p => !ready.includes(p));
       const hadEnemies = this._hostileCount() > 0;
       for (const p of ready) {
         // A boss lands clear of the ship by its own radius too (capped, so it always fits).
@@ -3167,8 +3263,8 @@ export class Game {
           : ASTEROID.safeRadius;
         let x, y;
         do {
-          x = Math.random() * CANVAS.width;
-          y = Math.random() * CANVAS.height;
+          x = Math.random() * this.bounds.width;
+          y = Math.random() * this.bounds.height;
         } while (Math.hypot(x - this.ship.pos.x, y - this.ship.pos.y) < safe);
         this._spawnHostile(p.type ?? 'enemy', x, y, p);
       }
@@ -4067,7 +4163,10 @@ export class Game {
     ctx.fillStyle = CANVAS.background;
     ctx.fillRect(0, 0, CANVAS.width, CANVAS.height);
 
-    this.starfield.draw(ctx);
+    ctx.save(); // shake + world camera (boss arena); restored before the HUD
+    this._applyShake(ctx);
+    this.starfield.draw(ctx, this._starZoom());
+    this._applyCamera(ctx);
     for (const pc of this._plasmaClouds) pc.draw(ctx, this.bounds);
 
     ctx.strokeStyle = CANVAS.stroke;
@@ -4441,6 +4540,7 @@ export class Game {
       this._exitWormhole.draw(ctx, 1);
     }
 
+    ctx.restore(); // world camera
     this._renderHUD(ctx);
   }
 }

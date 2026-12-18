@@ -47,7 +47,7 @@ Every fifth level is a boss fight, named in the level title, and the story build
 - **L35 / L45 / L50 also list a `mothership`** (planned). When it's built, decide whether L35's Queen *is* the mothership, replacing the `queen` boss entry, or rides alongside it.
 
 ### L5 The Wrangler (shipped in v0.31)
-Tethers, panic, the whip, Stampede and Frenzy are built (LEVELS.md). Follow-ups:
+Tethers, the brim crack and shed, the whip, Stampede and Frenzy are built (LEVELS.md). Follow-ups:
 - **Playtest and retune:** hp 50, tether pull (`accel` 28, `maxSpeed` 65), whip range and throw speed, and the phase cooldowns are first guesses.
 - **Decided against for L5** (to keep the first boss's ability count low): a large-rock flail (the whip throws only small rocks), and a shield while tethers hold. Both are candidate modifiers for random boss encounters in Endless Mode.
 

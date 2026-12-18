@@ -623,6 +623,21 @@ export const DOPPEL = {
 // Shared boss framework (src/entities/boss.js). A `boss` spawn entry names its boss
 // (`name`, a key of `roster`); a boss without its own class in src/entities/bosses/
 // falls back to the base Boss, which drifts and fires like the old placeholder enemy.
+// Boss-fight arena: in the seconds before a boss warps in, the world grows and the
+// camera pulls back to show all of it. Speeds stay in px/s, so the fight has more room.
+export const ARENA = {
+  scale:        1.5,  // world size × the canvas (800×600 → 1200×900); camera zoom = 1 / scale
+  zoomLead:     2.4,  // s before the first boss warps in that the pull-back starts
+  zoomDuration: 2.0,  // s for the camera to ease out (keep ≤ zoomLead so it lands first)
+  exitZoomIn:   true, // ease the camera back in on the exit wormhole as the ship leaves
+  starParallax: 0.5,  // share of the camera zoom the starfield follows (0 = fixed, 1 = with the world)
+  shake: {
+    rumble:     4,    // px: peak shake as the pull-back builds (grows with its progress)
+    impact:     14,   // px: shake when it lands, fading over impactTime
+    impactTime: 0.7,  // s
+  },
+};
+
 export const BOSS = {
   // Defaults when a boss entry gives none
   hp:               50,
@@ -722,20 +737,37 @@ export const BOSS = {
 // L5 boss (src/entities/bosses/wrangler.js): herds large rocks at the ship on
 // tethers and whips small rocks at it. Look, phases and taunts: BOSS.roster.wrangler.
 export const WRANGLER = {
-  // Movement: circles the ship at a standoff; flees in a panic once its tethers are gone.
+  // Movement: circles the ship at a standoff.
   speed:          40,    // px/s
   steer:          1.5,   // per s: how quickly its velocity turns toward the desired one
   standoff:       260,   // px it keeps from the ship
   orbit:          0.7,   // share of its speed spent circling the ship rather than closing in
-  panicSpeed:     95,    // px/s fleeing (phase 1, after losing every tether)
-  panicTaunt:     'Whoa. WHOA. Easy there, partner!',
+  // Losing its last tether: it stalls, sparking and shaking, then blows its brim off in
+  // rocks (instant ammo) and fights on as a smaller, faster hull.
+  shell: {
+    crackTime:     2.5,     // s it sparks and shakes in place before the brim blows
+    drag:          0.05,    // share of its velocity kept per s while it stalls
+    shake:         4,       // px jitter while cracking (grows to this)
+    cracks:        4,       // cracks spreading across the brim (= where it splits)
+    sparkCount:    5,       // sparks drawn per frame while cracking
+    sparkLength:   20,      // px
+    sparkColor:    '#ffd27a',
+    rocks:         4,       // rocks the brim breaks into
+    rockSize:      'medium',// ASTEROID.sizes key; the whip can throw these too
+    rockSpeed:     55,      // px/s outward
+    radiusScale:   0.5,     // hull radius afterwards (× its spawn size)
+    speed:         75,      // px/s afterwards (was `speed`)
+    whipDelay:     0.8,     // s after the brim blows before it whips one of the pieces
+    crackTaunt:    "You cut my lines?! Now you've done it...",
+    shedTaunt:     'Lighter in the saddle now, partner.',
+  },
   // Hull: a stetson seen from above (fractions of its radius).
   brimSquash:     0.8,   // brim ellipse: height / width
   crownWidth:     0.5,
   crownHeight:    0.36,
   bandWidth:      0.58,
   // Its herd: rocks that warp in with it, tethered from the start. The spawn entry's
-  // `herd` option sets how many (0 = none, and then it never panics).
+  // `herd` option sets how many (0 = none, and then it keeps its brim all fight).
   herd: {
     count:          3,       // default when the entry gives no `herd`
     size:           'large', // ASTEROID.sizes key

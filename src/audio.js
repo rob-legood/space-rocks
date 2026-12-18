@@ -617,6 +617,100 @@ export function playBayRumble(dur) {
   noiseBurstAt(t + dur, 160, 0.8, 0.12, 0.35);
 }
 
+export function playSparkCrackle(dur = 2.5) {
+  // A hull shorting out: a dense, irregular crackle of tiny bright noise ticks that
+  // thickens over `dur` s, over a low electrical hum.
+  const c = ac();
+  const t = c.currentTime;
+  let at = 0;
+  while (at < dur) {
+    const k = at / dur;
+    noiseBurstAt(t + at, 2500 + Math.random() * 3500, 3, 0.02 + Math.random() * 0.03, 0.12 + 0.25 * k);
+    at += (0.02 + Math.random() * 0.12) * (1 - 0.6 * k);
+  }
+  const o = c.createOscillator();
+  const g = c.createGain();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(60, t);
+  g.gain.setValueAtTime(0.001, t);
+  g.gain.exponentialRampToValueAtTime(0.06, t + dur * 0.8);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g);
+  g.connect(c.destination);
+  o.start(t);
+  o.stop(t + dur + 0.05);
+}
+
+export function playShellBreak() {
+  // The brim blows apart: a heavy rocky crunch, a falling metal groan and a bright ping.
+  noiseBurst(220, 0.7, 0.6, 1.0);
+  noiseBurst(900, 1.2, 0.25, 0.5);
+  sweep('square', 190, 45, 0.5, 0.18);
+  sweep('triangle', 1400, 700, 0.35, 0.08);
+}
+
+export function playArenaExpand(dur) {
+  // The field pulls back before a boss: a sub-bass dive under a rising, swelling roar of
+  // noise (the view rushing outward) over `dur` s, then a deep impact as it lands.
+  const c = ac();
+  const t = c.currentTime;
+
+  // Roar: noise through a low-pass that opens up as it swells.
+  const src = c.createBufferSource();
+  src.buffer = noise();
+  src.loop = true;
+  const lp = c.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.Q.value = 4;
+  lp.frequency.setValueAtTime(120, t);
+  lp.frequency.exponentialRampToValueAtTime(1800, t + dur);
+  const ng = c.createGain();
+  ng.gain.setValueAtTime(0.001, t);
+  ng.gain.exponentialRampToValueAtTime(0.45, t + dur * 0.9);
+  ng.gain.exponentialRampToValueAtTime(0.001, t + dur + 0.15);
+  src.connect(lp);
+  lp.connect(ng);
+  ng.connect(c.destination);
+  src.start(t);
+  src.stop(t + dur + 0.2);
+
+  // Sub dive: two detuned saws falling, low-passed.
+  for (const [a, b, vol] of [[70, 32, 0.22], [72.5, 33, 0.18]]) {
+    const o = c.createOscillator();
+    const f = c.createBiquadFilter();
+    const g = c.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(a, t);
+    o.frequency.exponentialRampToValueAtTime(b, t + dur);
+    f.type = 'lowpass';
+    f.frequency.value = 200;
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.3);
+    g.gain.setValueAtTime(vol, t + dur * 0.8);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur + 0.1);
+    o.connect(f);
+    f.connect(g);
+    g.connect(c.destination);
+    o.start(t);
+    o.stop(t + dur + 0.15);
+  }
+
+  // Impact as the camera settles.
+  const o = c.createOscillator();
+  const g = c.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(80, t + dur);
+  o.frequency.exponentialRampToValueAtTime(28, t + dur + 1.2);
+  g.gain.setValueAtTime(0.001, t);
+  g.gain.setValueAtTime(0.6, t + dur);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur + 1.3);
+  o.connect(g);
+  g.connect(c.destination);
+  o.start(t + dur);
+  o.stop(t + dur + 1.35);
+  noiseBurstAt(t + dur, 70, 0.7, 1.0, 0.9);
+}
+
 // Band-passed noise burst starting at audio time `at`.
 function noiseBurstAt(at, freq, q, dur, vol) {
   const c = ac();

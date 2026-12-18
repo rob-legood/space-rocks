@@ -161,6 +161,10 @@ try {
         g._state = 'playing';
         for (const p of g._pendingEnemySpawns) if (p.type === 'boss') p.timer = 0;
         run(0.1);
+        // The arena grows and the camera pulls back first; the boss waits for it to land.
+        if (!g._arena || g.bounds.width <= g.canvas.width) return { ok: false, error: 'arena did not expand before the boss' };
+        if (g._bosses.length) return { ok: false, error: 'boss arrived before the arena pull-back landed' };
+        for (let i = 0; i < 600 && !g._bosses.length; i++) run(1 / 60);
         const boss = g._bosses[0];
         if (!boss) return { ok: false, error: 'boss never arrived' };
         if (g._bossBarTarget() !== boss) return { ok: false, error: 'HP bar is not following the boss' };

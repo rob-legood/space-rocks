@@ -10,7 +10,7 @@ On the dev server (`npm run dev`) only, you can also add `?level=N` to the URL t
 
 ### Dev-Tools mode
 
-Once Dev-Tools mode is activated by pressing F2, the following commands become available. For all commands, press Shift + the letter.
+Once Dev-Tools mode is activated by pressing F2, the following commands become available. For all commands, press Shift + the letter. Dev mode also shows a `[DEV]` tag and the phase-threshold tick marks on the boss HP bar (hidden in normal play).
 
 W - immediately spawn the wormhole to the next level
 G - Add one spacebuck to the player total

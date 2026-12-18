@@ -81,7 +81,7 @@ test('Wrangler: tethered rocks are steered toward the ship', () => {
   assert.ok(Math.hypot(big.vel.x, big.vel.y) <= WRANGLER.tether.maxSpeed + 1e-6);
 });
 
-test('Wrangler: cutting tethers (emitter or rock) frees rocks; losing all in phase 1 = panic', () => {
+test('Wrangler: cutting tethers (emitter or rock) frees rocks; losing the last one cracks the brim', () => {
   const w = world({ herd: 2 });
   w.arrive();
   assert.equal(w.boss.tethers.length, 2);
@@ -90,22 +90,49 @@ test('Wrangler: cutting tethers (emitter or rock) frees rocks; losing all in pha
   w.step(1 / 60);
   assert.equal(w.boss.tethers.length, 1);
   assert.ok(w.rocks.includes(first.rock), 'a cut tether frees the rock, it stays in the field');
-  assert.equal(w.boss.panicking, false);
+  assert.equal(w.boss.shell, 'intact');
+  w.boss.vel = { x: 40, y: 0 };
   w.rocks = w.rocks.filter(r => r !== second.rock); // the player broke it
   w.step(1 / 60);
   assert.equal(w.boss.tethers.length, 0);
-  assert.equal(w.boss.panicking, true);
-  assert.ok(w.events.some(e => e.type === 'taunt' && e.text === WRANGLER.panicTaunt));
-  // Panic: it runs from the ship.
+  assert.equal(w.boss.shell, 'cracking');
+  assert.ok(w.events.some(e => e.type === 'taunt' && e.text === WRANGLER.shell.crackTaunt));
+  assert.equal(w.count('sfx', 'sparks'), 1);
+  // It stalls in place while it sparks.
   w.step(1.5);
-  assert.ok(w.boss.vel.x < -30, `should flee left, away from the ship (vx ${w.boss.vel.x})`);
+  assert.ok(Math.hypot(w.boss.vel.x, w.boss.vel.y) < 5, `should stall (speed ${Math.hypot(w.boss.vel.x, w.boss.vel.y)})`);
+  assert.equal(w.boss.shell, 'cracking');
 });
 
-test('Wrangler: no herd means no panic', () => {
+test('Wrangler: the brim blows into whippable rocks and it fights on smaller and faster', () => {
+  const S = WRANGLER.shell;
+  const w = world({ herd: 1 });
+  w.arrive();
+  const { emitter } = w.boss.tethers[0];
+  w.boss.hitPart(emitter, WRANGLER.tether.emitterHp);
+  const before = w.rocks.length;
+  w.step(S.crackTime + 2 / 60);
+  assert.equal(w.boss.shell, 'shed');
+  assert.equal(w.boss.radius, Math.round(60 * S.radiusScale));
+  assert.equal(w.count('sfx', 'shellBreak'), 1);
+  assert.ok(w.events.some(e => e.type === 'blast'));
+  const pieces = w.rocks.slice(before);
+  assert.equal(pieces.length, S.rocks);
+  assert.ok(pieces.every(r => r.size === S.rockSize));
+  assert.ok(pieces.every(r => w.boss.made.includes(r)), 'pieces are its own rocks: they crumble when it dies');
+  // A piece is ammo: the whip grabs one within whipDelay (+ reach and swing).
+  w.step(S.whipDelay + WRANGLER.whip.reachTime + WRANGLER.phases[0].swingTime + 0.1);
+  assert.ok(w.count('sfx', 'whipCrack') >= 1, 'it whips a brim piece');
+  // Faster than before once it gets going.
+  w.step(3);
+  assert.ok(Math.hypot(w.boss.vel.x, w.boss.vel.y) > WRANGLER.speed + 5);
+});
+
+test('Wrangler: no herd means it keeps its brim', () => {
   const w = world();
   w.arrive();
   w.step(1);
-  assert.equal(w.boss.panicking, false);
+  assert.equal(w.boss.shell, 'intact');
 });
 
 test('Wrangler: whips a small rock in reach at the ship, then waits out the cooldown', () => {
