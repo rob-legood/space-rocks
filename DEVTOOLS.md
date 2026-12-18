@@ -16,5 +16,6 @@ W - immediately spawn the wormhole to the next level
 G - Add one spacebuck to the player total
 T - Add 1000 spacebucks to the player total
 K - Knock 10% of max hp off the boss on screen (`BOSS.devDamage`), ignoring its shield and armour. Use it to step through boss phases and the death sequence. Works on the doppel Original too.
+J - Jump To: opens a level picker over whatever is on screen (title, station, mid-level, even the pause menu). ↑ / ↓ step one level (wrapping 1 ↔ 50), ← / → step ten, SPACE/ENTER jumps and Esc cancels. You land at that level's space dock, with its story transmission. Mid-run your score, lives, upgrades and opened doors carry over, and doors unlocked by the new level open as usual when you close the story. From the title, intro or game-over screen it starts a fresh run on that level, like `?level=N`. Picker layout and the ← / → step size are in `DEV_JUMP` in `src/config.js`.
 
 `LEVEL_ZERO` currently holds the Wrangler (warps in after 1 s with its herd of 3 tethered large rocks; set `herd: N` on its entry to change that) plus some small rocks as whip ammo. Or start the dev server with `?level=5` for the real fight.

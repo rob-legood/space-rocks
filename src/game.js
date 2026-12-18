@@ -1,6 +1,6 @@
-import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, PAUSE, TITLE_MENU, EXPLOSION, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, DOPPEL, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON, SHIELD, ROOM_INTRO, BOSS } from './config.js';
+import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, PAUSE, TITLE_MENU, EXPLOSION, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, DOPPEL, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON, SHIELD, ROOM_INTRO, BOSS, DEV_JUMP } from './config.js';
 import UPGRADES from './upgrades.json';
-import { getLevel } from './levels.js';
+import { getLevel, LEVELS } from './levels.js';
 import { Intro } from './intro.js';
 import { Ship } from './entities/ship.js';
 import { Bullet } from './entities/bullet.js';
@@ -146,6 +146,7 @@ export class Game {
     this._fireBuffer       = 0;   // s left on a buffered fire tap (BULLET.fireBuffer)
 
     this._devMode = false;
+    this._jumpPicker = null; // Shift+J dev picker: { level, keepRun } while open
 
     this.lastTime = 0;
     this._loop = this._loop.bind(this);
@@ -382,6 +383,7 @@ export class Game {
     this._roomIntroQueue      = [];   // doors opened together, waiting their turn in the window
     this._paused              = false; // pause overlay (see PAUSE); the state underneath is frozen
     this._pauseIndex          = 0;
+    this._jumpPicker          = null;
     this.ship.radius = SHIP.size * 0.7;
     this._score        = level === 0 ? HUD.sandboxStartBucks : 0;
     this._lives       = HUD.lives;
@@ -1100,6 +1102,93 @@ export class Game {
     ctx.font      = PAUSE.hintFont;
     ctx.fillStyle = PAUSE.hintColor;
     ctx.fillText(PAUSE.hint, cx, cy + PAUSE.itemY + (PAUSE.items.length - 1) * PAUSE.itemSpacing + PAUSE.hintGap);
+    ctx.restore();
+  }
+
+  // ── Dev: Shift+J JUMP TO picker ─────────────────────────────────────────────
+  // Modal over any state (and over the pause menu). Mid-run the jump keeps score,
+  // lives and upgrades; from the title, intro or game over it starts a fresh run.
+  _openJumpPicker() {
+    const keepRun = !['splash', 'intro', 'gameover'].includes(this._state);
+    const level   = keepRun ? Math.min(this._level + 1, LEVELS.length) : 1;
+    this._jumpPicker = { level, keepRun };
+    stopThrust();
+    stopSalvageHum();
+    this._wasThrusting = false;
+    setMusicLevel(DEV_JUMP.musicLevel);
+    playMenuNav();
+  }
+
+  _closeJumpPicker() {
+    this._jumpPicker = null;
+    this._fireBuffer = 0;
+    setMusicLevel(this._paused ? PAUSE.musicLevel : 1);
+  }
+
+  _updateJumpPicker(pausePressed, leftPressed, rightPressed) {
+    const up   = this.input.consumeUp();
+    const down = this.input.consumeDown();
+    const fire = this.input.consumeFire();
+    if (pausePressed) { this._closeJumpPicker(); playMenuNav(); return; }
+    const n = LEVELS.length;
+    const p = this._jumpPicker;
+    const before = p.level;
+    if (up)   p.level = p.level % n + 1;           // wraps 50 → 1
+    if (down) p.level = (p.level + n - 2) % n + 1; // wraps 1 → 50
+    if (rightPressed) p.level = Math.min(n, p.level + DEV_JUMP.bigStep);
+    if (leftPressed)  p.level = Math.max(1, p.level - DEV_JUMP.bigStep);
+    if (p.level !== before) playMenuNav();
+    if (fire) this._jumpToLevel(p.level, p.keepRun);
+  }
+
+  _jumpToLevel(level, keepRun) {
+    playMenuSelect();
+    this._closeJumpPicker();
+    this._paused = false;
+    setMusicLevel(1);
+    if (keepRun) {
+      // _advanceLevel clears the field, spawns the level and docks at the station.
+      this._level = level - 1;
+      this._advanceLevel();
+    } else {
+      this._resetGame(level);
+      this._startStation();
+    }
+  }
+
+  _renderJumpPicker(ctx) {
+    const J  = DEV_JUMP;
+    const p  = this._jumpPicker;
+    const cx = CANVAS.width / 2;
+    const cy = CANVAS.height / 2;
+    ctx.save();
+    ctx.fillStyle = J.dimColor;
+    ctx.fillRect(0, 0, CANVAS.width, CANVAS.height);
+    ctx.fillStyle   = J.panelFill;
+    ctx.strokeStyle = J.panelStroke;
+    ctx.lineWidth   = CANVAS.lineWidth;
+    ctx.fillRect(cx - J.panelWidth / 2, cy + J.panelTop, J.panelWidth, J.panelHeight);
+    ctx.strokeRect(cx - J.panelWidth / 2, cy + J.panelTop, J.panelWidth, J.panelHeight);
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font      = J.titleFont;
+    ctx.fillStyle = J.titleColor;
+    ctx.fillText('JUMP TO LEVEL', cx, cy + J.titleY);
+    ctx.font      = J.levelFont;
+    ctx.fillStyle = J.levelColor;
+    ctx.fillText(String(p.level), cx, cy + J.levelY);
+    ctx.fillStyle = J.arrowColor;
+    ctx.fillText('◄', cx - J.arrowGap, cy + J.levelY);
+    ctx.fillText('►', cx + J.arrowGap, cy + J.levelY);
+    ctx.font      = J.nameFont;
+    ctx.fillStyle = J.nameColor;
+    ctx.fillText(getLevel(p.level).title.replace(/^Level \d+:\s*/, ''), cx, cy + J.nameY);
+    ctx.font      = J.noteFont;
+    ctx.fillStyle = J.noteColor;
+    ctx.fillText(p.keepRun ? J.noteKeep : J.noteFresh, cx, cy + J.noteY);
+    ctx.font      = J.hintFont;
+    ctx.fillStyle = J.hintColor;
+    ctx.fillText(J.hint, cx, cy + J.hintY);
     ctx.restore();
   }
 
@@ -2887,6 +2976,7 @@ export class Game {
     const devT = this.input.consumeDevBucks();
     const devZero = this.input.consumeDevSandbox();
     const devK = this.input.consumeDevBoss();
+    const devJ = this.input.consumeDevJump();
 
     // Shift+0 on the splash screen: new game in the LEVEL_ZERO dev sandbox.
     // Works without F2 so testing a new entity is one key press away.
@@ -2897,7 +2987,13 @@ export class Game {
       return;
     }
 
-    if (!this._devMode) return;
+    if (!this._devMode) {
+      if (this._jumpPicker) this._closeJumpPicker(); // F2 turned off with the picker up
+      return;
+    }
+
+    if (devJ && !this._jumpPicker) { this._openJumpPicker(); return; }
+    if (this._jumpPicker) return; // the picker is modal
 
     if (devG) this._score += 1;
     if (devT) this._score += 1000;
@@ -2919,6 +3015,7 @@ export class Game {
     const pausePressed = this.input.consumePause();
     const leftPressed  = this.input.consumeLeft();
     const rightPressed = this.input.consumeRight();
+    if (this._jumpPicker) { this._updateJumpPicker(pausePressed, leftPressed, rightPressed); return; }
     if (this._paused) { this._updatePause(pausePressed); return; }
     // At the station, Esc cancels a pending door unlock instead of pausing.
     if (pausePressed && this._state === 'station' && this._doorConfirm) {
@@ -3954,6 +4051,7 @@ export class Game {
   render() {
     this._renderScene();
     if (this._paused) this._renderPause(this.ctx);
+    if (this._jumpPicker) this._renderJumpPicker(this.ctx);
   }
 
   _renderScene() {

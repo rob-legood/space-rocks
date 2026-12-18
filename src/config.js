@@ -988,6 +988,40 @@ export const PAUSE = {
   hint:          '↑ ↓  NAVIGATE     SPACE/ENTER  SELECT     ESC  RESUME',
 };
 
+// Dev-Tools (F2) Shift+J: the JUMP TO picker. Pick a level and land at its space dock.
+// Mid-run the score, lives and upgrades carry over; from the title, intro or game
+// over it starts a fresh run on that level (like ?level=N).
+export const DEV_JUMP = {
+  bigStep:       10,                  // levels per ← / → press (↑ / ↓ step one)
+  dimColor:      'rgba(0,0,0,0.75)',  // veil over the frozen scene
+  musicLevel:    0.25,                // music volume while the picker is open (0..1)
+  panelWidth:    560,                 // solid panel behind the text, centred
+  panelTop:      -140,                // px from screen centre
+  panelHeight:   290,
+  panelFill:     '#000',
+  panelStroke:   '#0f0',
+  titleFont:     'bold 32px "Courier New", monospace',
+  titleColor:    '#0f0',
+  titleY:        -90,                 // px from screen centre
+  levelFont:     'bold 48px "Courier New", monospace',
+  levelColor:    '#fff',
+  levelY:        -20,
+  arrowGap:      130,                 // px from centre to the ◄ ► arrows beside the number
+  arrowColor:    'rgba(255,255,255,0.45)',
+  nameFont:      '20px "Courier New", monospace',
+  nameColor:     '#4af',
+  nameY:         35,
+  noteFont:      '14px "Courier New", monospace',
+  noteColor:     'rgba(255,255,255,0.55)',
+  noteY:         70,
+  noteKeep:      'score, lives and upgrades carry over',
+  noteFresh:     'starts a fresh run',
+  hintFont:      '13px "Courier New", monospace',
+  hintColor:     'rgba(255,255,255,0.35)',
+  hintY:         120,
+  hint:          '↑ ↓  ±1     ← →  ±10     SPACE/ENTER  JUMP     ESC  CANCEL',
+};
+
 // Station upgrade doors: a grid of cargo doors under the dock pane, one per
 // upgrade in src/upgrades.json (in order); the rest are ?????? placeholders.
 // The dock pane itself is the LAUNCH button (up from the top row).

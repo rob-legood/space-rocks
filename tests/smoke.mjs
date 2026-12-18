@@ -30,6 +30,26 @@ try {
   else console.log('ok    Shift+0 on splash → dev sandbox (level 0)');
   await page.evaluate(() => { window.__game._resetGame(); window.__game._state = 'splash'; });
 
+  // --- 1a. F2 + Shift+J: the JUMP TO picker docks at the chosen level --------
+  {
+    const press = async (key) => { await page.keyboard.press(key); await page.waitForTimeout(50); };
+    await press('F2');
+    await page.keyboard.down('Shift');
+    await press('KeyJ');
+    await page.keyboard.up('Shift');
+    await page.waitForFunction(() => window.__game._jumpPicker, null, { timeout: 5000 });
+    await press('ArrowRight'); // 1 → 11
+    await press('ArrowRight'); // → 21
+    await press('ArrowDown');  // → 20
+    await press('Enter');
+    await page.waitForFunction(() => window.__game._state === 'station' && !window.__game._jumpPicker, null, { timeout: 5000 });
+    const jumped = await page.evaluate(() => window.__game._level);
+    if (jumped !== 20) failures.push(`Shift+J picker jumped to level ${jumped}, expected 20`);
+    else console.log('ok    F2 + Shift+J picker → station, level 20');
+    await press('F2');
+    await page.evaluate(() => { window.__game._resetGame(); window.__game._state = 'splash'; });
+  }
+
   // --- 1a'. Campaign intro: text box → cinematic → title card → station --------
   // Space dismisses the text box; the rest is stepped in-page at 30 fps (no waiting
   // ~15 s of real time), rendering every frame.
