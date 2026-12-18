@@ -540,6 +540,103 @@ export function playDoorBuzz(pattern, rise, hold, fade) {
   gate.gain.exponentialRampToValueAtTime(0.0005, end);
 }
 
+export function playBayRumble(dur) {
+  // The station's upgrade bay grinding open: a sub-bass drone with a slow, uneven wobble
+  // under low-passed grinding noise, swelling in and dying out over `dur` s, then a
+  // heavy clunk as the halves hit their stops.
+  const c = ac();
+  const t = c.currentTime;
+  const out = c.createGain();
+  out.gain.setValueAtTime(0.001, t);
+  out.gain.exponentialRampToValueAtTime(1, t + 0.4);
+  out.gain.setValueAtTime(1, t + dur * 0.7);
+  out.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  out.connect(c.destination);
+
+  // Drone: two detuned low oscillators, wobbled by a slow LFO on the frequency.
+  const lfo = c.createOscillator();
+  const lfoGain = c.createGain();
+  lfo.frequency.value = 5.5;
+  lfoGain.gain.value = 4;
+  lfo.connect(lfoGain);
+  for (const [freq, type, vol] of [[41, 'sawtooth', 0.22], [43.5, 'triangle', 0.3]]) {
+    const o = c.createOscillator();
+    const lp = c.createBiquadFilter();
+    const g = c.createGain();
+    o.type = type;
+    o.frequency.value = freq;
+    lfoGain.connect(o.frequency);
+    lp.type = 'lowpass';
+    lp.frequency.value = 180;
+    g.gain.value = vol;
+    o.connect(lp);
+    lp.connect(g);
+    g.connect(out);
+    o.start(t);
+    o.stop(t + dur + 0.05);
+  }
+  lfo.start(t);
+  lfo.stop(t + dur + 0.05);
+
+  // Grind: low-passed noise with a stuttering amplitude.
+  const src = c.createBufferSource();
+  src.buffer = noise();
+  src.loop = true;
+  const nf = c.createBiquadFilter();
+  nf.type = 'lowpass';
+  nf.frequency.value = 260;
+  const ng = c.createGain();
+  ng.gain.value = 0.35;
+  const stutter = c.createOscillator();
+  const stutterGain = c.createGain();
+  stutter.frequency.value = 9;
+  stutterGain.gain.value = 0.15;
+  stutter.connect(stutterGain);
+  stutterGain.connect(ng.gain);
+  src.connect(nf);
+  nf.connect(ng);
+  ng.connect(out);
+  src.start(t);
+  src.stop(t + dur + 0.05);
+  stutter.start(t);
+  stutter.stop(t + dur + 0.05);
+
+  // Clunk at the end of travel.
+  const o = c.createOscillator();
+  const g = c.createGain();
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(90, t + dur);
+  o.frequency.exponentialRampToValueAtTime(38, t + dur + 0.25);
+  g.gain.setValueAtTime(0.001, t);
+  g.gain.setValueAtTime(0.4, t + dur);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur + 0.3);
+  o.connect(g);
+  g.connect(c.destination);
+  o.start(t + dur);
+  o.stop(t + dur + 0.32);
+  noiseBurstAt(t + dur, 160, 0.8, 0.12, 0.35);
+}
+
+// Band-passed noise burst starting at audio time `at`.
+function noiseBurstAt(at, freq, q, dur, vol) {
+  const c = ac();
+  const src = c.createBufferSource();
+  src.buffer = noise();
+  const filt = c.createBiquadFilter();
+  filt.type = 'bandpass';
+  filt.frequency.value = freq;
+  filt.Q.value = q;
+  const gain = c.createGain();
+  gain.gain.setValueAtTime(0.001, c.currentTime);
+  gain.gain.setValueAtTime(vol, at);
+  gain.gain.exponentialRampToValueAtTime(0.001, at + dur);
+  src.connect(filt);
+  filt.connect(gain);
+  gain.connect(c.destination);
+  src.start(at);
+  src.stop(at + dur);
+}
+
 // ── Thrust (looping) ──────────────────────────────────────────────────────────
 
 let _thrust = null;

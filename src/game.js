@@ -36,7 +36,7 @@ import {
   playCivilianWarp, playCivilianDestroy, playCivilianAttach, playSalvageComplete,
   startSalvageHum, stopSalvageHum, setSalvageHumProgress,
   playBeaconPing, playBeaconSpring, playBeaconJackpot,
-  playMenuNav, playMenuSelect, playMenuDeny, playDoorOpen, playDoorBuzz,
+  playMenuNav, playMenuSelect, playMenuDeny, playDoorOpen, playDoorBuzz, playBayRumble,
   startThrust, stopThrust,
 } from './audio.js';
 import { playMusic, stopMusic, setMusicLevel, hasTrack } from './music.js';
@@ -137,6 +137,7 @@ export class Game {
     this._doorConfirm      = null; // id of a locked door waiting for a second SPACE to buy it open
     this._doorAnims        = {};   // door id → s since it started opening (negative = stagger wait)
     this._doorFlickers     = {};   // door id → s since its power-on flicker started (negative = stagger wait)
+    this._bayOpenT         = null; // s since the bay blast door started opening, or null when not opening
     this._revealedDoors    = {};   // door id → true once shown named (and opened, unless pay-to-open)
     this._paidDoors        = {};   // door id → true once a pay-to-open door is bought open
     this._upgradeState     = {};   // upgrade id → current tier index
@@ -403,6 +404,7 @@ export class Game {
     this._doorConfirm      = null;
     this._doorAnims        = {};
     this._doorFlickers     = {};
+    this._bayOpenT         = null;
     this._revealedDoors    = {};
     this._paidDoors        = {};
     this._upgradeState     = {};
@@ -424,6 +426,7 @@ export class Game {
     this._doorConfirm     = null;
     this._doorAnims       = {};
     this._doorFlickers    = {};
+    this._bayOpenT        = null;
     this._shopMessage     = null;
     this._roomIntro       = null;
     this._roomIntroQueue  = [];
@@ -483,6 +486,12 @@ export class Game {
     const newDoors = UPGRADES.doors
       .filter(door => !this._revealedDoors[door.id] && this._isDoorAvailable(door))
       .sort((a, b) => a.slot - b.slot);
+    // The first doors ever: the bay blast door rumbles open, and they light up after it.
+    if (animate && newDoors.length && this._bayClosed()) {
+      this._bayOpenT = 0;
+      flickerDelay = SHOP.bayOpenDuration + SHOP.bayBeat;
+      playBayRumble(SHOP.bayOpenDuration);
+    }
     for (const door of newDoors) {
       this._revealedDoors[door.id] = true;
       if (!animate) continue;
@@ -496,6 +505,19 @@ export class Game {
       flickerDelay += SHOP.flickerStagger;
     }
     if (delay > 0) playDoorOpen();
+  }
+
+  // The bay blast door is (at least partly) in the way: no door has been revealed yet,
+  // or it's still sliding open.
+  _bayClosed() {
+    return this._bayOpenT !== null || !UPGRADES.doors.some(d => this._revealedDoors[d.id]);
+  }
+
+  // How far the bay blast door is open, 0–1 (eased), or null once it's out of the way.
+  _bayOpenness() {
+    if (this._bayOpenT === null) return this._bayClosed() ? 0 : null;
+    const k = Math.min(1, this._bayOpenT / SHOP.bayOpenDuration);
+    return k * k * (3 - 2 * k); // smoothstep: heavy to start, heavy to stop
   }
 
   // s from the start of a door's flicker until it reaches full glow.
@@ -549,7 +571,7 @@ export class Game {
     const fire = this.input.consumeFire();
     const before = this._doorIndex;
     if (this._doorIndex === LAUNCH_DOOR) {
-      if (down) this._doorIndex = this._doorCol;
+      if (down && !this._bayClosed()) this._doorIndex = this._doorCol; // the sealed bay blocks the grid
     } else {
       let r = Math.floor(this._doorIndex / cols);
       let c = this._doorIndex % cols;
@@ -732,6 +754,9 @@ export class Game {
       this._drawDoor(ctx, slot, docked && this._doorIndex === slot);
     }
 
+    const bay = this._bayOpenness();
+    if (bay !== null) this._drawBayDoor(ctx, bay);
+
     if (docked) this._renderDoorStatus(ctx);
   }
 
@@ -818,6 +843,113 @@ export class Game {
     ctx.restore();
 
     if (flicker && flicker.glow > 0) this._drawDoorGlow(ctx, door, x, y, w, h, color, flicker.glow);
+  }
+
+  // The bay blast door over the whole grid, `openness` 0 (sealed) → 1: the top half
+  // slides up and the bottom half down, clipped to the bay so they vanish into its frame.
+  _drawBayDoor(ctx, openness) {
+    const first = this._doorRect(0);
+    const last  = this._doorRect(SHOP.cols * SHOP.rows - 1);
+    const pad = SHOP.bayPad;
+    const X = first.x - pad;
+    const Y = first.y - pad;
+    const W = last.x + last.w + pad - X;
+    const H = last.y + last.h + SHOP.labelGap + pad - Y;
+    const half = H / 2;
+    const slide = half * openness;
+
+    // Shudder while it grinds open, dying away as it slows.
+    let jy = 0;
+    if (this._bayOpenT !== null) {
+      const t = this._bayOpenT;
+      jy = SHOP.bayJitter * (1 - openness) * (Math.sin(t * 73) + Math.sin(t * 41)) / 2;
+    }
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(X, Y, W, H);
+    ctx.clip();
+    this._drawBayHalf(ctx, X, Y - slide + jy, W, half, true);
+    this._drawBayHalf(ctx, X, Y + half + slide + jy, W, half, false);
+    ctx.restore();
+  }
+
+  // One half of the bay blast door. `top`: the hazard band and label sit on its lower
+  // (seam) edge; otherwise on its upper edge.
+  _drawBayHalf(ctx, x, y, w, h, top) {
+    const band = SHOP.bayStripeBand;
+    const seamY = top ? y + h - band : y;  // top edge of the hazard band
+    ctx.save();
+    ctx.fillStyle = SHOP.bayFill;
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = SHOP.bayColor;
+    ctx.lineWidth   = 1.5;
+    ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+
+    // Panelling: four bays of plating, a rib across the middle of the half.
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    const inner = top ? { y0: y + 8, y1: seamY - 6 } : { y0: seamY + band + 6, y1: y + h - 8 };
+    for (let i = 1; i < 4; i++) {
+      const px = x + (w * i) / 4;
+      ctx.moveTo(px, inner.y0);
+      ctx.lineTo(px, inner.y1);
+    }
+    const midY = (inner.y0 + inner.y1) / 2;
+    ctx.moveTo(x + 8, midY);
+    ctx.lineTo(x + w - 8, midY);
+    ctx.stroke();
+
+    // Rivets along the outer edges.
+    ctx.fillStyle = SHOP.bayColor;
+    for (let rx = x + 14; rx < x + w - 8; rx += 36) {
+      for (const ry of [inner.y0 - 3, inner.y1 + 3]) {
+        ctx.beginPath();
+        ctx.arc(rx, ry, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Hazard stripes on the seam edge.
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, seamY, w, band);
+    ctx.clip();
+    ctx.strokeStyle = SHOP.bayStripeColor;
+    ctx.lineWidth   = 5;
+    ctx.beginPath();
+    for (let sx = x - band; sx < x + w + band; sx += 14) {
+      ctx.moveTo(sx, seamY + band);
+      ctx.lineTo(sx + band, seamY);
+    }
+    ctx.stroke();
+    ctx.restore();
+    ctx.strokeStyle = SHOP.bayColor;
+    ctx.strokeRect(x, seamY, w, band);
+
+    // Stencilled label: the bay's name above the seam, its status below.
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'middle';
+    const cx = x + w / 2;
+    if (top) {
+      ctx.font      = SHOP.bayLabelFont;
+      const ty = (midY + inner.y1) / 2;
+      const tw = ctx.measureText(SHOP.bayLabel).width;
+      ctx.fillStyle = SHOP.bayFill;
+      ctx.fillRect(cx - tw / 2 - 10, ty - 18, tw + 20, 36);
+      ctx.fillStyle = SHOP.bayLabelColor;
+      ctx.fillText(SHOP.bayLabel, cx, ty);
+    } else {
+      ctx.font = SHOP.baySubFont;
+      const ty = (inner.y0 + midY) / 2;
+      const label = `[ ${SHOP.baySubLabel} ]`;
+      const tw = ctx.measureText(label).width;
+      ctx.fillStyle = SHOP.bayFill;
+      ctx.fillRect(cx - tw / 2 - 8, ty - 11, tw + 16, 22);
+      ctx.fillStyle = SHOP.baySubColor;
+      ctx.fillText(label, cx, ty);
+    }
+    ctx.restore();
   }
 
   // The power-on glow over a door: a colour wash inside the frame, then the frame and
@@ -2404,6 +2536,10 @@ export class Game {
     for (const id in this._doorAnims) {
       this._doorAnims[id] += dt;
       if (this._doorAnims[id] >= SHOP.openDuration) delete this._doorAnims[id];
+    }
+    if (this._bayOpenT !== null) {
+      this._bayOpenT += dt;
+      if (this._bayOpenT >= SHOP.bayOpenDuration) this._bayOpenT = null;
     }
     const flickerEnd = this._flickerLitTime() + SHOP.flickerHold + SHOP.flickerFade;
     for (const id in this._doorFlickers) {

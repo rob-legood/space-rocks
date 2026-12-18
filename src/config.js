@@ -1020,6 +1020,24 @@ export const SHOP = {
   flickerColor:   '#fff',// the glow's stroke and name colour
   flickerBlur:    18,    // px shadow blur at full glow
   flickerWash:    0.18,  // alpha of the colour wash inside the frame at full glow
+  // Bay blast door: one huge door over the whole grid while no upgrade door is available
+  // (the station before level 2). The first time doors become available it rumbles open
+  // after the story window closes, top half up and bottom half down; then, after
+  // `bayBeat`, the new doors start their power-on flicker.
+  bayOpenDuration: 3.2,  // s for the halves to slide fully apart
+  bayBeat:         0.6,  // s between the bay fully open and the first flicker
+  bayJitter:       1.5,  // px of shudder while it opens (fades out as it slows)
+  bayPad:          8,    // px the blast door overhangs the grid on each side
+  bayLabel:        'UPGRADE BAY',
+  baySubLabel:     'SEALED',
+  bayFill:         '#03070c',                 // the opaque door halves
+  bayColor:        'rgba(255,255,255,0.3)',   // frame, panel lines and rivets
+  bayStripeColor:  'rgba(255,180,0,0.55)',    // hazard stripes along the seam
+  bayStripeBand:   14,   // px tall hazard band on each half's seam edge
+  bayLabelFont:    'bold 28px "Courier New", monospace',
+  bayLabelColor:   'rgba(255,255,255,0.35)',
+  baySubFont:      '13px "Courier New", monospace',
+  baySubColor:     'rgba(255,180,0,0.6)',
   placeholder: '??????',
   // Colours
   frameColor:    'rgba(255,255,255,0.35)',
