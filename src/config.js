@@ -1113,7 +1113,16 @@ export const SHOP = {
   poorColor:     'rgba(255,180,0,0.55)',    // open door whose next tier you can't afford
   maxColor:      'rgba(255,255,255,0.35)',
   selectColor:   '#fff',
-  statColor:     'rgba(255,255,255,0.45)',
+  // Inside an open door: power name (white), its level (grey), then "§cost → next".
+  nameColor:     '#fff',
+  levelColor:    'rgba(255,255,255,0.6)',
+  levelWord:     'Level',
+  maxLabel:      'MAX LEVEL',
+  // One-off purchases (`"type": "single"` doors).
+  notOwnedText:  'Not installed',
+  buyText:       'Install',
+  ownedText:     'Installed',
+  ownedLabel:    'OWNED',
   labelFont:     '12px "Courier New", monospace',
   doorFont:      '14px "Courier New", monospace',
   costFont:      'bold 15px "Courier New", monospace',

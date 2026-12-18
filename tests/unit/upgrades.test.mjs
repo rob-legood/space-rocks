@@ -15,3 +15,19 @@ test('upgrade doors: every door has a unique grid slot inside the grid', () => {
     seen.add(door.slot);
   }
 });
+
+test('upgrade doors: each door has the fields its type needs', () => {
+  for (const door of UPGRADES.doors) {
+    assert.ok(door.stat, `${door.id}: needs a stat (the power name shown inside the door)`);
+    if (door.type === 'life') {
+      assert.ok(door.item && door.items, `${door.id}: life doors need item and items (singular and plural)`);
+    } else if (door.type === 'single') {
+      assert.ok(Number.isInteger(door.cost) && door.cost > 0, `${door.id}: single doors need a positive cost`);
+    } else {
+      assert.equal(door.type, undefined, `${door.id}: unknown type ${door.type}`);
+      assert.ok(Array.isArray(door.levels) && door.levels.length > 1, `${door.id}: needs levels`);
+      assert.equal(door.costs?.length, door.levels.length, `${door.id}: costs and levels differ in length`);
+      assert.equal(door.costs[0], 0, `${door.id}: costs[0] must be 0`);
+    }
+  }
+});

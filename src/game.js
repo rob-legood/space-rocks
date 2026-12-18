@@ -465,6 +465,7 @@ export class Game {
   _getUpgradeValue(id) {
     const def  = UPGRADES.doors.find(u => u.id === id);
     const tier = this._upgradeState[id] ?? 0;
+    if (def.type === 'single') return tier > 0; // one-off purchase: owned or not
     return def.levels[tier];
   }
 
@@ -555,19 +556,23 @@ export class Game {
     return { lit: true, glow: (1 - k) * (1 - k) }; // eases out
   }
 
-  // What SPACE on an open door buys: { cur, next, cost } as display strings and a price.
-  // next is null when the door is maxed.
+  // What SPACE on an open door buys, as the door shows it: `level` is where it stands now
+  // (line 2) and `next` what `cost` buys (line 3). next is null when there's nothing left
+  // to buy, and `done` says what line 3 shows instead. The actual stat values stay hidden.
   _doorOffer(door) {
     if (door.type === 'life') {
-      const cur = `${this._lives}`;
-      if (this._lives >= SHOP.maxLives) return { cur, next: null };
-      return { cur, next: `${this._lives + 1}`, cost: SHOP.lifeBaseCost + SHOP.lifeCostStep * this._lifePurchases };
+      const level = `${this._lives} ${this._lives === 1 ? door.item : door.items}`;
+      if (this._lives >= SHOP.maxLives) return { level, next: null, done: `MAX ${door.items.toUpperCase()}` };
+      return { level, next: `+1 ${door.item}`, cost: SHOP.lifeBaseCost + SHOP.lifeCostStep * this._lifePurchases };
     }
     const tier = this._upgradeState[door.id] ?? 0;
-    const u    = door.unit ?? '';
-    const cur  = `${door.levels[tier]}${u}`;
-    if (tier >= door.levels.length - 1) return { cur, next: null };
-    return { cur, next: `${door.levels[tier + 1]}${u}`, cost: door.costs[tier + 1] };
+    if (door.type === 'single') {
+      if (tier > 0) return { level: SHOP.ownedText, next: null, done: SHOP.ownedLabel };
+      return { level: SHOP.notOwnedText, next: SHOP.buyText, cost: door.cost };
+    }
+    const level = `${SHOP.levelWord} ${tier + 1}`; // tier 0 (the free default) is Level 1
+    if (tier >= door.levels.length - 1) return { level, next: null, done: SHOP.maxLabel };
+    return { level, next: `${SHOP.levelWord} ${tier + 2}`, cost: door.costs[tier + 1] };
   }
 
   // Arrow keys move between doors (?????? ones too); up from the top row reaches LAUNCH.
@@ -639,6 +644,7 @@ export class Game {
       this._lives += 1;
       this._lifePurchases += 1;
     } else {
+      // A tier for tiered doors; owned (1) for single purchases.
       this._upgradeState[door.id] = (this._upgradeState[door.id] ?? 0) + 1;
     }
   }
@@ -797,19 +803,19 @@ export class Game {
       const cx = x + w / 2;
       ctx.textAlign    = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font      = SHOP.labelFont;
-      ctx.fillStyle = SHOP.statColor;
-      ctx.fillText(door.stat, cx, y + h * 0.2);
       ctx.font      = SHOP.doorFont;
-      ctx.fillStyle = CANVAS.stroke;
-      ctx.fillText(offer.next === null ? offer.cur : `${offer.cur}→${offer.next}`, cx, y + h * 0.5);
+      ctx.fillStyle = SHOP.nameColor;
+      ctx.fillText(door.stat, cx, y + h * 0.2);
+      ctx.font      = SHOP.labelFont;
+      ctx.fillStyle = SHOP.levelColor;
+      ctx.fillText(offer.level, cx, y + h * 0.5);
       ctx.font = SHOP.costFont;
       if (offer.next === null) {
         ctx.fillStyle = SHOP.maxColor;
-        ctx.fillText('MAX', cx, y + h * 0.8);
+        ctx.fillText(offer.done, cx, y + h * 0.8);
       } else {
         ctx.fillStyle = this._score >= offer.cost ? COIN.color : SHOP.poorColor;
-        ctx.fillText(`${HUD.scoreSymbol}${offer.cost}`, cx, y + h * 0.8);
+        ctx.fillText(`${HUD.scoreSymbol}${offer.cost} → ${offer.next}`, cx, y + h * 0.8);
       }
     }
     ctx.restore();
