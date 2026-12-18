@@ -447,16 +447,28 @@ export class Game {
   // Does nothing until the MAGNET door is bought open at the station.
   _applyMagnet(item, dt) {
     if (!this._paidDoors.magnetRadius) return;
-    const radius = this._getUpgradeValue('magnetRadius');
-    let dx = this.ship.pos.x - item.pos.x;
-    let dy = this.ship.pos.y - item.pos.y;
+    this._pullToward(item, this.ship.pos, this._getUpgradeValue('magnetRadius'), MAGNET.speed, dt);
+  }
+
+  // True while the WORMHOLE MAGNET (bought at the station) is drawing every pickup into the
+  // open exit wormhole, which banks them. It starts once the wormhole has finished opening.
+  _wormholeMagnetOn() {
+    return this._state === 'levelcomplete' && !!this._exitWormhole &&
+      this._exitWormhole.age >= WORMHOLE.magnetDelay && this._getUpgradeValue('wormholeMagnet');
+  }
+
+  // Steer `item` toward `target` when it is within `radius` (shortest toroidal path),
+  // faster as it closes in.
+  _pullToward(item, target, radius, baseSpeed, dt) {
+    let dx = target.x - item.pos.x;
+    let dy = target.y - item.pos.y;
     const w = this.bounds.width, h = this.bounds.height;
     if (dx >  w / 2) dx -= w; else if (dx < -w / 2) dx += w;
     if (dy >  h / 2) dy -= h; else if (dy < -h / 2) dy += h;
     const dist = Math.hypot(dx, dy);
     if (dist >= radius || dist < 1e-3) return;
     const closeness = 1 - dist / radius;
-    const speed     = MAGNET.speed * (1 + (MAGNET.boost - 1) * closeness);
+    const speed     = baseSpeed * (1 + (MAGNET.boost - 1) * closeness);
     const keep      = Math.pow(MAGNET.grip, dt);
     item.vel.x = item.vel.x * keep + (dx / dist) * speed * (1 - keep);
     item.vel.y = item.vel.y * keep + (dy / dist) * speed * (1 - keep);
@@ -465,7 +477,7 @@ export class Game {
   _getUpgradeValue(id) {
     const def  = UPGRADES.doors.find(u => u.id === id);
     const tier = this._upgradeState[id] ?? 0;
-    if (def.type === 'single') return tier > 0; // one-off purchase: owned or not
+    if (def.type === 'single') return !!this._paidDoors[id]; // owned once bought open
     return def.levels[tier];
   }
 
@@ -566,10 +578,8 @@ export class Game {
       return { level, next: `+1 ${door.item}`, cost: SHOP.lifeBaseCost + SHOP.lifeCostStep * this._lifePurchases };
     }
     const tier = this._upgradeState[door.id] ?? 0;
-    if (door.type === 'single') {
-      if (tier > 0) return { level: SHOP.ownedText, next: null, done: SHOP.ownedLabel };
-      return { level: SHOP.notOwnedText, next: SHOP.buyText, cost: door.cost };
-    }
+    // A single purchase is bought by opening its door, so an open one is always owned.
+    if (door.type === 'single') return { level: SHOP.ownedText, next: null, done: SHOP.ownedLabel };
     const level = `${SHOP.levelWord} ${tier + 1}`; // tier 0 (the free default) is Level 1
     if (tier >= door.levels.length - 1) return { level, next: null, done: SHOP.maxLabel };
     return { level, next: `${SHOP.levelWord} ${tier + 2}`, cost: door.costs[tier + 1] };
@@ -644,7 +654,6 @@ export class Game {
       this._lives += 1;
       this._lifePurchases += 1;
     } else {
-      // A tier for tiered doors; owned (1) for single purchases.
       this._upgradeState[door.id] = (this._upgradeState[door.id] ?? 0) + 1;
     }
   }
@@ -1042,7 +1051,8 @@ export class Game {
     if (confirm) {
       ctx.font      = SHOP.messageFont;
       ctx.fillStyle = SHOP.lockedColor;
-      ctx.fillText(`UNLOCK ${confirm.name} UPGRADES FOR ${HUD.scoreSymbol}${confirm.unlockCost}?  SPACE/ENTER TO CONFIRM - ESC TO CANCEL`,
+      const what = confirm.type === 'single' ? `BUY ${confirm.name}` : `UNLOCK ${confirm.name} UPGRADES`;
+      ctx.fillText(`${what} FOR ${HUD.scoreSymbol}${confirm.unlockCost}?  SPACE/ENTER TO CONFIRM - ESC TO CANCEL`,
         CANVAS.width / 2, SHOP.statusY);
     } else if (this._shopMessage) {
       const { timer } = this._shopMessage;
@@ -3678,10 +3688,16 @@ export class Game {
     if ((enemiesGone || dronesGone || stealthGone || bomberGone || doppelGone || bossGone) &&
         this._hostileCount() === 0) playMusic('playing');
 
-    // Pickup magnet: steer nearby coins, platinum and dilithium toward the ship.
-    if (!this.ship.dead) {
+    // Pickup magnet: steer nearby coins, platinum and dilithium toward the ship, or, once
+    // the level is clear and the WORMHOLE MAGNET is installed, all of them into the wormhole.
+    const wormholeMagnet = this._wormholeMagnetOn();
+    if (wormholeMagnet || !this.ship.dead) {
+      const reach = Math.hypot(this.bounds.width, this.bounds.height); // the whole field
       for (const list of [this._coins, this._platinum, this._dilithium]) {
-        for (const item of list) this._applyMagnet(item, dt);
+        for (const item of list) {
+          if (wormholeMagnet) this._pullToward(item, this._exitWormhole.pos, reach, WORMHOLE.magnetSpeed, dt);
+          else this._applyMagnet(item, dt);
+        }
       }
     }
 
@@ -3815,10 +3831,12 @@ export class Game {
 
     this.bullets = this.bullets.filter((b) => !b.dead);
 
-    // Expire and collect coins.
+    // Expire and collect coins (by the ship, or by the wormhole magnet).
+    const banked = (item) => (!this.ship.dead && circlesOverlap(this.ship, item, this.bounds)) ||
+      (wormholeMagnet && circlesOverlap(this._exitWormhole, item, this.bounds));
     this._coins = this._coins.filter((c) => {
-      if (c.age >= COIN.maxAge) return false;
-      if (!this.ship.dead && circlesOverlap(this.ship, c, this.bounds)) {
+      if (c.age >= COIN.maxAge && !wormholeMagnet) return false;
+      if (banked(c)) {
         this._score += 1;
         playCoinCollect();
         return false;
@@ -3828,8 +3846,8 @@ export class Game {
 
     // Expire and collect platinum.
     this._platinum = this._platinum.filter((p) => {
-      if (p.age >= PLATINUM.maxAge) return false;
-      if (!this.ship.dead && circlesOverlap(this.ship, p, this.bounds)) {
+      if (p.age >= PLATINUM.maxAge && !wormholeMagnet) return false;
+      if (banked(p)) {
         this._score += PLATINUM.value;
         playCoinCollect();
         return false;
@@ -3839,8 +3857,8 @@ export class Game {
 
     // Expire and collect dilithium.
     this._dilithium = this._dilithium.filter((d) => {
-      if (d.age >= DILITHIUM.maxAge) return false;
-      if (!this.ship.dead && circlesOverlap(this.ship, d, this.bounds)) {
+      if (d.age >= DILITHIUM.maxAge && !wormholeMagnet) return false;
+      if (banked(d)) {
         this._score += DILITHIUM.value;
         playCoinCollect();
         return false;

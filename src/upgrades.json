@@ -44,6 +44,16 @@
       "unlockCost": 15,
       "levels": [20, 35, 50, 70, 90, 110, 140],
       "costs": [0, 10, 20, 35, 50, 70, 95]
+    },
+    {
+      "id": "wormholeMagnet",
+      "slot": 11,
+      "name": "WORMHOLE MAGNET",
+      "intro": "Dr. Penn salvaged the Tug's gravity generator and bolted it to a coin magnet. It's installed: from now on, once a sector is clear, the exit wormhole pulls in every loose coin on the field and banks it. Engineering calls it \"theft from physics.\" Dr. Penn calls it \"Geoffrey II.\"",
+      "stat": "WORMHOLE MAGNET",
+      "type": "single",
+      "unlockLevel": 15,
+      "unlockCost": 75
     }
   ]
 }

@@ -15,6 +15,10 @@ export const WORMHOLE = {
   exitPullPower:   2,    // ease-out exponent for the ship's slide into the wormhole centre (1 = linear)
   rotSpeed:        2.2,  // rad/s — ring rotation rate
   safeDistance:    100,  // min px from ship when exit wormhole spawns
+  // WORMHOLE MAGNET upgrade (single purchase): once the level is clear, every coin,
+  // platinum and dilithium on the field is drawn into the exit wormhole and banked.
+  magnetDelay:     0.6,  // s after the wormhole appears before the pull starts
+  magnetSpeed:     300,  // px/s pull at the far edge (MAGNET.boost speeds it up as it closes)
   outerColor:      '#4af',
   innerColor:      '#a4f',
   particleRate:    10,   // particles spawned per second
@@ -1118,9 +1122,7 @@ export const SHOP = {
   levelColor:    'rgba(255,255,255,0.6)',
   levelWord:     'Level',
   maxLabel:      'MAX LEVEL',
-  // One-off purchases (`"type": "single"` doors).
-  notOwnedText:  'Not installed',
-  buyText:       'Install',
+  // One-off purchases (`"type": "single"` doors, bought by paying the door open).
   ownedText:     'Installed',
   ownedLabel:    'OWNED',
   labelFont:     '12px "Courier New", monospace',

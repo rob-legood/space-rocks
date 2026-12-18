@@ -22,7 +22,7 @@ test('upgrade doors: each door has the fields its type needs', () => {
     if (door.type === 'life') {
       assert.ok(door.item && door.items, `${door.id}: life doors need item and items (singular and plural)`);
     } else if (door.type === 'single') {
-      assert.ok(Number.isInteger(door.cost) && door.cost > 0, `${door.id}: single doors need a positive cost`);
+      assert.ok(Number.isInteger(door.unlockCost) && door.unlockCost > 0, `${door.id}: single doors are bought by paying them open, so need an unlockCost`);
     } else {
       assert.equal(door.type, undefined, `${door.id}: unknown type ${door.type}`);
       assert.ok(Array.isArray(door.levels) && door.levels.length > 1, `${door.id}: needs levels`);

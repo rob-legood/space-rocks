@@ -330,6 +330,8 @@ export const LEVELS = [
       In other news: a merchant ship just dropped out of normal-space at the edge of our system. Bright paint, bigger logo, the works. He says his name is "Bex." Just Bex.
 
       Protect him until he docks. I have a bad feeling. I always have a bad feeling. It's how I know I'm awake.
+
+      Also: Dr. Penn dragged the Tug's gravity generator out of the wreckage. She theorizes that if we bolt a coin magnet to it, every exit wormhole will vacuum up the loose change you leave behind. Engineering has installed it in the upgrade bay, and is charging for it. Of course.
     `,
   },
 

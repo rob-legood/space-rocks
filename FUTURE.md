@@ -144,7 +144,7 @@ It's different from `civilian`, which is an escort that attaches to the ship. A 
 ## Feel and pace (from the "game feels slow / not modern" review)
 Hold-to-fire, faster thrust and the coin magnet shipped in v0.18. The rest:
 - **Juice:** small screen shake on asteroid breaks, a 30–50 ms hit-stop on large kills, pitch-varied fire sounds at high fire rates, and a coin-pickup sound that rises in pitch as you chain pickups.
-- **Dead-time fixes:** auto-collect (or global magnet) leftover coins when the level clears; spawn the exit wormhole near the ship.
+- **Dead-time fix:** spawn the exit wormhole near the ship. (Collecting leftover coins at level end is the WORMHOLE MAGNET upgrade, v0.37.)
 - **Early-level density:** once the faster fire rate has had some play, check whether L1–4 (1–4 large rocks) still feel empty. Consider large + a few smalls, or bringing drones in sooner.
 - **Heat/ammo meter (optional):** bursts of ~6 fast shots and a short reload, if the ship should feel "rusty" again.
 
@@ -227,7 +227,6 @@ itch.io takes a web build directly, with no fee and no review: a cheap way to fi
 ---
 
 ## Housekeeping
-- LEVELS.md says L16–17 civilians are "not yet implemented", but `civilian` exists.
 - LEVELS.md says "Enemies do not count toward level completion", but they do: the level-complete check in `game.js` waits for every enemy, pending enemy spawn and hostile.
 - Split `game.js` (~3k lines): state modules, `particles.js`, a spawn registry, named collision passes. Do this on a branch with the tests as a safety net.
 - Remove the now-unused coin-shot effects (`_spawnCoinParticles`, `_spawnPlatinumParticles`, `playCoinDestroy`) once v0.18 pace is settled.

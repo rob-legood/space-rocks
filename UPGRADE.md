@@ -25,9 +25,9 @@ Space bucks (§) are spent at the Space Station between levels. The dock pane is
   |-----------|--------|--------|------------|
   | Tiered (default) | `Level N` (tier 0 is Level 1) | `§cost → Level N+1` | `MAX LEVEL` |
   | `life` | `3 Lives` (`item` / `items`) | `§cost → +1 Life` | `MAX LIVES` |
-  | `single` (none yet) | `Not installed` / `Installed` | `§cost → Install` | `OWNED` |
+  | `single` | `Installed` | n/a | `OWNED` (paying the door open is the purchase) |
 
-  The words are in `SHOP` (`levelWord`, `maxLabel`, `notOwnedText`, `buyText`, `ownedText`, `ownedLabel`); the code is `_doorOffer` in `game.js`.
+  The words are in `SHOP` (`levelWord`, `maxLabel`, `ownedText`, `ownedLabel`); the code is `_doorOffer` in `game.js`.
 - Layout, colours and timings are in `SHOP` in `src/config.js`; the code is the "Station upgrade doors" section of `game.js` (`_updateDoors`, `_selectDoor`, `_renderDoors`).
 
 ### EXTRA LIFE (`extraLife`, `"type": "life"`)
@@ -49,7 +49,7 @@ All doors are defined in `src/upgrades.json` under `doors`. Each entry has:
 | `unlockCost`  | number | Optional: the door stays locked until bought open for this many § |
 | `type`   | string     | Optional: `life` for the EXTRA LIFE door, `single` for a one-off purchase (neither has `levels`/`costs`). A unit test checks each door has its type's fields |
 | `item`, `items` | string | `life` only: singular and plural item name (`Life`, `Lives`) for lines 2 and 3 |
-| `cost`   | number     | `single` only: the price. `_getUpgradeValue(id)` returns `true` once bought |
+| `unlockCost` on a `single` door | number | The one-off price: paying the door open buys it, and `_getUpgradeValue(id)` then returns `true` |
 | `levels` | number[]   | Value at each tier; `levels[0]` is the default (free)   |
 | `costs`  | number[]   | Space bucks to reach each tier; `costs[0]` is always 0  |
 
@@ -103,3 +103,9 @@ Pull radius in px: coins, platinum and dilithium inside it are steered toward th
 | 4    | 90px  | §50  |
 | 5    | 110px | §70  |
 | 6    | 140px | §95  |
+
+### WORMHOLE MAGNET (`wormholeMagnet`, `"type": "single"`)
+
+Available after level 15: Dr. Penn salvaged the Tug's gravity generator, and L16's story text introduces it. It's a locked door; paying §75 to open it installs it, and the door then reads `Installed` / `OWNED`.
+
+Once installed, after a level is clear and the exit wormhole has been open for `WORMHOLE.magnetDelay` (0.6 s), every coin, platinum and dilithium on the field is pulled into the wormhole (shortest path across the wrap, at `WORMHOLE.magnetSpeed`, boosted as it closes in) and banked at full value. Pickups being pulled don't expire. While it pulls, it replaces the ship's own magnet; the ship can still grab pickups by flying into them. Code: `_wormholeMagnetOn` / `_pullToward` in `game.js`.

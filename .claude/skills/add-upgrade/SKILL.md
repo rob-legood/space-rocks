@@ -16,7 +16,7 @@ Task: $ARGUMENTS
 
 ## Steps
 1. Add an entry to `src/upgrades.json` with these fields:
-   - `id`, `name` (UPPERCASE door name), `stat` (the power's name, shown in white inside the open door, ~12 chars). The door shows "Level N" and "§cost → Level N+1", never the raw values. For a one-off purchase use `"type": "single"` with a `cost` instead of `levels`/`costs` (`_getUpgradeValue` then returns true/false)
+   - `id`, `name` (UPPERCASE door name), `stat` (the power's name, shown in white inside the open door, ~12 chars). The door shows "Level N" and "§cost → Level N+1", never the raw values. For a one-off purchase use `"type": "single"` with an `unlockCost` (paying the door open is the purchase) instead of `levels`/`costs` (`_getUpgradeValue` then returns true/false)
    - `intro`: 2–4 sentences shown when the room opens. Say what the room does (name the stat in CAPS) in the story's voice: the Commander's dry humour, Engineering and the Quartermaster as running jokes. About 300 characters at most
    - `unlockLevel`: the door opens after this level is cleared; optional `unlockCost` makes it a pay-to-open door
    - `slot`: its grid position, 0–19 row by row (5 per row); pick a free one that isn't next in order, since the doors are deliberately scattered (a unit test checks slots are unique)
