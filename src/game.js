@@ -254,7 +254,7 @@ export class Game {
 
     ctx.font = '13px "Courier New", monospace';
     ctx.fillStyle = 'rgba(255,255,255,0.3)';
-    ctx.fillText('↑ ↓  NAVIGATE     SPACE  SELECT', cx, CANVAS.height - 30);
+    ctx.fillText('↑ ↓  NAVIGATE     SPACE/ENTER  SELECT', cx, CANVAS.height - 30);
     ctx.restore();
   }
 
@@ -1029,7 +1029,7 @@ export class Game {
     if (confirm) {
       ctx.font      = SHOP.messageFont;
       ctx.fillStyle = SHOP.lockedColor;
-      ctx.fillText(`UNLOCK ${confirm.name} UPGRADES FOR ${HUD.scoreSymbol}${confirm.unlockCost}?  SPACE TO CONFIRM - ESC TO CANCEL`,
+      ctx.fillText(`UNLOCK ${confirm.name} UPGRADES FOR ${HUD.scoreSymbol}${confirm.unlockCost}?  SPACE/ENTER TO CONFIRM - ESC TO CANCEL`,
         CANVAS.width / 2, SHOP.statusY);
     } else if (this._shopMessage) {
       const { timer } = this._shopMessage;
@@ -1373,7 +1373,7 @@ export class Game {
 
     ctx.font = '20px "Courier New", monospace';
     ctx.fillStyle = 'rgba(255,255,255,0.55)';
-    ctx.fillText('PRESS SPACE TO CONTINUE', cx, cy + 40);
+    ctx.fillText('PRESS SPACE/ENTER TO CONTINUE', cx, cy + 40);
 
     ctx.restore();
   }
@@ -2725,7 +2725,7 @@ export class Game {
     ctx.textBaseline = 'bottom';
     ctx.font         = '14px "Courier New", monospace';
     ctx.fillStyle    = blink ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.2)';
-    ctx.fillText('[ PRESS SPACE TO CONTINUE ]', panelX + panelW / 2, panelY + panelH - 14);
+    ctx.fillText('[ PRESS SPACE/ENTER TO CONTINUE ]', panelX + panelW / 2, panelY + panelH - 14);
     ctx.restore();
   }
 

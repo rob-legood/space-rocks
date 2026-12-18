@@ -4,6 +4,7 @@ export class Input {
     this.right = false;
     this.thrust = false;
     this.fire = false;
+    this._fireKeys           = new Set(); // Space / Enter keys held: fire stays on while either is down
     this._firePressed        = false;
     this._upPressed          = false;
     this._downPressed        = false;
@@ -117,7 +118,11 @@ export class Input {
         if (value) this._downPressed = true;
         break;
       case 'Space':
-        this.fire = value;
+      case 'Enter':
+      case 'NumpadEnter':
+        // Enter does everything Space does: fire, select, continue.
+        if (value) this._fireKeys.add(code); else this._fireKeys.delete(code);
+        this.fire = this._fireKeys.size > 0;
         if (value) this._firePressed = true;
         break;
       case 'Escape':

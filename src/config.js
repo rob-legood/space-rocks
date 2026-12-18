@@ -985,7 +985,7 @@ export const PAUSE = {
   hintFont:      '13px "Courier New", monospace',
   hintGap:       34,                  // px below the last item
   hintColor:     'rgba(255,255,255,0.3)',
-  hint:          '↑ ↓  NAVIGATE     SPACE  SELECT     ESC  RESUME',
+  hint:          '↑ ↓  NAVIGATE     SPACE/ENTER  SELECT     ESC  RESUME',
 };
 
 // Station upgrade doors: a grid of cargo doors under the dock pane, one per
@@ -1054,7 +1054,7 @@ export const SHOP = {
   launchFont:    'bold 18px "Courier New", monospace',
   launchDim:     'rgba(255,255,255,0.3)',   // LAUNCH label when the pane isn't selected
   // Status line at the bottom: hint, or a message / purchase prompt in its place.
-  hint:          '←↑↓→  NAVIGATE     SPACE  SELECT',
+  hint:          '←↑↓→  NAVIGATE     SPACE/ENTER  SELECT',
   hintColor:     'rgba(255,255,255,0.3)',
   hintFont:      '13px "Courier New", monospace',
   statusY:       588,                       // baseline (bottom) of the status line

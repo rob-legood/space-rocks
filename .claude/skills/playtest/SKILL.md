@@ -27,4 +27,4 @@ Everything here runs headless Chromium through Playwright, against the Vite dev 
 2. If the change is visual or level-specific, screenshot the most relevant level and look at it. Say what you saw; don't just report that the file exists.
 3. Report pass/fail with the actual output lines. Mention any new warnings.
 
-Key codes the game reads: arrows or WASD to steer and thrust, Space to fire or select, ↑↓ for menus, F2 to toggle dev mode, then Shift+W / Shift+G / Shift+T (see `DEVTOOLS.md`).
+Key codes the game reads: arrows or WASD to steer and thrust, Space (or Enter) to fire or select, ↑↓ for menus, F2 to toggle dev mode, then Shift+W / Shift+G / Shift+T (see `DEVTOOLS.md`).

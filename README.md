@@ -29,7 +29,7 @@ Then open the URL Vite prints (usually http://localhost:5173).
 | ← / A           | Rotate left              |
 | → / D           | Rotate right             |
 | ↑ / W           | Thrust                   |
-| Space           | Fire (hold to auto-fire) |
+| Space / Enter   | Fire (hold to auto-fire); select and continue in menus |
 | Esc / P         | Pause                    |
 
 ## Development

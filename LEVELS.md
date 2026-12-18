@@ -189,7 +189,7 @@ storytext: story`
 `,
 ```
 
-Keep each paragraph on one line and turn on the editor's word wrap (Alt+Z in VS Code) to read it. Indentation doesn't matter, and an accidental line break inside a paragraph is joined back with a space. The game word-wraps the text to fit the full-width story window under the dock pane (it opens on arrival, over the docking animation), shrinking the font if a long story needs it. A `null` value skips the story phase entirely. The panel uses an "INCOMING TRANSMISSION" heading and is dismissed with **Space**.
+Keep each paragraph on one line and turn on the editor's word wrap (Alt+Z in VS Code) to read it. Indentation doesn't matter, and an accidental line break inside a paragraph is joined back with a space. The game word-wraps the text to fit the full-width story window under the dock pane (it opens on arrival, over the docking animation), shrinking the font if a long story needs it. A `null` value skips the story phase entirely. The panel uses an "INCOMING TRANSMISSION" heading and is dismissed with **Space** or **Enter**.
 
 The campaign intro's captain's log is `INTRO_TEXT` at the top of `src/levels.js` (a `title` and a `storytext` in the same format). It's shown before the intro cinematic when a new campaign starts on level 1.
 

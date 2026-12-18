@@ -353,7 +353,7 @@ export class Intro {
     ctx.textBaseline = 'bottom';
     ctx.font         = '14px "Courier New", monospace';
     ctx.fillStyle    = blink ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.2)';
-    ctx.fillText('[ PRESS SPACE TO CONTINUE ]', px + pw / 2, py + ph - 14);
+    ctx.fillText('[ PRESS SPACE/ENTER TO CONTINUE ]', px + pw / 2, py + ph - 14);
     ctx.restore();
   }
 

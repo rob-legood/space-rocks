@@ -7,7 +7,7 @@ Space bucks (§) are spent at the Space Station between levels. The dock pane is
 | Door state | Looks like | SPACE does |
 |------------|------------|------------|
 | Not available yet | Closed grey doors, name `??????` | "NOT AVAILABLE YET" |
-| Pay to open (`unlockCost`) | Closed amber doors with a padlock and the price; name shown | First press asks "UNLOCK X UPGRADES FOR §N?  SPACE TO CONFIRM - ESC TO CANCEL"; Space buys it open. Esc (which doesn't pause here) or moving away cancels. |
+| Pay to open (`unlockCost`) | Closed amber doors with a padlock and the price; name shown | First press asks "UNLOCK X UPGRADES FOR §N?  SPACE/ENTER TO CONFIRM - ESC TO CANCEL"; Space or Enter buys it open. Esc (which doesn't pause here) or moving away cancels. |
 | Open | Panels slid apart; inside: stat, `current→next` and the next tier's price (gold if affordable, dim amber if not), or `MAX` | Buys the next tier at once |
 
 - **Bay blast door:** until any door is available (the station before level 1, or whenever nothing has unlocked yet), one huge `UPGRADE BAY [ SEALED ]` blast door covers the whole grid, and down from LAUNCH does nothing. The first time doors become available (the station before level 2), closing the story window starts a low rumble (`playBayRumble()`) as the top half slides up and the bottom half down over `SHOP.bayOpenDuration`, shuddering slightly, with a clunk at the end. `SHOP.bayBeat` later the new doors start their power-on flicker. Settings are the `bay*` keys in `SHOP`; the code is `_bayClosed` / `_bayOpenness` / `_drawBayDoor` in `game.js`. With `?level=N` past 1 the bay starts open.
