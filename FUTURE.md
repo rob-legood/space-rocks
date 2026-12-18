@@ -7,19 +7,8 @@ When a brainstorm produces ideas that don't get built straight away, add them he
 
 ## Next up
 
-### Naming cleanup: rename "the Federation"
-For identity (and a prerequisite for *Road to Steam*, below). The "Asteroids" name cleanup in the repo is done; still check the Cloudflare Pages project name and the GitHub repo description, which live outside the repo.
-
-**Rename "the Federation".** It reads too Star Trek and not campy enough. It appears about 40 times, all in story text in `src/levels.js`: `INTRO_TEXT` and the storytext of roughly L1–L50, plus compounds ("Federation HQ", "Federation marshals", "Federation Intelligence", "Federation patrol craft"). FUTURE.md quotes it once (the L20 Acquisitions Officer: "tried to buy the Federation").
-- **Leading choice: "Space Command"** (generic, 1950s-serial camp; the jokes carry it). Compounds read naturally ("Space Command HQ", "Space Command marshals", "Space Command Intelligence"), and "the company tried to buy Space Command" lands better than buying a Federation. It has no short form the way "the Feds" does, so use **"Command"** for repeat mentions ("Command sent a follow-up directive") and reword rather than find-and-replace. (US Space Command is a real military body; fine as a generic in-story faction name.)
-- Other candidates considered, if it doesn't sit right once the story is reread. The name should fit the running jokes: paperwork (Form 7-J in triplicate), corporate memos ("Operation: Bad Idea") and a bureaucracy that turns out to be running the captain catapult:
-  - **The Spaceways Authority** ("the Authority"): a transit bureaucracy that owns the warp tunnels.
-  - **The Interstellar Commerce & Compliance Bureau (ICCB)**: an acronym the captain can mangle.
-  - **The Galactic Hauling Commission**: fits a cargo captain's life.
-  - **The Consolidated Starlanes Concern**: sounds like a company, which sharpens the late reveal.
-  - **Space Management** (always capitalised, never explained).
-- Then replace every mention, rewording where a sentence leans on "Federation" (e.g. "Federation Intelligence" → the new body's own spy branch), and reread the story in order so the jokes still land. Keep the short form consistent (e.g. "the Authority" after first use).
-- Update the FUTURE.md quote and any LEVELS.md notes that mention it. Use the `add-level` skill for the storytext edits.
+### Naming cleanup: outside the repo
+The in-repo renames are done ("Asteroids" → Space Rocks in v0.31.3, "the Federation" → Space Command in v0.31.4). Still check the Cloudflare Pages project name and the GitHub repo description for "Asteroids" (a prerequisite for *Road to Steam*, below).
 
 ### Beacon loot crate
 The beacon (v0.21) pays a draining jackpot. A second reward idea to layer on:
@@ -77,7 +66,7 @@ A "BIG structure, pulling rocks toward us … Stay out of the suck-zone." The le
 - **On death:** the field collapses and every orbiting rock implodes with it. L16: "took half the inbound rocks with it."
 
 ### L20 The Acquisitions Officer: the CEO's yacht
-"A literal yacht. With guns." The logo is "a handshake on fire," from the company that "tried to buy the Federation."
+"A literal yacht. With guns." The logo is "a handshake on fire," from the company that "tried to buy Space Command."
 - **A hostile takeover beam:** a tractor beam that drains your coins into the yacht while it's on you. Killing it pays them back with interest.
 - **Paid security:** it spends coins to summon the bombers (its contractors) and escorts. A visible vault counter shows its budget, and shooting the vault cuts the reinforcements.
 - **It leaks money:** hits knock loose coins.

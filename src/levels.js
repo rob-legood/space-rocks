@@ -56,7 +56,7 @@ export const INTRO_TEXT = {
   storytext: story`
     Captain's log. Stardate... honestly, who's counting anymore.
 
-    Another day, another warp tunnel. Pick up a crate on one side of the Federation, drop it off on the other. Sign here, initial there, try not to scratch the paint. (There is no paint.)
+    Another day, another warp tunnel. Pick up a crate on one side of Space Command's jurisdiction, drop it off on the other. Sign here, initial there, try not to scratch the paint. (There is no paint.)
 
     The ship is humming along at a respectable 60% of rated speed. The coffee maker is broken again. The autopilot is doing all the work, and I am here to supervise the autopilot, which does not need supervising.
 
@@ -79,7 +79,7 @@ export const LEVELS = [
     storytext: story`
       CAPTAIN!!
 
-      You've made it back alive! Large Space Rocks.. asteroids if you will.. are littering our warp tunnels, destroying ships and preventing travel anywhere in the Federation.
+      You've made it back alive! Large Space Rocks.. asteroids if you will.. are littering our warp tunnels, destroying ships and preventing travel anywhere in Space Command territory.
 
       We've been able to get your thrusters and laser dots back online. Barely. The coffee maker is likely beyond repair.
 
@@ -109,7 +109,7 @@ export const LEVELS = [
     title: 'Level 3: The Paperwork',
     spawn: [{ type: 'massive', count: 2 }, { type: 'large', count: 1 }],
     storytext: story`
-      I spent the night filling out Form 7-J ("Unexplained Currency Emission from Inorganic Bodies"). The Federation requires it in triplicate. One copy must be notarized by a being with a face.
+      I spent the night filling out Form 7-J ("Unexplained Currency Emission from Inorganic Bodies"). Space Command requires it in triplicate. One copy must be notarized by a being with a face.
 
       We have no faces on staff. The cat does not count, regardless of what the cat says.
 
@@ -176,7 +176,7 @@ export const LEVELS = [
 
       I want to believe it's a survivor. I have been wrong about this exact thing four times this year. Captain Chen made it twice before the fifth one ate him.
 
-      We're going anyway, because Federation policy says we always respond. Approach the beacon and "help." That's in air quotes. The whole sentence is in air quotes.
+      We're going anyway, because Space Command policy says we always respond. Approach the beacon and "help." That's in air quotes. The whole sentence is in air quotes.
     `,
   },
 
@@ -399,7 +399,7 @@ export const LEVELS = [
 
       It has a name: "The Acquisitions Officer." There's a logo on the side. The logo is a handshake on fire.
 
-      This is the company that's been chewing up warp tunnels for raw materials. They tried to buy the Federation. The Federation said no. They're trying again with fewer steps. Make them say no harder.
+      This is the company that's been chewing up warp tunnels for raw materials. They tried to buy Space Command. Command said no. They're trying again with fewer steps. Make them say no harder.
     `,
   },
 
@@ -415,9 +415,9 @@ export const LEVELS = [
     storytext: story`
       The yacht is wreckage. We pulled a LOT of dilithium out of it. ♦♦♦ The CEO's last words, per the black box, were "I have a non-compete with God." So that was a thing.
 
-      Then Federation HQ sent us a directive. We are to "stand down, take no further hostile action, and await inspection" regarding the "unauthorized destruction of Acquisitions Inc. proprietary assets."
+      Then Space Command HQ sent us a directive. We are to "stand down, take no further hostile action, and await inspection" regarding the "unauthorized destruction of Acquisitions Inc. proprietary assets."
 
-      The Federation just sided with the corporation. Whose CEO. Was eating. Our warp tunnels.
+      Command just sided with the corporation. Whose CEO. Was eating. Our warp tunnels.
 
       I am... taking a moment. OK. Moment over. We're ignoring it. There are still rocks coming.
     `,
@@ -432,9 +432,9 @@ export const LEVELS = [
       { type: 'enemy', count: 3, speed: 70, shotInterval: 1.0, minSpawnTime: 6, maxSpawnTime: 12, hp: 2 },
     ],
     storytext: story`
-      The Federation sent a follow-up directive. We replied with a screenshot of the first directive in the trash folder.
+      Space Command sent a follow-up directive. We replied with a screenshot of the first directive in the trash folder.
 
-      They did not find this charming. They are sending marshals. Federation marshals. The cool kind, with badges and ego.
+      They did not find this charming. They are sending marshals. Space Command marshals. The cool kind, with badges and ego.
 
       The crew is taking sides. Or, rather, the three remaining crew members are taking sides. The cat abstained. The vote was 2–1 in favor of "yeah, screw 'em." The cat is, technically, a deciding vote in our internal politics. This is fine.
     `,
@@ -501,7 +501,7 @@ export const LEVELS = [
     storytext: story`
       The Inquisitor's flagship is gone. We pulled SO much dilithium out of the wreckage. ♦♦♦♦ Also: hymnals. Hundreds of them. The crew is using them as drink coasters.
 
-      We are now, officially, fugitives. Federation has put a bounty on the station. The bounty is small. I am offended by how small it is. Did they even read our resume?
+      We are now, officially, fugitives. Space Command has put a bounty on the station. The bounty is small. I am offended by how small it is. Did they even read our resume?
 
       Running dark now. No transponder. No friendlies. The cat says it's "vibe-good." I don't know what that means but I'm taking it. Bounty hunters incoming. Most of them are bad at their jobs. Most. Not all.
     `,
@@ -517,11 +517,11 @@ export const LEVELS = [
       { type: 'stealth', count: 1 },
     ],
     storytext: story`
-      A contact reached out on a dead channel. Name: Vex. Used to be Federation Intelligence. Quit when her job started feeling like "homework for an evil child."
+      A contact reached out on a dead channel. Name: Vex. Used to be Space Command Intelligence. Quit when her job started feeling like "homework for an evil child."
 
       We're meeting her in the void zone three sectors out. Her ship looks like a pile of old refrigerators, which is reassuring — nobody fakes a pile of refrigerators.
 
-      Salvage drifting nearby — old Federation patrol craft. Wrecks of ships that "went missing." Officially. Unofficially: ships that asked the wrong question. Collect what you can while she briefs us.
+      Salvage drifting nearby — old Space Command patrol craft. Wrecks of ships that "went missing." Officially. Unofficially: ships that asked the wrong question. Collect what you can while she briefs us.
     `,
   },
 
@@ -534,11 +534,11 @@ export const LEVELS = [
       { type: 'mine', count: 4 },
     ],
     storytext: story`
-      Vex says the warp tunnel sabotage isn't Acquisitions Inc. It's not the Inquisitor. It's something OLDER. Something the Federation has known about for a hundred years and quietly fed.
+      Vex says the warp tunnel sabotage isn't Acquisitions Inc. It's not the Inquisitor. It's something OLDER. Something Space Command has known about for a hundred years and quietly fed.
 
       Fed it WHAT, you ask. That's the part she didn't want to say out loud.
 
-      We're heading into a sector the Federation deleted from the maps. Literally deleted. There used to be a star system here. There is now an absence where a star system was. The path is mined. Not "watch out for mines," more like, "the mines have a homeowners association." Thread carefully.
+      We're heading into a sector Command deleted from the maps. Literally deleted. There used to be a star system here. There is now an absence where a star system was. The path is mined. Not "watch out for mines," more like, "the mines have a homeowners association." Thread carefully.
     `,
   },
 
@@ -556,7 +556,7 @@ export const LEVELS = [
 
       Then: ambush. We were set up. Vex is dead. I'm sorry, Captain — there's no good way to say that. She got off one transmission before they hit her: an Admiral's flag.
 
-      The Federation sent a top brass to silence us PERSONALLY. His name is Admiral Maxim. He's the kind of man who'd give a speech at his own funeral. To preempt the criticism. He's coming. Be ready.
+      Space Command sent a top brass to silence us PERSONALLY. His name is Admiral Maxim. He's the kind of man who'd give a speech at his own funeral. To preempt the criticism. He's coming. Be ready.
     `,
   },
 
@@ -591,7 +591,7 @@ export const LEVELS = [
     storytext: story`
       The Necessary Order is wreckage. Maxim's escape pod jettisoned and was immediately hit by his own debris. The universe has a sense of humor, and it's a mean one.
 
-      Vex's data is decrypted. Captain. Sit down for this. The warp tunnel sabotage started over a century ago. Not as a war. As a CONTAINMENT. Something out beyond the rim was eating ships. The Federation built warp tunnels to feed it ships on purpose. Sacrificial.
+      Vex's data is decrypted. Captain. Sit down for this. The warp tunnel sabotage started over a century ago. Not as a war. As a CONTAINMENT. Something out beyond the rim was eating ships. Space Command built warp tunnels to feed it ships on purpose. Sacrificial.
 
       The more we lost, the more it slept. Until it stopped sleeping.
 
@@ -662,7 +662,7 @@ export const LEVELS = [
       { type: 'boss', name: 'queen', speed: 18, shotInterval: 1.5, minSpawnTime: 3, maxSpawnTime: 5, hp: 150, size: 240, minCoins: 70, maxCoins: 120, minPlatinum: 18, maxPlatinum: 28, minDilithium: 3, maxDilithium: 6 },
     ],
     storytext: story`
-      Dr. Penn says we're close to the source. The actual thing. The big one. The one the Federation's been feeding for a hundred years.
+      Dr. Penn says we're close to the source. The actual thing. The big one. The one Space Command's been feeding for a hundred years.
 
       The Queen is here.
 
@@ -682,7 +682,7 @@ export const LEVELS = [
     storytext: story`
       The Queen is dead. Whatever that means here. Her body is dispersing into the void, like ink in water. The crew was silent for a long time afterward.
 
-      In the debris we found a transmitter. A Federation transmitter. Ancient. Still active. It was talking to her. It was talking to her in YOUR VOICE.
+      In the debris we found a transmitter. A Space Command transmitter. Ancient. Still active. It was talking to her. It was talking to her in YOUR VOICE.
 
       We pulled the transmitter apart. The audio archive is... extensive. Decades of recordings. Coordinates. Orders. Sacrificial routes for warp tunnels. All in your voice, going back further than you've been alive.
 
@@ -698,11 +698,11 @@ export const LEVELS = [
       { type: 'doppel', count: 1 },
     ],
     storytext: story`
-      More salvage out here. Federation patrol craft. All wrecks. All... all the captains, Captain. The ones who came before. Chen. Lopez. The ones I stopped naming. Their black boxes are intact.
+      More salvage out here. Space Command patrol craft. All wrecks. All... all the captains, Captain. The ones who came before. Chen. Lopez. The ones I stopped naming. Their black boxes are intact.
 
-      They all sound like you. They all WERE you. The Federation has been running the same captain on a loop for a century, sacrificing them one at a time.
+      They all sound like you. They all WERE you. Command has been running the same captain on a loop for a century, sacrificing them one at a time.
 
-      And now there's a ship out there. It's a Rusty Lemon. It's YOUR ship. Reading our transponder. Flying our profile. Painted with our hull damage. Dr. Penn says the Federation must've had backup copies. "In case of mission failure." We are, evidently, mission failure.
+      And now there's a ship out there. It's a Rusty Lemon. It's YOUR ship. Reading our transponder. Flying our profile. Painted with our hull damage. Dr. Penn says Command must've had backup copies. "In case of mission failure." We are, evidently, mission failure.
     `,
   },
 
@@ -719,7 +719,7 @@ export const LEVELS = [
 
       Now two more of you are coming in through a service warp tunnel that, officially, doesn't exist.
 
-      Unofficially: it's a CATAPULT. The Federation has a captain catapult, Captain. They've been launching versions of you into space for a hundred years to keep the Queen fed. We are going to find that catapult, and we are going to do something rude to it.
+      Unofficially: it's a CATAPULT. Space Command has a captain catapult, Captain. They've been launching versions of you into space for a hundred years to keep the Queen fed. We are going to find that catapult, and we are going to do something rude to it.
     `,
   },
 
@@ -773,7 +773,7 @@ export const LEVELS = [
 
       We held a funeral. For all of you. For the Captain we're standing in for. The crew read every name out of the archive. It took six hours. The cat sat through the whole thing. The cat understood, somehow.
 
-      The Federation's leadership wants a meeting. They're begging. They're terrified. We're not meeting. We're BROADCASTING. Every recording, every coordinate, every receipt. To everyone.
+      Space Command's leadership wants a meeting. They're begging. They're terrified. We're not meeting. We're BROADCASTING. Every recording, every coordinate, every receipt. To everyone.
 
       It'll take twenty-four hours to upload. Twenty-four hours of holding the station. You ready, Captain?
     `,
@@ -788,7 +788,7 @@ export const LEVELS = [
       { type: 'enemy', count: 5, speed: 85, shotInterval: 0.8, minSpawnTime: 4, maxSpawnTime: 10, hp: 2 },
     ],
     storytext: story`
-      They're coming with everything. The Federation's last reserves. Volunteers. Conscripts. A guy who I think is just lost. Lots of ships.
+      They're coming with everything. Space Command's last reserves. Volunteers. Conscripts. A guy who I think is just lost. Lots of ships.
 
       The upload is at 4%. Hold the line.
     `,
@@ -806,7 +806,7 @@ export const LEVELS = [
     storytext: story`
       Wave one held. Upload at 14%. Engineering is welding things to other things. Some of those things needed to remain unwelded. We'll see how that goes.
 
-      Federation just rolled out a new strategy. We're calling it "Operation: Bad Idea" because that's what their internal memo called it. They accidentally CC'd us. I'm not making that up.
+      Space Command just rolled out a new strategy. We're calling it "Operation: Bad Idea" because that's what their internal memo called it. They accidentally CC'd us. I'm not making that up.
 
       The plan is "everything, all at once, until they break." It's working a little. Don't break. Upload at 27%.
     `,
@@ -827,7 +827,7 @@ export const LEVELS = [
 
       The sign is, I think, "you are dying and your plant is concerned for you." But I'm taking it as a good sign. Choice is a thing you can do.
 
-      Upload at 58%. Federation comms are panicking. They're trying to JAM us, which doesn't work — the signal is already out there, bouncing off relays — but they don't know that, and watching them try is honestly therapeutic. New wave inbound. Mixed everything.
+      Upload at 58%. Space Command comms are panicking. They're trying to JAM us, which doesn't work — the signal is already out there, bouncing off relays — but they don't know that, and watching them try is honestly therapeutic. New wave inbound. Mixed everything.
     `,
   },
 
@@ -844,9 +844,9 @@ export const LEVELS = [
     storytext: story`
       Wave three held. Upload at 73%. The cat caught a mouse. The mouse is suing. There is, somehow, still bureaucracy.
 
-      Long-range sensors picking up something. Big. Old. Older than the Queen. The Federation called it home. It's called "The Architect."
+      Long-range sensors picking up something. Big. Old. Older than the Queen. Space Command called it home. It's called "The Architect."
 
-      It's the one who built the warp tunnels. Not the Federation. The Federation just inherited the keys. It's a vessel the size of a city. It has windows. The windows have people in them. The people are not waving.
+      It's the one who built the warp tunnels. Not Space Command. Command just inherited the keys. It's a vessel the size of a city. It has windows. The windows have people in them. The people are not waving.
 
       It designed the captain catapult. It designed the Queen's feeding cycle. It is, technically, your CREATOR, Captain. So this is going to be a weird family dinner.
     `,
@@ -862,7 +862,7 @@ export const LEVELS = [
     storytext: story`
       The Architect is dead. It died slowly. It used its dying breath to deliver a lecture on intergenerational responsibility. We muted it.
 
-      Upload at 96%. The Federation has gone DARK. No new ships incoming. No comms. No nothing.
+      Upload at 96%. Space Command has gone DARK. No new ships incoming. No comms. No nothing.
 
       This is either "they've surrendered" or "they're cooking something." I have not lived this long by guessing the first option. Quiet patrol. Stay alert.
     `,
@@ -880,7 +880,7 @@ export const LEVELS = [
     storytext: story`
       Upload at 100%. The truth is out there. Officially. Publicly. Forever. The response is starting. Whole star systems are revolting. The cat is, somehow, on the news. The cat is now famous. I don't understand the universe.
 
-      The Federation's last card was the warp tunnels themselves. They're COLLAPSING them. On purpose. Cutting the Federation off from itself so the truth can't spread further.
+      Space Command's last card was the warp tunnels themselves. They're COLLAPSING them. On purpose. Cutting Command off from itself so the truth can't spread further.
 
       It won't work — the data is already out — but it WILL strand a lot of innocent people. Our nearby tunnels are unstable. Mined, even. Their mines, this time. Clear a path. We have somewhere to be.
     `,
@@ -896,9 +896,9 @@ export const LEVELS = [
       { type: 'enemy', count: 6, speed: 85, shotInterval: 0.7, minSpawnTime: 3, maxSpawnTime: 8, hp: 2 },
     ],
     storytext: story`
-      Path is clear. We have one warp tunnel left, and it points exactly where we need to go: the Federation's last bastion. The capital. The fortress. The big shiny one with the spires.
+      Path is clear. We have one warp tunnel left, and it points exactly where we need to go: Space Command's last bastion. The capital. The fortress. The big shiny one with the spires.
 
-      The Federation's elite guard is here to meet us. They're actually pretty good. I want to say "they're the best they have left," but, like, they ARE the best they have left, and that's on us.
+      Command's elite guard is here to meet us. They're actually pretty good. I want to say "they're the best they have left," but, like, they ARE the best they have left, and that's on us.
 
       Dr. Penn made cookies. Dr. Penn does not bake. The cookies are concerning. Eat one for luck.
     `,
