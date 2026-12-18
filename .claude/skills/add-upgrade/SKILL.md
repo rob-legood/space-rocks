@@ -19,7 +19,7 @@ Task: $ARGUMENTS
    - `id`, `name` (UPPERCASE door name), `stat` (short label inside the open door, ~12 chars) and optional `unit`
    - `intro`: 2–4 sentences shown when the room opens. Say what the room does (name the stat in CAPS) in the story's voice: the Commander's dry humour, Engineering and the Quartermaster as running jokes. About 300 characters at most
    - `unlockLevel`: the door opens after this level is cleared; optional `unlockCost` makes it a pay-to-open door
-   - the entry's position in `doors` is its grid slot (5 per row); keep the `current→next` text short enough for the door (~16 chars)
+   - `slot`: its grid position, 0–19 row by row (5 per row); pick a free one that isn't next in order, since the doors are deliberately scattered (a unit test checks slots are unique); keep the `current→next` text short enough for the door (~16 chars)
    - `levels[]`: index 0 is the free default
    - `costs[]`: `costs[0]` is always 0 and must be the same length as `levels`
 2. Wire it in: replace the hard-coded config read at the point of use with `this._getUpgradeValue('<id>')`. If the stat needs its own timer or check (as the fire-rate cooldown uses `_fireTimer`), add it to the constructor, `_resetGame` and the relevant update path.

@@ -1,6 +1,6 @@
 # UPGRADE.md — Station Shop and Ship Upgrades
 
-Space bucks (§) are spent at the Space Station between levels. The dock pane is the **LAUNCH** button; below it is a 5 × 4 grid of cargo doors: one per entry in `src/upgrades.json`, in order, and the remaining slots are `??????` placeholders. Everything bought persists for the entire run; starting a new game resets it all (`_resetGame`).
+Space bucks (§) are spent at the Space Station between levels. The dock pane is the **LAUNCH** button; below it is a 5 × 4 grid of cargo doors: one per entry in `src/upgrades.json`, each at the grid `slot` it names (scattered, not in order), and the remaining slots are `??????` placeholders. Everything bought persists for the entire run; starting a new game resets it all (`_resetGame`).
 
 ## Doors
 
@@ -19,7 +19,7 @@ Space bucks (§) are spent at the Space Station between levels. The dock pane is
 
 ### EXTRA LIFE (`extraLife`, `"type": "life"`)
 
-+1 life per purchase; can't go past `SHOP.maxLives` (9). Price is `lifeBaseCost + lifeCostStep × lives bought this run`: §5, §10, §15, … Slot 1. Available after level 1; §1 to open.
++1 life per purchase; can't go past `SHOP.maxLives` (9). Price is `lifeBaseCost + lifeCostStep × lives bought this run`: §5, §10, §15, … Slot 0 (top left). Available after level 1; §1 to open.
 
 ## Upgrade definitions
 
@@ -28,6 +28,7 @@ All doors are defined in `src/upgrades.json` under `doors`. Each entry has:
 | Field    | Type       | Description                                              |
 |----------|------------|----------------------------------------------------------|
 | `id`     | string     | Internal key used by game logic                          |
+| `slot`   | number     | Grid position, 0–19, row by row from the top left (5 per row); must be unique |
 | `name`   | string     | Door name, shown under it once available                 |
 | `intro`  | string     | Optional: what the room does, in the story's voice, shown in the room-intro window when the door opens. Name the stat it upgrades; keep it to about 300 characters so it fits at full size |
 | `stat`   | string     | Short stat label shown inside the open door              |
@@ -38,7 +39,7 @@ All doors are defined in `src/upgrades.json` under `doors`. Each entry has:
 | `levels` | number[]   | Value at each tier; `levels[0]` is the default (free)   |
 | `costs`  | number[]   | Space bucks to reach each tier; `costs[0]` is always 0  |
 
-To add a new upgrade, add an entry to `upgrades.json` (it takes the next free grid slot) and apply its value in `game.js` via `this._getUpgradeValue(id)`.
+To add a new upgrade, add an entry to `upgrades.json` with a free `slot` (pick one away from the others so the grid doesn’t fill in order) and apply its value in `game.js` via `this._getUpgradeValue(id)`.
 
 ## Current upgrades
 

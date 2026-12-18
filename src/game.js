@@ -456,10 +456,10 @@ export class Game {
   }
 
   // ── Station upgrade doors ─────────────────────────────────────────────────
-  // A LAUNCH door over a SHOP.cols × SHOP.rows grid. Slot i holds UPGRADES.doors[i];
-  // slots past the list are ?????? placeholders. See UPGRADE.md.
+  // A LAUNCH door over a SHOP.cols × SHOP.rows grid. Each door names its grid `slot`
+  // (upgrades.json); empty slots are ?????? placeholders. See UPGRADE.md.
   _doorAt(slot) {
-    return UPGRADES.doors[slot] ?? null;
+    return UPGRADES.doors.find(d => d.slot === slot) ?? null;
   }
 
   // A door becomes available once its unlockLevel is cleared: at the station before the next level.

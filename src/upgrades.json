@@ -2,6 +2,7 @@
   "doors": [
     {
       "id": "extraLife",
+      "slot": 0,
       "name": "EXTRA LIFE",
       "intro": "Engineering calls this the spare ship bay. Each purchase is one more try when the Rusty Lemon goes boom. Don't ask where the spare pilots come from. We didn't. The price goes up every time, which Engineering insists is \"supply and demand\" and not \"a warning.\"",
       "stat": "LIVES",
@@ -11,6 +12,7 @@
     },
     {
       "id": "rechargeCooldown",
+      "slot": 7,
       "name": "WEAPONS",
       "intro": "The armory. Technically a vending machine with a cannon taped to it. Each upgrade cuts your FIRE DELAY: less waiting between shots, more shots between waiting. The Quartermaster asks that you stop calling it the pew room. The sign on the door says PEW ROOM. He made the sign.",
       "stat": "FIRE DELAY",
@@ -22,6 +24,7 @@
     },
     {
       "id": "thrustAccel",
+      "slot": 13,
       "name": "THRUSTERS",
       "intro": "Engine room. Each upgrade adds THRUST, so the Rusty Lemon gets up to speed faster instead of drifting like a shopping cart with opinions. Faster is not the same as better at stopping. Engineering wants that in writing. Engineering also wants a raise.",
       "stat": "THRUST",
@@ -32,6 +35,7 @@
     },
     {
       "id": "magnetRadius",
+      "slot": 16,
       "name": "MAGNET",
       "intro": "A salvaged coin magnet, bolted to the hull at an angle Engineering calls \"artistic.\" Once it's installed, nearby coins, platinum and dilithium drift toward you on their own. Upgrades widen its RADIUS. It also attracts forks. We have lost every fork on the station.",
       "stat": "RADIUS",
