@@ -36,7 +36,7 @@ import {
   playCivilianWarp, playCivilianDestroy, playCivilianAttach, playSalvageComplete,
   startSalvageHum, stopSalvageHum, setSalvageHumProgress,
   playBeaconPing, playBeaconSpring, playBeaconJackpot,
-  playMenuNav, playMenuSelect, playMenuDeny, playDoorOpen,
+  playMenuNav, playMenuSelect, playMenuDeny, playDoorOpen, playDoorBuzz,
   startThrust, stopThrust,
 } from './audio.js';
 import { playMusic, stopMusic, setMusicLevel, hasTrack } from './music.js';
@@ -136,6 +136,7 @@ export class Game {
     this._doorCol          = 0;    // grid column to return to when moving down from LAUNCH
     this._doorConfirm      = null; // id of a locked door waiting for a second SPACE to buy it open
     this._doorAnims        = {};   // door id → s since it started opening (negative = stagger wait)
+    this._doorFlickers     = {};   // door id → s since its power-on flicker started (negative = stagger wait)
     this._revealedDoors    = {};   // door id → true once shown named (and opened, unless pay-to-open)
     this._paidDoors        = {};   // door id → true once a pay-to-open door is bought open
     this._upgradeState     = {};   // upgrade id → current tier index
@@ -401,6 +402,7 @@ export class Game {
     this._doorCol          = 0;
     this._doorConfirm      = null;
     this._doorAnims        = {};
+    this._doorFlickers     = {};
     this._revealedDoors    = {};
     this._paidDoors        = {};
     this._upgradeState     = {};
@@ -421,6 +423,7 @@ export class Game {
     this._doorIndex       = LAUNCH_DOOR;
     this._doorConfirm     = null;
     this._doorAnims       = {};
+    this._doorFlickers    = {};
     this._shopMessage     = null;
     this._roomIntro       = null;
     this._roomIntroQueue  = [];
@@ -471,20 +474,56 @@ export class Game {
     return !!door && !!this._revealedDoors[door.id] && (!door.unlockCost || !!this._paidDoors[door.id]);
   }
 
-  // Name every door that has become available. Free doors open: animated (staggered)
-  // when `animate`, otherwise they're simply open. Pay-to-open doors show their price.
+  // Name every door that has become available. When `animate`, each one powers on with a
+  // halogen flicker (staggered in grid order) and free doors then slide open; otherwise
+  // they simply appear (open if free). Pay-to-open doors show their price.
   _revealDoors(animate) {
     let delay = 0;
-    for (const door of UPGRADES.doors) {
-      if (this._revealedDoors[door.id] || !this._isDoorAvailable(door)) continue;
+    let flickerDelay = 0;
+    const newDoors = UPGRADES.doors
+      .filter(door => !this._revealedDoors[door.id] && this._isDoorAvailable(door))
+      .sort((a, b) => a.slot - b.slot);
+    for (const door of newDoors) {
       this._revealedDoors[door.id] = true;
-      if (animate && !door.unlockCost) {
-        this._doorAnims[door.id] = -delay;
+      if (!animate) continue;
+      this._doorFlickers[door.id] = -flickerDelay;
+      if (!door.unlockCost) {
+        // Panels part once the light is on, and no sooner than the open stagger.
+        this._doorAnims[door.id] = -Math.max(delay, flickerDelay + this._flickerLitTime());
         delay += SHOP.openStagger;
         this._queueRoomIntro(door);
       }
+      flickerDelay += SHOP.flickerStagger;
     }
     if (delay > 0) playDoorOpen();
+  }
+
+  // s from the start of a door's flicker until it reaches full glow.
+  _flickerLitTime() {
+    return SHOP.flickerPattern.reduce((sum, [d]) => sum + d, 0) + SHOP.flickerRise;
+  }
+
+  // A door's power-on flicker at this moment: { lit, glow }, or null when it isn't
+  // flickering. lit false: the light is off and the door draws as ??????. glow 0–1 is
+  // the white halo drawn over the door.
+  _doorFlicker(door) {
+    const t = door && this._doorFlickers[door.id];
+    if (t === undefined || t === null) return null;
+    if (t < 0) return { lit: false, glow: 0 };
+    let at = 0;
+    for (const [d, level] of SHOP.flickerPattern) {
+      at += d;
+      if (t < at) return { lit: level > 0, glow: level };
+    }
+    const lastLevel = SHOP.flickerPattern[SHOP.flickerPattern.length - 1][1];
+    if (t < at + SHOP.flickerRise) {
+      const k = (t - at) / SHOP.flickerRise;
+      return { lit: true, glow: lastLevel + (1 - lastLevel) * k };
+    }
+    at += SHOP.flickerRise + SHOP.flickerHold;
+    if (t < at) return { lit: true, glow: 1 };
+    const k = Math.min(1, (t - at) / SHOP.flickerFade);
+    return { lit: true, glow: (1 - k) * (1 - k) }; // eases out
   }
 
   // What SPACE on an open door buys: { cur, next, cost } as display strings and a price.
@@ -698,7 +737,9 @@ export class Game {
 
   _drawDoor(ctx, slot, selected) {
     const door     = this._doorAt(slot);
-    const revealed = !!door && !!this._revealedDoors[door.id];
+    const flicker  = this._doorFlicker(door);
+    // A door mid-flicker with its light off still looks unavailable.
+    const revealed = !!door && !!this._revealedDoors[door.id] && !(flicker && !flicker.lit);
     const open     = revealed && this._isDoorOpen(door);
     const { x, y, w, h } = this._doorRect(slot);
 
@@ -774,6 +815,29 @@ export class Game {
     ctx.textBaseline = 'middle';
     ctx.fillStyle    = selected ? SHOP.selectColor : revealed ? color : SHOP.hiddenColor;
     ctx.fillText(revealed ? door.name : SHOP.placeholder, x + w / 2, y + h + SHOP.labelGap);
+    ctx.restore();
+
+    if (flicker && flicker.glow > 0) this._drawDoorGlow(ctx, door, x, y, w, h, color, flicker.glow);
+  }
+
+  // The power-on glow over a door: a colour wash inside the frame, then the frame and
+  // name plate redrawn white with a halo in the door's own colour, all at `glow` 0–1.
+  _drawDoorGlow(ctx, door, x, y, w, h, color, glow) {
+    ctx.save();
+    ctx.globalAlpha = glow * SHOP.flickerWash;
+    ctx.fillStyle   = color;
+    ctx.fillRect(x, y, w, h);
+    ctx.globalAlpha = glow;
+    ctx.shadowColor = color;
+    ctx.shadowBlur  = SHOP.flickerBlur * glow;
+    ctx.strokeStyle = SHOP.flickerColor;
+    ctx.lineWidth   = 2;
+    ctx.strokeRect(x, y, w, h);
+    ctx.font         = SHOP.labelFont;
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle    = SHOP.flickerColor;
+    ctx.fillText(door.name, x + w / 2, y + h + SHOP.labelGap);
     ctx.restore();
   }
 
@@ -2340,6 +2404,16 @@ export class Game {
     for (const id in this._doorAnims) {
       this._doorAnims[id] += dt;
       if (this._doorAnims[id] >= SHOP.openDuration) delete this._doorAnims[id];
+    }
+    const flickerEnd = this._flickerLitTime() + SHOP.flickerHold + SHOP.flickerFade;
+    for (const id in this._doorFlickers) {
+      const before = this._doorFlickers[id];
+      this._doorFlickers[id] += dt;
+      // Its stagger wait just ended: the ballast buzz follows the flicker from here.
+      if (before <= 0 && this._doorFlickers[id] > 0) {
+        playDoorBuzz(SHOP.flickerPattern, SHOP.flickerRise, SHOP.flickerHold, SHOP.flickerFade);
+      }
+      if (this._doorFlickers[id] >= flickerEnd) delete this._doorFlickers[id];
     }
     if (this._shopMessage) {
       this._shopMessage.timer -= dt;

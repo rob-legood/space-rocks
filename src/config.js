@@ -1007,6 +1007,19 @@ export const SHOP = {
   launchY: 16,         // LAUNCH label: px above the pane's bottom edge
   openDuration: 0.7,   // s for a door's panels to slide apart
   openStagger:  0.18,  // s between doors that open on the same visit
+  // Power-on flicker: a newly available door lights up like a halogen tube once the
+  // story window closes. It sputters through `flickerPattern` ([seconds, level]
+  // segments; level 0 = dark, drawn as a ?????? door), rises to full glow, holds,
+  // then fades back to its normal colour. Doors revealed together take turns.
+  flickerPattern: [[0.05, 0.5], [0.09, 0], [0.04, 0.8], [0.14, 0], [0.03, 0.4],
+                   [0.05, 0], [0.06, 0.9], [0.04, 0], [0.05, 0.7]],
+  flickerRise:    0.1,   // s from the last sputter to full glow
+  flickerHold:    0.15,  // s at full glow
+  flickerFade:    0.8,   // s to fade from full glow back to the normal colour
+  flickerStagger: 0.3,   // s between doors that light up on the same visit
+  flickerColor:   '#fff',// the glow's stroke and name colour
+  flickerBlur:    18,    // px shadow blur at full glow
+  flickerWash:    0.18,  // alpha of the colour wash inside the frame at full glow
   placeholder: '??????',
   // Colours
   frameColor:    'rgba(255,255,255,0.35)',

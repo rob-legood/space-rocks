@@ -485,6 +485,61 @@ export function playDoorOpen() {
   o.stop(t + 0.72);
 }
 
+export function playDoorBuzz(pattern, rise, hold, fade) {
+  // Station door powering on: a halogen ballast buzz (mains hum plus its harmonics) that
+  // cuts in and out with the flicker `pattern` ([seconds, level] steps), each cut-in with
+  // a tick of arcing noise, then holds while the door glows and fades out with the glow.
+  const c = ac();
+  const t = c.currentTime;
+  const end = t + pattern.reduce((s, [d]) => s + d, 0) + rise + hold + fade;
+
+  const gate = c.createGain();       // the envelope the flicker drives
+  const filt = c.createBiquadFilter();
+  filt.type = 'lowpass';
+  filt.frequency.value = 2200;
+  filt.Q.value = 2;
+  gate.connect(filt);
+  filt.connect(c.destination);
+  for (const [freq, type, vol] of [[120, 'sawtooth', 0.5], [240, 'square', 0.18], [361, 'sawtooth', 0.12]]) {
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = type;
+    o.frequency.value = freq;
+    g.gain.value = vol;
+    o.connect(g);
+    g.connect(gate);
+    o.start(t);
+    o.stop(end + 0.02);
+  }
+
+  const peak = 0.09;
+  let at = t;
+  gate.gain.setValueAtTime(0, t);
+  for (const [d, level] of pattern) {
+    gate.gain.setValueAtTime(peak * level * 0.8, at);
+    if (level > 0) {
+      const src = c.createBufferSource();
+      src.buffer = noise();
+      const bp = c.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 3500;
+      bp.Q.value = 0.8;
+      const ng = c.createGain();
+      ng.gain.setValueAtTime(0.12 * level, at);
+      ng.gain.exponentialRampToValueAtTime(0.001, at + 0.03);
+      src.connect(bp);
+      bp.connect(ng);
+      ng.connect(c.destination);
+      src.start(at, Math.random() * 2);
+      src.stop(at + 0.035);
+    }
+    at += d;
+  }
+  gate.gain.linearRampToValueAtTime(peak, at + rise);
+  gate.gain.setValueAtTime(peak, at + rise + hold);
+  gate.gain.exponentialRampToValueAtTime(0.0005, end);
+}
+
 // ── Thrust (looping) ──────────────────────────────────────────────────────────
 
 let _thrust = null;
