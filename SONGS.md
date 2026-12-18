@@ -80,7 +80,7 @@ A driving D-minor sixteenth-note bass line (D → Bb → A) with a square lead t
 
 > Plays from the moment the player emerges from the entry wormhole. Switches to `enemy` when the first enemy appears.
 
-Inspired by the original 1979 Asteroids "heartbeat" — two alternating deep bass tones (A1/E2) that create a sense of lurking danger. A sparse triangle-wave melody adds texture without distracting from gameplay.
+A slow heartbeat pulse: two alternating deep bass tones (A1/E2) that create a sense of lurking danger. A sparse triangle-wave melody adds texture without distracting from gameplay.
 
 | Property   | Value                              |
 |------------|------------------------------------|

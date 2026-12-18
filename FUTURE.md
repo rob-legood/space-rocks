@@ -7,16 +7,10 @@ When a brainstorm produces ideas that don't get built straight away, add them he
 
 ## Next up
 
-### Naming cleanup: drop "Asteroids", rename "the Federation"
-Two renames, both for identity (and a prerequisite for *Road to Steam*, below).
+### Naming cleanup: rename "the Federation"
+For identity (and a prerequisite for *Road to Steam*, below). The "Asteroids" name cleanup in the repo is done; still check the Cloudflare Pages project name and the GitHub repo description, which live outside the repo.
 
-**1. Remove "Asteroids" as a name.** The game is Space Rocks; "Asteroids" is Atari's trademark. The common noun is fine (`asteroid`, `this.asteroids`, `_spawnInitialAsteroids`, the "asteroids if you will" line in the L2 story): only uses as a *title* or *reference to the 1979 game* go.
-- `package.json` / `package-lock.json`: `"name": "asteroids"` → `"space-rocks"`, and set `"version"` to the current release instead of `0.1.0`.
-- `README.md`: the `# Asteroids` title, the "modern take on the 1979 arcade classic" line, and the "⬜ Asteroids: large/medium/small…" checklist item. Rewrite the intro around Space Rocks' own pitch (the Rusty Lemon, the campaign, the bosses).
-- `SONGS.md` (`playing` track: "Inspired by the original 1979 Asteroids 'heartbeat'") and the matching comment in `src/music.js` ("Asteroids-inspired"): describe the track on its own terms.
-- Check the Cloudflare Pages project name and the GitHub repo description for the same (`index.html`'s `<title>` already says Space Rocks).
-
-**2. Rename "the Federation".** It reads too Star Trek and not campy enough. It appears about 40 times, all in story text in `src/levels.js`: `INTRO_TEXT` and the storytext of roughly L1–L50, plus compounds ("Federation HQ", "Federation marshals", "Federation Intelligence", "Federation patrol craft"). FUTURE.md quotes it once (the L20 Acquisitions Officer: "tried to buy the Federation").
+**Rename "the Federation".** It reads too Star Trek and not campy enough. It appears about 40 times, all in story text in `src/levels.js`: `INTRO_TEXT` and the storytext of roughly L1–L50, plus compounds ("Federation HQ", "Federation marshals", "Federation Intelligence", "Federation patrol craft"). FUTURE.md quotes it once (the L20 Acquisitions Officer: "tried to buy the Federation").
 - **Leading choice: "Space Command"** (generic, 1950s-serial camp; the jokes carry it). Compounds read naturally ("Space Command HQ", "Space Command marshals", "Space Command Intelligence"), and "the company tried to buy Space Command" lands better than buying a Federation. It has no short form the way "the Feds" does, so use **"Command"** for repeat mentions ("Command sent a follow-up directive") and reword rather than find-and-replace. (US Space Command is a real military body; fine as a generic in-story faction name.)
 - Other candidates considered, if it doesn't sit right once the story is reread. The name should fit the running jokes: paperwork (Form 7-J in triplicate), corporate memos ("Operation: Bad Idea") and a bureaucracy that turns out to be running the captain catapult:
   - **The Spaceways Authority** ("the Authority"): a transit bureaucracy that owns the warp tunnels.
@@ -235,7 +229,7 @@ Steam ships downloadable builds, not URLs, so the Vite build needs a desktop she
 - Optional Steam features: achievements (e.g. one per boss) and cloud saves.
 
 ### 4. Legal and policy
-- **Stay clear of the "Asteroids" trademark:** game mechanics can't be copyrighted, but the name is Atari's trademark and they have gone after look-alikes. The title, story, ships and bosses are original, which is good. Keep "Asteroids" out of the game's name and marketing; see *Naming cleanup* under Next up for the leftovers in `package.json`, the README and SONGS.md.
+- **Stay clear of the "Asteroids" trademark:** game mechanics can't be copyrighted, but the name is Atari's trademark and they have gone after look-alikes. The title, story, ships and bosses are original, which is good. Keep "Asteroids" out of the game's name and marketing (the repo is clean of it as of v0.31.3; the Cloudflare Pages project name and GitHub repo description still need checking).
 - **AI disclosure:** the content survey asks about AI-generated content. The rules have focused on content players see (art, text, audio) more than on AI-assisted code, but they've changed over time. Read the current wording and answer accurately.
 
 ### 5. A lower-effort first step

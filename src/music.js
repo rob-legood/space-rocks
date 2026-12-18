@@ -180,7 +180,7 @@ const TRACKS = {
     ],
   },
 
-  // Asteroids-inspired: alternating A1/E2 bass pulse + sparse triangle melody.
+  // Heartbeat: alternating A1/E2 bass pulse + sparse triangle melody.
   // 16 steps × 0.25 s = 4 s loop (120 BPM, eighth notes).
   playing: {
     stepTime: 0.25,

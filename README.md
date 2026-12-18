@@ -1,7 +1,17 @@
-# Asteroids
+# Space Rocks
 
-A modern take on the 1979 arcade classic, with the original line-vector
-aesthetic. Built with vanilla JS + Vite + Canvas 2D.
+You are the Last Captain, flying the Last Crappy Ship (aka the Rusty Lemon, aka
+the Inevitable Disappointment). Clear the rocks clogging the warp tunnels, dodge
+hazards that get stranger by the act, spend your coins on upgrades at the space
+station between missions, and work out who is really sending you out there.
+
+- A 50-level story campaign in five acts, with a captain's log that has opinions
+- Enemies, drones, bombers, mines, comets, black holes and plasma clouds
+- Bosses, from the Wrangler and its rock herd to an echo of your own ship
+- Ship upgrades bought with coins, platinum and dilithium
+- Line-vector graphics, procedural sound effects and a procedural soundtrack
+
+Built with vanilla JS + Vite + Canvas 2D, with no runtime dependencies.
 
 ## Quick start
 
@@ -14,39 +24,17 @@ Then open the URL Vite prints (usually http://localhost:5173).
 
 ## Controls
 
-| Key             | Action       |
-| --------------- | ------------ |
-| ← / A           | Rotate left  |
-| → / D           | Rotate right |
-| ↑ / W           | Thrust       |
+| Key             | Action                   |
+| --------------- | ------------------------ |
+| ← / A           | Rotate left              |
+| → / D           | Rotate right             |
+| ↑ / W           | Thrust                   |
 | Space           | Fire (hold to auto-fire) |
-| Esc / P         | Pause        |
+| Esc / P         | Pause                    |
 
-## Project structure
+## Development
 
-```
-asteroids/
-├── index.html              # canvas host + module entry
-├── styles.css              # black bg, centered canvas
-├── src/
-│   ├── main.js             # entry: bootstraps Game
-│   ├── game.js             # game state, update/render loop
-│   ├── input.js            # keyboard state tracker
-│   ├── config.js           # all tunables (speeds, sizes, colors)
-│   ├── entities/
-│   │   └── ship.js         # ship: rotate, thrust, wrap, draw
-│   └── utils/
-│       ├── vector.js       # 2D math helpers
-│       └── canvas.js       # drawPolygon, wrap helpers
-```
-
-## Iteration plan
-
-This is **Slice 1**. Slices to come:
-
-1. ✅ Ship: rotate, thrust with momentum, screen wrap, flame visual
-2. ⬜ Bullets: fire on Space, travel, expire after distance
-3. ⬜ Asteroids: large/medium/small with splitting on hit
-4. ⬜ Collision detection (circle-based)
-5. ⬜ Lives, score, game over / restart
-6. ⬜ Particle explosions, hyperspace, UFO, sound, high scores
+See [CLAUDE.md](CLAUDE.md) for commands and the file map, and
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the game works.
+[LEVELS.md](LEVELS.md), [UPGRADE.md](UPGRADE.md), [SONGS.md](SONGS.md) and
+[DEVTOOLS.md](DEVTOOLS.md) cover the levels, upgrades, music and dev tools.
