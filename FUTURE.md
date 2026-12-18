@@ -169,6 +169,26 @@ Hold-to-fire, faster thrust and the coin magnet shipped in v0.18. The rest:
 
 ---
 
+## Controls
+
+### Controller support (Gamepad API)
+Estimated at half a day for the basics. All input already goes through `src/input.js` (the `left` / `right` / `thrust` / `fire` flags and the `consume*()` one-shots), so a controller only has to set the same flags, and no game logic changes.
+- **Polling:** browsers send no gamepad button events, so add an `input.poll()` that `navigator.getGamepads()` reads once per frame, at the top of the game loop.
+- **Edge detection:** a one-shot press is "down now, up last frame". Keep last frame's button state to set `_firePressed`, `_upPressed` and the rest.
+- **Mapping** (standard layout): left stick or D-pad turns the ship and moves through menus; A or the right trigger fires and selects; up on the stick or a button/trigger thrusts; Start pauses; B goes back or cancels.
+- **Stick as menu navigation:** a held stick must count as one press, so it needs a threshold with hysteresis (a gap before it re-arms) to stop flicker at the edge.
+- **Config:** a new `GAMEPAD` block in `config.js` for the deadzone, button indices and stick thresholds.
+- **Prompts:** about 8 strings say "SPACE/ENTER" or "ESC" (`config.js`, `game.js`, `intro.js`). Optionally switch them to "A" / "B" while a controller was the last device used.
+- **Browser quirk:** a controller isn't reported until a button has been pressed (a privacy rule). Pressing A at the title screen covers this.
+- **Testing:** Playwright can't plug in a controller, but a unit test can stub `navigator.getGamepads()` to check the mapping and the edge detection. Try a real controller by hand as well.
+- **Later options:**
+  - Analog turning, where the turn rate follows how far the stick is tilted (a small change to `ship.js`).
+  - Rumble through `vibrationActuator` on hits and boss kills (about 20 lines; best supported in Chrome).
+  - A twin-stick "face where you point" mode, which is a design change and needs its own decision.
+- Needed for a Steam Deck "Verified" badge (see *Road to Steam*).
+
+---
+
 ## Game modes
 
 ### Endless Mode (roguelike)
@@ -212,7 +232,7 @@ Steam ships downloadable builds, not URLs, so the Vite build needs a desktop she
 ### 3. Polish PC players (and the review) expect
 - **Resolution:** the canvas is a fixed 800×600. Add fullscreen with scaling or letterboxing for widescreen.
 - **Settings menu:** music and sound-effect volume, fullscreen toggle, ideally key rebinding.
-- **Controller support:** close to expected, and needed for a Steam Deck "Verified" badge.
+- **Controller support:** close to expected, and needed for a Steam Deck "Verified" badge. The plan is under *Controls*, above.
 - **Save and continue:** see *Meta* below; important for a 50-level campaign.
 - **Quit to desktop**, and the dev keys (F2 cheats, Shift+0 sandbox, `?level=N`) stripped from release builds.
 - Optional Steam features: achievements (e.g. one per boss) and cloud saves.
