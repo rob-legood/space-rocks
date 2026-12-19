@@ -118,6 +118,70 @@ function wranglerSteps(stepTime, layer) {
   return steps;
 }
 
+// ── The Hollow (L10 boss) ─────────────────────────────────────────────────────
+// A slow industrial grind in C Phrygian, sixteenth-note steps, 4 bars (64 steps).
+// A sawtooth motor chugs on every step (C2, slipping to D♭2 in the second half of
+// bars 2 and 4), pistons thump on beats 1 and 3, a metal clank lands on 2 and 4, and
+// quiet noise ticks ratchet on the off-steps. Sparse sine beeps are the mining
+// computer. Far above, a faint detuned triangle music box plays a lullaby fragment in
+// bars 3–4: the baby inside (L32's reveal).
+//   'base' the arrival grind
+//   'vent' phase 2: heavier; a two-tone klaxon in bars 1 and 3, a clank on every beat,
+//          and the music box louder and more out of tune
+function hollowSteps(stepTime, layer) {
+  const vent  = layer === 'vent';
+  const long  = stepTime * 0.95;
+  const short = stepTime * 0.5;
+  const C2h = 65.4, Db2h = 69.3;
+  // Music box, one entry per beat over the 4 bars: a note or null (C6 D♭6 E♭6 F6 G6).
+  // The base track plays only bars 3–4; the vent plays all four.
+  const box = [
+    1046.5, null, 1244.5, null,    1108.7, null,   1046.5, null,
+    1046.5, null, 1244.5, 1568.0,  1396.9, 1244.5, null,   1108.7,
+  ];
+  // Mining-computer beeps: [bar, step, freq].
+  const beeps = [[0, 13, 784.0], [0, 14, 784.0], [2, 7, 1046.5], [2, 9, 830.6]];
+  const detune = vent ? 1.025 : 1.012;
+  const steps = [];
+  for (let bar = 0; bar < 4; bar++) {
+    for (let s = 0; s < 16; s++) {
+      const notes = [];
+      const onBeat = s % 4 === 0;
+      const beat = s / 4;
+      // Motor chug.
+      const root = (bar % 2 === 1 && s >= 8) ? Db2h : C2h;
+      notes.push([root, long, onBeat ? (vent ? 0.11 : 0.09) : (vent ? 0.06 : 0.045), 'sawtooth']);
+      // Pistons on 1 and 3.
+      if (s === 0 || s === 8) {
+        notes.push([48, long, 0.3, 'sine']);
+        notes.push([120, short, 0.12, 'noise']);
+      }
+      // Clank on 2 and 4 (every beat in the vent).
+      if (s === 4 || s === 12 || (vent && onBeat)) {
+        notes.push([2600, short, vent ? 0.14 : 0.16, 'noise']);
+        notes.push([1250, short, 0.04, 'square']);
+        notes.push([1870, short * 0.6, 0.02, 'square']);
+      }
+      // Ratchet ticks.
+      if (s % 2 === 1) notes.push([6000, stepTime * 0.3, vent ? 0.035 : 0.025, 'noise']);
+      // Beeps.
+      for (const [b, st, f] of beeps) if (b === bar && st === s) notes.push([f, short, 0.04, 'sine']);
+      // Music box, bars 3–4 (both in the vent).
+      if (onBeat && (vent || bar >= 2)) {
+        const f = box[bar * 4 + beat];
+        if (f) {
+          notes.push([f * detune, long, vent ? 0.035 : 0.018, 'triangle']);
+          notes.push([f / detune, long, vent ? 0.02 : 0.01, 'triangle']);
+        }
+      }
+      // Klaxon (vent): two tones alternating each half-bar, bars 1 and 3.
+      if (vent && bar % 2 === 0) notes.push([s < 8 ? 740 : 523, long, 0.03, 'square']);
+      steps.push(notes);
+    }
+  }
+  return steps;
+}
+
 // ── Track definitions ─────────────────────────────────────────────────────────
 //
 // Each step is an array of note tuples: [freq, dur, vol, type].
@@ -130,6 +194,11 @@ const TRACKS = {
   bossWrangler:         { stepTime: 0.5   / 3, steps: wranglerSteps(0.5   / 3, 'base') },
   bossWranglerStampede: { stepTime: 0.43  / 3, steps: wranglerSteps(0.43  / 3, 'stampede') },
   bossWranglerFrenzy:   { stepTime: 0.364 / 3, steps: wranglerSteps(0.364 / 3, 'frenzy') },
+
+  // The Hollow's fight (BOSS.roster.hollow): the grind, then the vent at 50%.
+  // 64 sixteenth steps (4 bars): 84 BPM → 96 BPM.
+  bossHollow:     { stepTime: 60 / 84 / 4, steps: hollowSteps(60 / 84 / 4, 'base') },
+  bossHollowVent: { stepTime: 60 / 96 / 4, steps: hollowSteps(60 / 96 / 4, 'vent') },
 
   // Campaign intro, captain's log: a lazy Fmaj7 → Cmaj7 sine lullaby. Nothing ever happens out here.
   // 16 steps × 0.6 s = 9.6 s loop (100 BPM, quarter notes).

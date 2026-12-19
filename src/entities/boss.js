@@ -15,7 +15,10 @@ import { drawAtWrappedPositions, wrap } from '../utils/canvas.js';
 //   { type: 'taunt', text }              banner with the boss's title
 //   { type: 'sfx', name }                a sound from the game's BOSS_SOUNDS table
 //   { type: 'spawnAsteroid', rock }      add an Asteroid the boss built to the field
-//   { type: 'crumbleAsteroids', rocks }  remove these asteroids, no loot
+//   { type: 'crumbleAsteroids', rocks, quiet }  remove these asteroids, no loot
+//                                        (quiet: no splinters or sound, e.g. swallowed)
+//   { type: 'spawnHostile', kind, at, entry }  spawn a hostile (e.g. 'drone') there
+//   { type: 'sparks', at, count, angle?, spread?, color? }  a spray of spark particles
 //   { type: 'shed', at }                 platinum glitter particles
 //   { type: 'loot', at, loot }           drop loot ({ minCoins, maxPlatinum, ... })
 //
@@ -167,9 +170,11 @@ export class Boss {
 
   // Damage the body. Returns { dead, blocked }: blocked when it isn't exposed
   // (materialising, dying, or armoured by a protecting part). `force` skips the
-  // armour check (dev damage key).
-  hit(damage, { force = false } = {}) {
+  // armour check (dev damage key). `at`: where the bullet struck, for a boss whose
+  // armour depends on it (see armoured()).
+  hit(damage, { force = false, at = null } = {}) {
     if (!(force ? this.vulnerable : this.exposed)) return { dead: false, blocked: true };
+    if (!force && this.armoured(at)) return { dead: false, blocked: true };
     this.hp = Math.max(0, this.hp - damage);
     this.hitFlash = BOSS.hitFlashDuration;
     this.onHit(damage);
@@ -211,6 +216,9 @@ export class Boss {
   }
 
   // Hooks for subclasses.
+  // True when a hit at `at` (or anywhere, when null) glances off: e.g. a weak spot
+  // that is only open some of the time, or only on one side.
+  armoured(_at) { return false; }
   onHit(_damage) {}
   onPhase(_index, _phase) {}
   onPartDestroyed(_part) {}

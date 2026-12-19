@@ -28,11 +28,10 @@ The beacon (v0.21) pays a draining jackpot. A second reward idea to layer on:
 
 ## Bosses
 
-Every fifth level is a boss fight, named in the level title, and the story builds each one up in the level before and pays it off in the level after. The shared boss framework is built (v0.30: `boss` spawn type, HP bar, phases with taunts, music hook, death sequence, sub-parts; see LEVELS.md and docs/ARCHITECTURE.md). Each boss level has a `boss` entry, but only L5's (the Wrangler, v0.31) and L40's (the doppel Original) have their own behaviour: the rest use the base `Boss` placeholder behaviour until their class is written and registered in `src/entities/bosses/index.js`. The ideas below come from each boss's story text; the quotes are lines from `levels.js`.
+Every fifth level is a boss fight, named in the level title, and the story builds each one up in the level before and pays it off in the level after. The shared boss framework is built (v0.30: `boss` spawn type, HP bar, phases with taunts, music hook, death sequence, sub-parts; see LEVELS.md and docs/ARCHITECTURE.md). Each boss level has a `boss` entry, but only L5's (the Wrangler, v0.31), L10's (the Hollow, v0.38) and L40's (the doppel Original) have their own behaviour: the rest use the base `Boss` placeholder behaviour until their class is written and registered in `src/entities/bosses/index.js`. The ideas below come from each boss's story text; the quotes are lines from `levels.js`.
 
 ### Boss framework follow-ups
-- **A unique music track for every boss**, playing for the whole fight in place of the `enemy` track (L20 literally opens with "Boss music time"). The hook is built: each `BOSS.roster` entry names its track (`bossHollow` … `bossTruth`; the Wrangler's are done), and the game plays it as soon as it exists in `TRACKS`. A phase can name a faster or heavier variant (`phases[].music`). Use the `add-music-track` skill, and add each track to SONGS.md. Starting points:
-  - **Hollow:** slow industrial grind, with heavy low drones and a mechanical clank on the beat.
+- **A unique music track for every boss**, playing for the whole fight in place of the `enemy` track (L20 literally opens with "Boss music time"). The hook is built: each `BOSS.roster` entry names its track (`bossTug` … `bossTruth`; the Wrangler's and the Hollow's are done), and the game plays it as soon as it exists in `TRACKS`. A phase can name a faster or heavier variant (`phases[].music`). Use the `add-music-track` skill, and add each track to SONGS.md. Starting points:
   - **Tug:** deep pulsing bass that swells and recedes with its pull and push.
   - **Acquisitions Officer:** smug corporate lounge funk that turns aggressive.
   - **Inquisitor:** organ-like chords in a hymn meter, synced to her volleys.
@@ -51,12 +50,12 @@ Tethers, the brim crack and shed, the whip, Stampede and Frenzy are built (LEVEL
 - **Playtest and retune:** hp 50, tether pull (`accel` 28, `maxSpeed` 65), whip range and throw speed, and the phase cooldowns are first guesses.
 - **Decided against for L5** (to keep the first boss's ability count low): a large-rock flail (the whip throws only small rocks), and a shield while tethers hold. Both are candidate modifiers for random boss encounters in Endless Mode.
 
-### L10 The Hollow: the mining vessel
-"Somebody is grinding up our infrastructure for parts." L32 later reveals that "the mining vessel was a baby" of the Hollows (the drones).
-- **It eats asteroids:** it flies to a rock and grinds it down, healing or spitting out small fast enemies. That explains the three escort enemies in the spawn list.
-- **The purple trick:** if it swallows a fragile purple rock (L9's "piñata"), the rock bursts inside it for heavy damage. Baiting it is the clever kill.
-- **Its maw** is vulnerable while open and eating, and closed and armoured while it travels.
-- **On death:** dilithium spills out (L11 unlocks the dilithium economy).
+### L10 The Hollow (shipped in v0.38)
+The rock-eating mining vessel is built: distraction, swallowing whole, the maw weak spot, gag, the purple burst, the charge, the 50% vent with its jammed maw, suction and belching, the meal-loot spill, and both music tracks (LEVELS.md, SONGS.md). Follow-ups:
+- **Phase 2 feels odd and needs more playtesting** before deciding how to fix it. It's the 2 s warning, then the vent, the jammed maw, suction and belching. Play it a few more times first, then decide what to change.
+- **Playtest and retune:** hp 40, `distractRadius` 150, the heal per meal, `gagDamage` 3, the charge range and speed, the suction strength, and the phase 2 belch rate and size mix are first guesses. Watch that the belched rocks don't clutter the field: every one has to be cleared to finish the level.
+- **Death flavour:** the hull doesn't visibly split yet; it uses the shared blasts and spills its loot as it starts dying. A split into two drifting halves would match the design.
+- **Hit feedback:** a hit on its shut hull clinks like a shield. A distinct metal clang, and sparks on the armour, would teach "shut means armoured" faster.
 
 ### L15 The Tug: the gravity structure
 A "BIG structure, pulling rocks toward us … Stay out of the suck-zone." The level already has a black hole.

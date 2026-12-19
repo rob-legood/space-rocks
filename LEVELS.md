@@ -127,6 +127,17 @@ Its bullets and hull kill the ship. **Bosses block level completion** until the 
 - **Limits:** at most `madeRockCap` (12) live rocks it made, worth 0–1 coins each. When it dies every one of them crumbles.
 - **Loot:** every hit sheds platinum glitter, and each phase drops 1 ₧.
 
+**The Hollow** (`name: 'hollow'`, L10; `src/entities/bosses/hollow.js`, tunables in `HOLLOW`): a mining vessel that eats rocks. It has no guns. It flies where it faces and chases the ship with its maw shut.
+- **Armour:** while the maw is shut, every hit clinks off. While it's open (at least `vulnerableAt`), only bullets that strike within `mawArc` (about 90°) of its nose do damage. An orange glow in the throat shows when it can be hurt.
+- **Distraction:** a medium, large, massive or fragile rock within `distractRadius` (150 px) of its hull pulls it off the chase. It hunts the rock, opens its jaws as it closes, reels the rock in and swallows it whole. Small rocks never distract it. For `appetiteDelay` s after a meal, gag or vent, nothing does. You can lead it to a rock, or kite it along paths with no rocks to starve it.
+- **Feeding:** it grinds the rock inside, stalled, with its maw open and turning slowly toward the ship: a damage window. When it finishes, it heals (`meals[size].heal`: large +2, medium +1) and spits drones from its mouth (up to `droneCap` live). **Gag:** `gagDamage` (3) to the maw during one meal makes it cough the rock up as small rocks and stall open for `gagStall`.
+- **The purple trick:** a fragile rock bursts inside it: `burst.damage` (20%) of its max hp, shards spray from the maw, and the maw jams open for `burst.jamTime` (3 s).
+- **Charge:** when the ship is within `charge.range` of its hull and roughly in front, it opens its maw to feed on the ship and speeds up a little (`charge.speed` 70 px/s, from 45). It's a damage window, and the danger is contact.
+- **50% Vent:** first a warning: its maw shuts and it shakes and sparks in place for `vent.warn` (2 s), invulnerable, so you can get clear of the maw. Then, in a burst of sparks, it vents `vent.sizes` out of its maw (always one fragile rock), and the maw **jams open** for the rest of the fight. The bent jaws spit sparks now and then. The open maw sucks in small rocks (swallowing them, with no heal) and pulls the ship toward it (`suction.shipAccel`, weaker than full thrust). Every `belch.interval` s (2.2 ± 0.6) while the ship is in front and it isn't grinding, it **belches** a rock at the ship: small or medium, now and then fragile (`belch.sizes` weights). It still hunts and grinds medium and larger rocks. A rock it spat, vented or belched can't distract it for `distractGrace` s, so a belched purple rock can be steered back into it.
+- **Contact:** touching it anywhere kills the ship. Rocks pass through its hull.
+- **Death:** it spills one `mealLoot` burst per rock it ate, plus the entry's loot. L10 guarantees at least 1 dilithium.
+- **Music:** `bossHollow`, switching to `bossHollowVent` at 50% (SONGS.md).
+
 **Doppel entries**: a printed copy of the player's ship, drawn in yellow. It uses the player's ship physics and the player's current THRUST POWER and RECHARGE SPEED upgrade values, so it keeps pace as the player upgrades. It materialises over `DOPPEL.warpInDuration`, facing the way the player faces (immune and harmless while a ring collapses onto it), then runs in one of two modes:
 - **Echo** (translucent, dashed outline): it records the player's left, right and thrust inputs and replays them `echoDelay` seconds later, firing exactly when the player fired. It flies the player's own arc, so the player can bait it into rocks or into their own crossfire.
 - **AI** (solid outline): on its first hit, or after `learnTime` seconds, a ring bursts out and a chirp plays as it *learns*. From then on it steers with the same left/right/thrust controls, leads its shots, holds about `DOPPEL.standoff` px, backs off when too close, jukes sideways and avoids asteroids. Its fire rate is the player's cooldown × `DOPPEL.cooldownMult`.
@@ -221,7 +232,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 ## Current levels
 
-> **Boss behaviours are placeholders.** Every fifth level is a named boss fight: a `boss` entry with the shared HP bar, taunts and death sequence. So far L5's (the Wrangler) and L40's (the doppel Original) have their own behaviour. The others use the base `Boss` placeholder behaviour (drift and shoot) until their class is built (FUTURE.md, *Bosses*).
+> **Boss behaviours are placeholders.** Every fifth level is a named boss fight: a `boss` entry with the shared HP bar, taunts and death sequence. So far L5's (the Wrangler), L10's (the Hollow) and L40's (the doppel Original) have their own behaviour. The others use the base `Boss` placeholder behaviour (drift and shoot) until their class is built (FUTURE.md, *Bosses*).
 
 ### Act I — Last Captain Standing (L1–L10)
 
@@ -236,7 +247,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 | 7     | Distress Becomes You            | 1 beacon (wave: 3 enemies, hp 1) · 2 large                                          |
 | 8     | The Suit From Sector 12         | 2 large · 5 enemies (hp 1, spawns 4–10 s)                                          |
 | 9     | Pretty in Purple                | 2 large · 3 fragile                                                                 |
-| 10    | The Hollow                      | 2 fragile · 2 large · **boss** (hp 25, spawns 5–8 s) · 3 enemies (spawns 12–20 s) |
+| 10    | The Hollow                      | 2 fragile · 2 large · **Hollow** (hp 40, size 100, spawns 5–8 s, drops 30–40 coins + 4–8 ₧ + 1–2 ♦) |
 
 **Notes:**
 - L1–L4 open on massive asteroids (5 hits → 2 large): one on L1–L2, two on L3–L4.
@@ -244,7 +255,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 - L6 introduces salvage: fly close to a derelict and the ship's salvage beam cuts it open. Each salvage level (6, 27, 36, 41) carries one data-core message.
 - L7 introduces the beacon: a fake distress call that springs an ambush of 3 enemies, with a draining jackpot for a fast clear.
 - L9 introduces fragile asteroids (purple; 1 shot → 10 small shards).
-- L10 is the first Act I boss fight — The Hollow.
+- L10 is the Act I finale boss fight — The Hollow, a mining vessel that eats rocks. Feed it a purple one.
 
 ---
 

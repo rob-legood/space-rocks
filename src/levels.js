@@ -218,8 +218,8 @@ export const LEVELS = [
     spawn: [
       { type: 'fragile', count: 2 },
       { type: 'large', count: 2 },
-      { type: 'boss', name: 'hollow', speed: 20, shotInterval: 1.5, minSpawnTime: 5, maxSpawnTime: 8, hp: 25, size: 140, minCoins: 30, maxCoins: 40, minPlatinum: 4, maxPlatinum: 8, minDilithium: 0, maxDilithium: 1 },
-      { type: 'enemy', count: 3, speed: 70, shotInterval: 1.2, minSpawnTime: 12, maxSpawnTime: 20, hp: 1 },
+      // The Hollow eats rocks (it spits drones instead of the old escorts); feed it a purple one.
+      { type: 'boss', name: 'hollow', minSpawnTime: 5, maxSpawnTime: 8, hp: 40, size: 100, minCoins: 30, maxCoins: 40, minPlatinum: 4, maxPlatinum: 8, minDilithium: 1, maxDilithium: 2 },
     ],
     storytext: story`
       Long-range pickup: we found what's been eating warp tunnels.
@@ -984,10 +984,14 @@ export const LEVEL_ZERO = {
 //    { type: 'doppel', count: 1 },
 //    { type: 'doppel', count: 1, boss: true, hp: 30 },
 //    { type: 'enemy', count: 1, speed: 40, shotInterval: 2, minSpawnTime: 2, maxSpawnTime: 4, hp: 1, size: 15, shield: 2, minCoins: 5, maxCoins: 10 },
+    // The Hollow: rocks to eat, and a purple one to feed it.
+    { type: 'boss', name: 'hollow', title: 'The Hollow', hp: 40, size: 100, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 5, maxCoins: 10, minDilithium: 1, maxDilithium: 1 },
+    { type: 'large', count: 2 },
+    { type: 'fragile', count: 1 },
     // The Wrangler: brings its own tethered herd (default 3 large; `herd: N` to
     // change), plus small rocks as its first whip ammo.
-    { type: 'boss', name: 'wrangler', title: 'The Wrangler', hp: 50, size: 60, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 5, maxCoins: 10 },
-    { type: 'small', count: 3 },
+//    { type: 'boss', name: 'wrangler', title: 'The Wrangler', hp: 50, size: 60, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 5, maxCoins: 10 },
+//    { type: 'small', count: 3 },
 //    { type: 'large', count: 2 },
 //    { type: 'shielded', count: 2 },
 //    { type: 'enemy', count: 1, shotInterval: 2, minSpawnTime: 2, maxSpawnTime: 3, hp: 2, shield: 'hollow' },

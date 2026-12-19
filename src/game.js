@@ -31,6 +31,7 @@ import {
   playStealthFire, playStealthDestroy, playDroneDestroy,
   playDoppelFire, playDoppelLearn, playBossPhase,
   playWhipCrack, playRockVent, playLasso, playTetherSnap,
+  playChomp, playGrind, playBelch, playGutBurst, playGulp,
   playMissileLaunch, playMissileExplode, playBomberDestroy,
   playWarpOut, playWarpIn,
   playCivilianWarp, playCivilianDestroy, playCivilianAttach, playSalvageComplete,
@@ -49,6 +50,11 @@ const BOSS_SOUNDS = {
   tetherSnap: playTetherSnap,
   sparks:     playSparkCrackle,
   shellBreak: playShellBreak,
+  chomp:       playChomp,
+  grind:       playGrind,
+  belch:       playBelch,
+  burst:       playGutBurst,
+  gulp:        playGulp,
 };
 
 const LAUNCH_DOOR = -1; // _doorIndex when the dock pane (LAUNCH) is selected, above the door grid
@@ -2077,7 +2083,7 @@ export class Game {
   // still standing: the bullet clinks off), then hp and phases.
   _hitBoss(boss, damage, at) {
     if (this._absorbByShield(boss, damage, at)) return;
-    const { dead, blocked } = boss.hit(damage);
+    const { dead, blocked } = boss.hit(damage, { at });
     if (dead) return; // the death sequence takes it from here
     this._spawnHitParticles(at);
     if (blocked) playShieldHit();
@@ -2126,14 +2132,21 @@ export class Game {
         if (ev.warp) this._flashes.push({ pos: { x: ev.rock.pos.x, y: ev.rock.pos.y }, radius: ev.rock.radius * EXPLOSION.flashRadius, age: 0 });
         break;
       case 'crumbleAsteroids': {
+        // quiet: swallowed whole (the Hollow), so no splinters and no sound.
         const gone = new Set(ev.rocks);
-        for (const a of this.asteroids) if (gone.has(a)) this._spawnSplinterParticles(a.pos);
+        if (!ev.quiet) for (const a of this.asteroids) if (gone.has(a)) this._spawnSplinterParticles(a.pos);
         this.asteroids = this.asteroids.filter(a => !gone.has(a));
-        if (gone.size) playRockVent();
+        if (gone.size && !ev.quiet) playRockVent();
         break;
       }
+      case 'spawnHostile':
+        this._spawnHostile(ev.kind, ev.at.x, ev.at.y, ev.entry ?? {});
+        break;
       case 'shed':
         this._spawnPlatinumParticles(ev.at);
+        break;
+      case 'sparks':
+        this._spawnBossSparks(ev);
         break;
       case 'loot':
         this._spawnResources(ev.at, ev.loot);
@@ -2562,6 +2575,24 @@ export class Game {
         maxAge: BOMBER.sparkMinAge + Math.random() * (BOMBER.sparkMaxAge - BOMBER.sparkMinAge),
         radius: 2 + Math.random() * 3,
         color:  BOMBER.sparkColors[Math.floor(Math.random() * BOMBER.sparkColors.length)],
+      });
+    }
+  }
+
+  // A boss's { type: 'sparks', at, count, angle?, spread?, color? } event: sparks fanned
+  // across `spread` rad around `angle` (all round when no angle is given).
+  _spawnBossSparks({ at, count, angle = 0, spread = Math.PI * 2, color }) {
+    const S = BOSS.sparks;
+    for (let i = 0; i < count; i++) {
+      const a = angle + (Math.random() - 0.5) * spread;
+      const speed = S.minSpeed + Math.random() * (S.maxSpeed - S.minSpeed);
+      this._hitParticles.push({
+        pos:    { x: at.x, y: at.y },
+        vel:    { x: Math.cos(a) * speed, y: Math.sin(a) * speed },
+        age:    0,
+        maxAge: S.minAge + Math.random() * (S.maxAge - S.minAge),
+        radius: S.minRadius + Math.random() * (S.maxRadius - S.minRadius),
+        color:  color ?? S.color,
       });
     }
   }
@@ -3359,7 +3390,7 @@ export class Game {
 
     // Bosses: behaviour, shots, then the events they queued (phases, death blasts).
     {
-      const bossCtx = { target: !this.ship.dead && this._warpPhase === 'none' ? this.ship : null, asteroids: this.asteroids };
+      const bossCtx = { target: !this.ship.dead && this._warpPhase === 'none' ? this.ship : null, asteroids: this.asteroids, drones: this._drones };
       for (const boss of this._bosses) {
         boss.update(dt, this.bounds, bossCtx);
         const shots = boss.takeShots();

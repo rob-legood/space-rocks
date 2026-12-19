@@ -18,7 +18,7 @@ A single master gain node (`_bus`) sits between all note nodes and the destinati
 | `stopMusic()`     | Stop the scheduler immediately (notes already scheduled will play out naturally) |
 | `hasTrack(name)`  | True if `name` is in `TRACKS`                           |
 
-**Boss tracks.** Each `BOSS.roster` entry in `src/config.js` names a track (`bossWrangler`, `bossHollow`, … `bossTruth`), and a phase can name another. Only the Wrangler's are written so far; the other bosses play `enemy`. Add a track to `TRACKS` under the roster's name and the game plays it for that boss's fight with no other change (`_combatMusic()` in `game.js`).
+**Boss tracks.** Each `BOSS.roster` entry in `src/config.js` names a track (`bossWrangler`, `bossHollow`, … `bossTruth`), and a phase can name another. Only the Wrangler's and the Hollow's are written so far; the other bosses play `enemy`. Add a track to `TRACKS` under the roster's name and the game plays it for that boss's fight with no other change (`_combatMusic()` in `game.js`).
 
 ### Adding a new track
 
@@ -152,6 +152,23 @@ A galloping space-western shuffle in E minor (Em | Em | Am | B7), built by `wran
 | Lead       | Triangle + sawtooth twang, E minor melody; Frenzy doubles it an octave up |
 | Percussion | Noise whip-crack on beats 2 and 4; Stampede and Frenzy crack on every beat and add a noise hat on each beat's last triplet |
 | Trigger    | The Wrangler arrives (`_combatMusic()`); phase changes switch the variant |
+
+---
+
+### `bossHollow` — The Hollow (L10 boss), plus `bossHollowVent`
+
+> Plays from the moment the Hollow warps in. Its 50% phase (it vents its hold) switches to the heavier version (`BOSS.roster.hollow.phases[0].music`).
+
+A slow industrial grind in C Phrygian, built by `hollowSteps()` in `music.js`. A sawtooth motor chugs on every sixteenth on C, slipping up a semitone to D♭ in the second half of bars 2 and 4, so the machinery sounds strained. Low sine pistons thump on beats 1 and 3, a metal clank (band-passed noise plus two inharmonic square pings) lands on 2 and 4, and quiet noise ticks ratchet on the off-steps. Sparse sine beeps are the mining computer. Far above it all, a faint, slightly detuned triangle **music box** plays a lullaby fragment in bars 3–4: the baby inside, which L32 reveals. The vent version is heavier rather than much faster: a two-tone square klaxon in bars 1 and 3, a clank on every beat, and the music box through all four bars, louder and further out of tune.
+
+| Property   | Value                                                         |
+|------------|---------------------------------------------------------------|
+| Tempo      | 84 BPM → 96 (Vent), sixteenth notes                           |
+| Loop       | 64 steps (4 bars): 11.4 s → 10 s                              |
+| Bass       | Sawtooth chug on C2 / D♭2, accented on the beat; sine piston thump on 1 and 3 |
+| Lead       | Sine terminal beeps; triangle music box (two detuned voices) in bars 3–4 (all bars in Vent) |
+| Percussion | Noise-and-square clank on 2 and 4 (every beat in Vent); noise ratchet on off-steps; Vent adds a square klaxon (740 / 523 Hz) in bars 1 and 3 |
+| Trigger    | The Hollow arrives (`_combatMusic()`); its 50% phase switches to `bossHollowVent` |
 
 ---
 

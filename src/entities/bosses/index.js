@@ -1,5 +1,6 @@
 import { Boss } from '../boss.js';
 import { Wrangler } from './wrangler.js';
+import { Hollow } from './hollow.js';
 
 // Boss registry: BOSS.roster name → Boss subclass. To build a boss, add its class
 // file here (extending Boss: think(), drawBody(), onPhase(), onPartDestroyed(),
@@ -8,6 +9,7 @@ import { Wrangler } from './wrangler.js';
 // placeholder behaviour, so its level still plays.
 export const BOSS_CLASSES = {
   wrangler: Wrangler,
+  hollow:   Hollow,
 };
 
 export function createBoss(name, x, y, opts = {}) {

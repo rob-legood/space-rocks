@@ -664,6 +664,17 @@ export const BOSS = {
     maxAge:      2.0,
     radius:      3,
   },
+  // { type: 'sparks' } boss events: a spray of spark particles (count, colour and the
+  // spray's direction come with the event).
+  sparks: {
+    minSpeed:  80,
+    maxSpeed:  260,
+    minAge:    0.25,
+    maxAge:    0.7,
+    minRadius: 1.5,
+    maxRadius: 3.5,
+    color:     '#ffd27a',
+  },
   part: {
     radius:           14,
     hp:               3,
@@ -727,7 +738,15 @@ export const BOSS = {
         { at: 0.1, taunt: 'YEE-HAW!', music: 'bossWranglerFrenzy' },
       ],
     },
-    hollow:     { color: '#9b8', music: 'bossHollow' },
+    hollow: {
+      color:   '#9b8',
+      music:   'bossHollow',
+      arrival: 'MINING OPERATION ACTIVE. PLEASE CLEAR THE WORK AREA.',
+      defeat:  '...still hungry.',
+      phases: [
+        { at: 0.5, taunt: 'HOLD CAPACITY CRITICAL. VENTING.', music: 'bossHollowVent' },
+      ],
+    },
     tug:        { color: '#a8f', music: 'bossTug' },
     officer:    { color: '#fd4', music: 'bossOfficer' },
     inquisitor: { color: '#f6c', music: 'bossInquisitor' },
@@ -828,6 +847,128 @@ export const WRANGLER = {
   madeRockCap:    12,    // live rocks it made; it stops making more at the cap
   madeRockLoot:   { minCoins: 0, maxCoins: 1, minPlatinum: 0, maxPlatinum: 0, minDilithium: 0, maxDilithium: 0 },
   phaseLoot:      { minCoins: 0, maxCoins: 0, minPlatinum: 1, maxPlatinum: 1, minDilithium: 0, maxDilithium: 0 },
+};
+
+// L10 boss (src/entities/bosses/hollow.js): a mining vessel that eats rocks. It chases
+// the ship with its maw shut (armoured), breaks off for any rock in its distraction
+// radius, and swallows it whole. The open maw is the weak spot, from the front only.
+// Look, phases and taunts: BOSS.roster.hollow.
+export const HOLLOW = {
+  // Movement: it flies where it faces, like a ship.
+  speed:          45,    // px/s chasing the ship
+  huntSpeed:      65,    // px/s heading for a rock
+  turnRate:       1.1,   // rad/s
+  steer:          1.8,   // per s: how quickly its velocity follows its heading
+  stallDrag:      0.08,  // share of its velocity kept per s while feeding or stalled
+  stallTurnRate:  0.33,  // rad/s it turns its maw toward the ship while feeding or stalled
+  // The maw: the weak spot, at its nose. Bullets count only inside mawArc of its heading,
+  // and only while the maw is at least `vulnerableAt` open.
+  mawArc:         1.6,   // rad (full width) of the front that takes damage
+  mawOffset:      0.75,  // × radius: the mouth point, in front of the centre
+  mawOpenRate:    4,     // per s the jaws open or close (0 → 1)
+  vulnerableAt:   0.5,
+  openDistance:   90,    // px beyond the hull: the jaws open as it closes on a rock
+  // Distraction: a rock of one of these sizes, within this many px of the hull, pulls it
+  // off the ship. Smalls never do; phase 2's suction takes those.
+  distractRadius: 150,
+  distractSizes:  ['medium', 'large', 'massive', 'fragile'],
+  appetiteDelay:  1.5,   // s after a meal, gag or vent before a rock can distract it again
+  swallowReach:   0.35,  // × radius: a rock this close to the mouth point is swallowed
+  reelAccel:      220,   // px/s²: the rock it hunts is drawn into the open maw
+  reelDrag:       0.3,   // share of the reeled rock's own velocity kept per s
+  reelOpen:       0.3,   // the maw must be this open before it reels
+  // What each swallowed rock does: s of grinding, hp healed, drones spat out when done,
+  // and the smalls it coughs up if it gags. Fragile rocks burst instead (`burst`).
+  meals: {
+    massive: { grind: 3.5, heal: 3, drones: 2, spit: 4 },
+    large:   { grind: 2.5, heal: 2, drones: 1, spit: 3 },
+    medium:  { grind: 1.6, heal: 1, drones: 1, spit: 2 },
+    small:   { grind: 0,   heal: 0, drones: 0, spit: 0 }, // vacuumed by the suction
+  },
+  droneCap:       4,     // live drones; it spits no more at the cap
+  drone:          { minCoins: 0, maxCoins: 1 },   // spawn entry for the drones it spits
+  // Gag: this much maw damage during one meal makes it spit the rock back out.
+  gagDamage:      3,
+  gagStall:       1.5,   // s stalled with the maw open afterwards
+  spitSpeed:      120,   // px/s of the coughed-up smalls (out of the maw)
+  spitSpread:     1.0,   // rad
+  spitJitter:     0.15,  // rad of random scatter per rock
+  // The purple trick: a fragile rock bursts inside it.
+  burst: {
+    delay:     0.5,      // s after swallowing
+    damage:    0.2,      // × max hp
+    jamTime:   3,        // s stalled with the maw jammed open
+    shards:    6,        // smalls sprayed out of the maw
+    shardSpeed: 155,     // px/s
+    shardSpread: 1.4,    // rad
+    blastScale: 0.5,     // × radius: the blast at the mouth
+    taunt:     'CONTAMINANT INGESTED.',
+  },
+  // Charge: close to the ship and facing it, it opens its maw to feed on the ship and
+  // speeds up a little. A damage window, and the danger is just its contact.
+  charge: {
+    range:     130,      // px from the hull to the ship
+    arc:       1.2,      // rad (full width): the ship must be roughly in front
+    speed:     70,       // px/s (chasing is `speed`)
+  },
+  // Phase 2 (BOSS.roster.hollow.phases[0]): it vents rocks from its hold in a burst of
+  // sparks, and its maw jams open for the rest of the fight: always open, always
+  // sucking, and belching rocks at the ship.
+  vent: {
+    // The warning first: maw shut, it shakes and sparks, invulnerable, for `warn` s,
+    // so the ship can get clear of the maw before the hold blows.
+    warn:      2.0,      // s
+    shake:     4,        // px jitter (grows to this)
+    warnSparkInterval: 0.12, // s between spark spits while it shakes
+    warnSparks: 5,
+    warnSparkSpread: 1.5, // rad
+    sizes:     ['fragile', 'large', 'medium', 'medium'], // always one purple
+    speed:     95,       // px/s out of the maw
+    spread:    1.6,      // rad
+    stall:     1.2,      // s stalled while it vents
+    sparks:    40,       // sparks sprayed out of the maw
+    sparkSpread: 3.8,    // rad
+  },
+  jam: {
+    jawAngles:     [0.5, 0.85], // rad the upper / lower jaw hang open (bent, not even)
+    sparkInterval: [0.25, 0.8], // s between spark spits from a jaw hinge
+    sparks:        6,
+  },
+  // Belch (phase 2): a rock out of the maw at the ship when it's in front. Not while it
+  // grinds. `sizes` are weighted; fragile is the occasional purple.
+  belch: {
+    interval:  2.2,      // s between belches
+    jitter:    0.6,      // ± s
+    firstDelay: 2.0,     // s after the vent
+    arc:       2.0,      // rad (full width): the ship must be this much in front
+    speed:     150,      // px/s, aimed at the ship
+    sizes:     { small: 0.55, medium: 0.3, fragile: 0.15 },
+    sparks:    12,
+    sparkSpread: 1.2,    // rad
+  },
+  distractGrace:  2.5,   // s a rock it spat, vented or belched can't distract it
+  suction: {
+    range:     230,      // px from the mouth point
+    arc:       2.2,      // rad (full width) in front of it
+    shipAccel: 150,      // px/s² on the ship at the mouth (ship thrust is 250), fading to 0 at range
+    rockAccel: 260,      // px/s² on small rocks (at least 30% of it anywhere in range)
+    sizes:     ['small', 'tiny'], // rocks it sucks in and swallows (no heal, no drones)
+    spatGrace: 1.5,      // s a rock it spat or vented is left alone
+  },
+  // Death: the hull splits and spills what it ate (one burst per meal).
+  mealLoot:       { minCoins: 2, maxCoins: 4, minPlatinum: 0, maxPlatinum: 1, minDilithium: 0, maxDilithium: 0 },
+  mealLootSpread: 0.6,    // × radius: where the bursts land
+  // Look (fractions of its radius; it faces +x).
+  sparkColor:     '#ffd27a',
+  teethColor:     '#dda',
+  mawColor:       '#f84', // the glowing throat while it can be hurt
+  teeth:          10,     // grinder teeth
+  grinderRadius:  0.4,
+  grinderX:       0.55,
+  grindSpin:      9,      // rad/s while open
+  idleSpin:       0.6,    // rad/s while closed
+  jawOpenAngle:   0.6,    // rad each jaw swings out when fully open
+  mealScale:      0.32,   // × radius: the swallowed rock's drawn size inside it, before grinding
 };
 
 export const CIVILIAN = {

@@ -226,6 +226,55 @@ export function playTetherSnap() {
   sweep('sawtooth', 700, 180, 0.18, 0.12);
 }
 
+export function playChomp() {
+  // The Hollow's jaws slam shut on a rock: a heavy metal clamp and a rocky crunch.
+  sweep('square', 160, 55, 0.18, 0.22);
+  noiseBurst(350, 0.9, 0.22, 0.6);
+  noiseBurst(2200, 2.0, 0.05, 0.25);
+}
+
+export function playGrind(dur = 2.5) {
+  // A rock ground down inside the Hollow: dense gravelly ticks over a labouring motor.
+  const c = ac();
+  const t = c.currentTime;
+  for (let at = 0; at < dur; at += 0.03 + Math.random() * 0.05) {
+    noiseBurstAt(t + at, 400 + Math.random() * 900, 1.5, 0.04, 0.10 + Math.random() * 0.08);
+  }
+  const o = c.createOscillator();
+  const g = c.createGain();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(48, t);
+  o.frequency.linearRampToValueAtTime(40, t + dur);
+  g.gain.setValueAtTime(0.001, t);
+  g.gain.exponentialRampToValueAtTime(0.09, t + 0.15);
+  g.gain.setValueAtTime(0.09, t + dur - 0.2);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g);
+  g.connect(c.destination);
+  o.start(t);
+  o.stop(t + dur + 0.05);
+}
+
+export function playBelch() {
+  // The jammed Hollow belching a rock: a gravelly low burp and a crackle of sparks.
+  sweep('sawtooth', 110, 45, 0.35, 0.2);
+  noiseBurst(300, 0.8, 0.3, 0.45);
+  noiseBurst(4200, 3.0, 0.12, 0.2);
+}
+
+export function playGutBurst() {
+  // A purple rock bursting inside the Hollow: a muffled boom, then a glassy spray.
+  sweep('sine', 120, 35, 0.6, 0.5);
+  noiseBurst(180, 0.7, 0.5, 0.9);
+  sweep('triangle', 1800, 600, 0.3, 0.12);
+  noiseBurst(3500, 3.0, 0.25, 0.3);
+}
+
+export function playGulp() {
+  // A small rock sucked into the maw: a short downward slurp.
+  sweep('sine', 520, 130, 0.12, 0.18);
+}
+
 export function playShieldHit() {
   // Resonant energy deflection — glassy high-pitched ping with a brief shimmer.
   sweep('sine', 1900, 700, 0.22, 0.28);
