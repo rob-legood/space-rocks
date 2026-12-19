@@ -1,10 +1,15 @@
 import { BLACKHOLE } from '../config.js';
+import { drawAtWrappedPositions } from '../utils/canvas.js';
 
 export class Blackhole {
   constructor(x, y) {
     this.pos    = { x, y };
     this.radius = BLACKHOLE.radius;
     this.age    = 0;
+    // Stationary unless something moves it: the Tug (L15) tows it, sets `vel` and,
+    // as it dies, `inert` (no pull, no kill) while dragging it into its core.
+    this.vel    = { x: 0, y: 0 };
+    this.inert  = false;
     this._disk  = [];
     for (let i = 0; i < BLACKHOLE.diskParticles; i++) {
       this._disk.push(this._spawnDiskParticle());
@@ -39,8 +44,14 @@ export class Blackhole {
     }
   }
 
-  draw(ctx) {
-    const { x, y } = this.pos;
+  // bounds: draw the wrapped copies too (it can move across an edge when towed).
+  draw(ctx, bounds = null) {
+    if (!bounds) { this._drawAt(ctx, this.pos.x, this.pos.y); return; }
+    drawAtWrappedPositions(this.pos, BLACKHOLE.glowRadius, bounds, (x, y) => this._drawAt(ctx, x, y));
+  }
+
+  _drawAt(ctx, x, y) {
+    ctx.save();
 
     // Ambient glow halo
     const grd = ctx.createRadialGradient(x, y, BLACKHOLE.radius, x, y, BLACKHOLE.glowRadius);
@@ -91,5 +102,6 @@ export class Blackhole {
     ctx.beginPath();
     ctx.arc(x, y, BLACKHOLE.radius, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
   }
 }

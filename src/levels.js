@@ -306,7 +306,7 @@ export const LEVELS = [
     spawn: [
       { type: 'large', count: 2 },
       { type: 'fragile', count: 2 },
-      { type: 'boss', name: 'tug', speed: 15, shotInterval: 2.0, minSpawnTime: 4, maxSpawnTime: 8, hp: 35, size: 160, minCoins: 35, maxCoins: 45, minPlatinum: 6, maxPlatinum: 10, minDilithium: 0, maxDilithium: 1 },
+      { type: 'boss', name: 'tug', minSpawnTime: 4, maxSpawnTime: 8, hp: 35, size: 90, minCoins: 35, maxCoins: 45, minPlatinum: 6, maxPlatinum: 10, minDilithium: 0, maxDilithium: 1 },
       { type: 'blackhole', count: 1 },
     ],
     storytext: story`
@@ -987,6 +987,8 @@ export const LEVEL_ZERO = {
 //    { type: 'doppel', count: 1, boss: true, hp: 30 },
 //    { type: 'enemy', count: 1, speed: 40, shotInterval: 2, minSpawnTime: 2, maxSpawnTime: 4, hp: 1, size: 15, shield: 2, minCoins: 5, maxCoins: 10 },
     // The Hollow: rocks to eat, and a purple one to feed it.
+//    { type: 'boss', name: 'tug', title: 'The Tug', hp: 35, size: 90, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 5, maxCoins: 10 },
+//    { type: 'blackhole', count: 1 },
     { type: 'boss', name: 'hollow', title: 'The Hollow', hp: 40, size: 100, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 5, maxCoins: 10, minDilithium: 1, maxDilithium: 1 },
     { type: 'large', count: 2 },
     { type: 'fragile', count: 1 },

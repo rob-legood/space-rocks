@@ -749,7 +749,16 @@ export const BOSS = {
         { at: 0.5, taunt: 'HOLD CAPACITY CRITICAL. VENTING.', music: 'bossHollowVent' },
       ],
     },
-    tug:        { color: '#a8f', music: 'bossTug' },
+    tug: {
+      color:   '#a8f',
+      music:   'bossTug',
+      arrival: '...kssht... RETURNING YOUR ROCKS... kssht...',
+      defeat:  '...slack... in the line...',
+      phases: [
+        { at: 0.66, taunt: '...TOWING CAPACITY EXCEEDED... RELEASING LOAD...' },
+        { at: 0.33, taunt: '...kssht... BRAKES... NOT FOUND...' },
+      ],
+    },
     officer:    { color: '#fd4', music: 'bossOfficer' },
     inquisitor: { color: '#f6c', music: 'bossInquisitor' },
     maxim:      { color: '#8cf', music: 'bossMaxim' },
@@ -971,6 +980,118 @@ export const HOLLOW = {
   idleSpin:       0.6,    // rad/s while closed
   jawOpenAngle:   0.6,    // rad each jaw swings out when fully open
   mealScale:      0.32,   // × radius: the swallowed rock's drawn size inside it, before grinding
+};
+
+// L15 boss (src/entities/bosses/tug.js): a gravity structure. Its field breathes
+// (pull → vent → push → vent), gathering rocks into an orbiting ring that blocks
+// shots and throwing the ring outward on push. It tows the level's black hole on a
+// cable and cuts it loose at 66%. Radiator fins armour its core. No guns.
+// Look, phases and taunts: BOSS.roster.tug.
+export const TUG = {
+  // Movement: a slow crawl toward the ship. Its hull turns on its own (fins rotate).
+  speed:      22,    // px/s
+  steer:      0.6,   // per s: how quickly its velocity turns toward the ship
+  spin:       0.25,  // rad/s hull rotation
+  // The breathing cycle, in s. Overclock (after 66%) scales every step by `overclock`.
+  cycle:      { pull: 5.0, vent: 1.5, push: 2.0 },
+  overclock:  0.7,
+  // The field: forces fall off linearly from the core to `radius` px.
+  field: {
+    radius:     480,
+    shipPull:   95,    // px/s² on the ship at the core (ship thrust is 250)
+    shipPush:   140,
+    rockPull:   120,   // px/s² on free rocks
+    rockPush:   120,
+    rockMaxSpeed: 170, // px/s cap on a rock the field is moving
+    bulletBend: 260,   // px/s² on player bullets (toward the core on pull, away on push)
+  },
+  // The ring: rocks caught on PULL orbit at `radius` (× hull radius), blocking shots.
+  ring: {
+    radius:   1.75,
+    capture:  40,      // px past the ring a rock is caught at
+    spin:     0.9,     // rad/s orbit
+    hold:     4,       // per s: how hard a ring rock is pulled back onto the ring
+    holdMax:  120,     // px/s cap on that pull back
+    grip:     6,       // per s: how fast a ring rock's velocity settles onto its orbit
+    max:      12,      // rocks it can hold
+    sizes:    ['small', 'medium', 'large', 'fragile', 'massive'],
+    throwSpeed:      170, // px/s outward on PUSH
+    throwTangential: 0.3, // share of the orbit speed the thrown rocks keep sideways
+  },
+  // The tow: it harpoons the nearest black hole once it has warped in, reels the cable
+  // in to `length`, and drags the hole behind it like a wrecking ball.
+  tow: {
+    length:    280,    // px cable once reeled in (keep above hole.minDist × radius)
+    reelSpeed: 120,    // px/s the cable shortens to `length`
+    stiffness: 3,      // per s²: spring pull per px the hole is past the cable length
+    drag:      0.5,    // share of the hole's velocity kept per s
+    snapSparks: 24,
+    cableColor: '#a8f',
+    cableDash:  [10, 6],
+  },
+  // The freed hole (after 66%): drifts, drawn in on PULL and shoved off on PUSH, but
+  // never closer than minDist (× hull radius), so the core stays reachable.
+  hole: {
+    pullAccel: 35,
+    pushAccel: 90,
+    minDist:   2.6,
+    keepOut:   80,     // px/s² push out while closer than minDist
+    drag:      0.75,   // share of velocity kept per s
+    maxSpeed:  90,
+  },
+  // Radiator fins: framework parts that armour the core while any stands.
+  // One set before 66% and a fresh, smaller set after; none at 33%.
+  fins: {
+    counts:   [4, 3],  // per phase
+    hp:       4,
+    radius:   16,      // collision radius
+    offset:   1.02,    // × hull radius from the centre
+    color:    '#f96',
+    slats:    4,
+  },
+  // 33%: the field sticks on PULL and keeps growing; the fins blow off.
+  runaway: {
+    shipPullMax:  180, // px/s² the ship pull ramps up to (thrust 250 still escapes)
+    ramp:         12,  // px/s² per s
+    radiusMax:    700, // px the field grows to
+    radiusRamp:   30,  // px per s
+    ringSpin:     1.6, // rad/s
+    finSparks:    16,
+  },
+  // Trawling: with fewer than `floor` rocks left it hauls a new one in from the edge.
+  trawl: {
+    floor:    3,
+    budget:   8,       // rocks per fight
+    interval: 4,       // s between hauls
+    speed:    90,      // px/s inbound
+    minShipDist: 300,  // px from the ship it lands
+    sizes:    { medium: 2, large: 1 },
+    beamTime: 6,       // s the tractor beam is drawn to the rock, unless caught sooner
+    beamColor: 'rgba(170,136,255,0.35)',
+  },
+  // Death: the field collapses; ring rocks and the freed hole fall into the core.
+  implode: {
+    speed:    260,     // px/s inward
+    reach:    0.35,    // × hull radius: where they're crushed
+    loot:     { minCoins: 1, maxCoins: 2, minPlatinum: 0, maxPlatinum: 0, minDilithium: 0, maxDilithium: 0 },
+  },
+  // Look (fractions of the hull radius unless noted).
+  hullRadius:  0.85,
+  housing:     0.45,
+  coreRadius:  0.24,
+  spokes:      8,
+  coreColor:   '#e8d8ff',
+  ventColor:   '#fd8',
+  ventSparks:  10,     // sparks from the core as each VENT starts
+  armourColor: '#86a',
+  fieldColor:  '#a8f',
+  fieldRings:  5,      // scrolling rings drawn across the field
+  fieldAlpha:  0.18,
+  fieldScroll: 60,     // px/s the rings scroll inward (pull) or outward (push)
+  fieldDash:   [12, 10], // the rings are dashed on PUSH
+  coreBeat:    0.08,   // × core radius: its breathing on PULL / PUSH
+  runawayBeat: 0.12,   // × core radius: its throb in the runaway
+  sparkColor:  '#d9c2ff',
 };
 
 export const CIVILIAN = {

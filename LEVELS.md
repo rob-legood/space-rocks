@@ -138,6 +138,18 @@ Its bullets and hull kill the ship. **Bosses block level completion** until the 
 - **Death:** it spills one `mealLoot` burst per rock it ate, plus the entry's loot. L10 guarantees at least 1 dilithium.
 - **Music:** `bossHollow`, switching to `bossHollowVent` at 50% (SONGS.md).
 
+**The Tug** (`name: 'tug'`, L15; `src/entities/bosses/tug.js`, tunables in `TUG`): a gravity structure that fights with forces. It has no guns (the entry's `speed` and `shotInterval` are ignored). It crawls toward the ship at `TUG.speed` (22 px/s).
+- **The breathing field:** a fixed cycle of PULL (5 s) → VENT (1.5 s) → PUSH (2 s) → VENT. On PULL, the ship, free rocks and player bullets are drawn toward the core; on PUSH they're shoved away (forces fade to 0 at `field.radius`, 480 px; the ship pull, 95 px/s², is weaker than thrust). Faint rings scroll inward on PULL, outward and dashed on PUSH, and sit still while it vents.
+- **The ring:** on PULL, a rock that reaches `ring.radius` (1.75 × its radius) + `ring.capture` is caught and orbits it (up to `ring.max`, 12), blocking shots at the core. PUSH throws the whole ring outward at `ring.throwSpeed`; the next PULL catches them again.
+- **The tow:** once it has warped in it harpoons the nearest black hole, reels the cable in to `tow.length` (280 px) and drags the hole behind it, swinging when it turns. It's immune to the hole (holes pull only the ship). The hole is kept at least `hole.minDist` × its radius from it.
+- **Armour:** radiator fins on its rim (4 hp each, `protects`) armour the core: while any stands, hits clink off. A fin sheds a slat per hit. The core glows when it's open.
+- **66% Cut loose:** the cable snaps and the hole drifts free for the rest of the fight: drawn in on PULL, shoved off on PUSH, never closer than `hole.minDist`. It grows 3 fresh fins, and the cycle runs at `overclock` (×0.7) of its length.
+- **33% Runaway:** the fins blow off, the field sticks on PULL, and its ship pull and radius keep growing (to 180 px/s² and 700 px). The core stays open: a race.
+- **Trawling:** with fewer than `trawl.floor` (3) rocks on the field, it hauls a medium or large rock in from the edge of the world on a tractor beam, every `trawl.interval` s, up to `trawl.budget` (8) per fight.
+- **Contact:** touching the hull or a fin kills the ship. Rocks pass through its hull.
+- **Death:** the field collapses: every ring rock and the freed black hole fall into the core and are crushed (each rock drops `implode.loot`), so a full ring at the kill clears the level faster.
+- **Music:** `bossTug` (not written yet; it plays `enemy` until it is).
+
 **Doppel entries**: a printed copy of the player's ship, drawn in yellow. It uses the player's ship physics and the player's current THRUST POWER and RECHARGE SPEED upgrade values, so it keeps pace as the player upgrades. It materialises over `DOPPEL.warpInDuration`, facing the way the player faces (immune and harmless while a ring collapses onto it), then runs in one of two modes:
 - **Echo** (translucent, dashed outline): it records the player's left, right and thrust inputs and replays them `echoDelay` seconds later, firing exactly when the player fired. It flies the player's own arc, so the player can bait it into rocks or into their own crossfire.
 - **AI** (solid outline): on its first hit, or after `learnTime` seconds, a ring bursts out and a chirp plays as it *learns*. From then on it steers with the same left/right/thrust controls, leads its shots, holds about `DOPPEL.standoff` px, backs off when too close, jukes sideways and avoids asteroids. Its fire rate is the player's cooldown × `DOPPEL.cooldownMult`.
@@ -232,7 +244,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 ## Current levels
 
-> **Boss behaviours are placeholders.** Every fifth level is a named boss fight: a `boss` entry with the shared HP bar, taunts and death sequence. So far L5's (the Wrangler), L10's (the Hollow) and L40's (the doppel Original) have their own behaviour. The others use the base `Boss` placeholder behaviour (drift and shoot) until their class is built (FUTURE.md, *Bosses*).
+> **Boss behaviours are placeholders.** Every fifth level is a named boss fight: a `boss` entry with the shared HP bar, taunts and death sequence. So far L5's (the Wrangler), L10's (the Hollow), L15's (the Tug) and L40's (the doppel Original) have their own behaviour. The others use the base `Boss` placeholder behaviour (drift and shoot) until their class is built (FUTURE.md, *Bosses*).
 
 ### Act I — Last Captain Standing (L1–L10)
 
@@ -267,7 +279,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 | 12    | Red Light, Red Right    | 3 large · 2 dangerous                                                                   |
 | 13    | Crossfire               | 3 large · 1 fragile · 4 enemies (hp 1, spawns 5–12 s)                                  |
 | 14    | Static Cling            | 2 large · 2 dangerous · 1 fragile                                                       |
-| 15    | The Tug                 | 2 large · 2 fragile · **boss** (hp 35, spawns 4–8 s) · 1 blackhole                     |
+| 15    | The Tug                 | 2 large · 2 fragile · **Tug** (hp 35, size 90, spawns 4–8 s) · 1 blackhole (towed by the Tug) |
 | 16    | A Merchant Arrives      | 1 civilian · 2 large · 2 enemies (hp 1, spawns 6–12 s)                                 |
 | 17    | Escort Service          | 2 civilian · 2 large · 1 fragile · 3 enemies (hp 1, spawns 5–10 s)                     |
 | 18    | Trust Issues            | 3 large · 1 dangerous · 4 enemies (hp 1, spawns 4–10 s)                                |
@@ -277,7 +289,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 **Notes:**
 - L11 introduces cargo crates alongside standard rocks.
 - L12 introduces dangerous asteroids (red; 1 shot → 12 tiny fast shards, `dyingDuration` countdown).
-- L15 introduces the blackhole environmental hazard (DONE — stationary gravity well; pulls ship toward center, instant kill at event horizon; indestructible) and the boss The Tug.
+- L15 introduces the blackhole environmental hazard (DONE — gravity well; pulls ship toward center, instant kill at event horizon; indestructible) and the boss The Tug, which tows the hole, cuts it loose at 66% and takes it down with it when it dies.
 - `plasmacloud` (DONE) — drifting, shape-shifting, indestructible cloud. Optional per-spawn `size` (px radius) and `speed` (px/s drift). Inside it the ship cannot fire; after 1 s a warning flashes, and 3 s of continuous exposure destroys the ship (timers in `PLASMACLOUD` config).
 - L16–L17 introduce civilian ships. L16's story text also introduces the WORMHOLE MAGNET upgrade (UPGRADE.md), unlocked after L15.
 - L19 introduces bomber enemies (not yet implemented).

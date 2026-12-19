@@ -226,6 +226,27 @@ export function playTetherSnap() {
   sweep('sawtooth', 700, 180, 0.18, 0.12);
 }
 
+export function playGravityPull() {
+  // The Tug's field draws in: a deep sine falling away under a soft inward hiss.
+  sweep('sine', 90, 38, 0.9, 0.3);
+  sweep('triangle', 180, 76, 0.7, 0.08);
+  noiseBurst(300, 0.6, 0.8, 0.18);
+}
+
+export function playGravityPush() {
+  // The Tug's field throws out: a rising whoomp and a gust.
+  sweep('sine', 40, 120, 0.35, 0.4);
+  sweep('sawtooth', 60, 150, 0.25, 0.08);
+  noiseBurst(700, 0.8, 0.4, 0.4);
+}
+
+export function playImplode() {
+  // A gravity field collapses: a long falling roar into a dull thud.
+  sweep('sawtooth', 220, 30, 1.1, 0.18);
+  sweep('sine', 120, 25, 1.3, 0.35);
+  noiseBurst(500, 0.7, 1.0, 0.5);
+}
+
 export function playChomp() {
   // The Hollow's jaws slam shut on a rock: a heavy metal clamp and a rocky crunch.
   sweep('square', 160, 55, 0.18, 0.22);

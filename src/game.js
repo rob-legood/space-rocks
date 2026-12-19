@@ -31,7 +31,7 @@ import {
   playStealthFire, playStealthDestroy, playDroneDestroy,
   playDoppelFire, playDoppelLearn, playBossPhase,
   playWhipCrack, playRockVent, playLasso, playTetherSnap,
-  playChomp, playGrind, playBelch, playGutBurst, playGulp,
+  playChomp, playGrind, playBelch, playGutBurst, playGulp, playGravityPull, playGravityPush, playImplode,
   playMissileLaunch, playMissileExplode, playBomberDestroy,
   playWarpOut, playWarpIn,
   playCivilianWarp, playCivilianDestroy, playCivilianAttach, playSalvageComplete,
@@ -55,6 +55,9 @@ const BOSS_SOUNDS = {
   belch:       playBelch,
   burst:       playGutBurst,
   gulp:        playGulp,
+  gravityPull: playGravityPull,
+  gravityPush: playGravityPush,
+  implode:     playImplode,
 };
 
 const LAUNCH_DOOR = -1; // _doorIndex when the dock pane (LAUNCH) is selected, above the door grid
@@ -1331,7 +1334,7 @@ export class Game {
 
     for (const pc of this._plasmaClouds) pc.draw(ctx, this.bounds);
 
-    for (const bh of this._blackholes) bh.draw(ctx);
+    for (const bh of this._blackholes) bh.draw(ctx, this.bounds);
     for (const a of this.asteroids) a.draw(ctx, this.bounds);
     this._drawShields(ctx, this.asteroids.filter(a => a.shield));
     for (const s of this._salvage) s.draw(ctx, this.bounds);
@@ -1450,7 +1453,7 @@ export class Game {
 
     for (const pc of this._plasmaClouds) pc.draw(ctx, this.bounds);
 
-    for (const bh of this._blackholes) bh.draw(ctx);
+    for (const bh of this._blackholes) bh.draw(ctx, this.bounds);
     for (const a of this.asteroids) a.draw(ctx, this.bounds);
     this._drawShields(ctx, this.asteroids.filter(a => a.shield));
 
@@ -2150,6 +2153,11 @@ export class Game {
         break;
       case 'loot':
         this._spawnResources(ev.at, ev.loot);
+        break;
+      case 'removeBlackhole':
+        // Crushed into a dying boss's core (the Tug): gone with a flash.
+        this._blackholes = this._blackholes.filter(bh => bh !== ev.hole);
+        this._flashes.push({ pos: { x: ev.hole.pos.x, y: ev.hole.pos.y }, radius: BLACKHOLE.glowRadius, age: 0 });
         break;
     }
   }
@@ -3260,7 +3268,7 @@ export class Game {
     // Update black holes and apply gravity pull to the ship.
     for (const bh of this._blackholes) {
       bh.update(dt);
-      if (!this.ship.dead && this._state === 'playing') {
+      if (!this.ship.dead && !bh.inert && this._state === 'playing') {
         let dx = bh.pos.x - this.ship.pos.x;
         let dy = bh.pos.y - this.ship.pos.y;
         if (dx >  this.bounds.width  / 2) dx -= this.bounds.width;
@@ -3390,7 +3398,13 @@ export class Game {
 
     // Bosses: behaviour, shots, then the events they queued (phases, death blasts).
     {
-      const bossCtx = { target: !this.ship.dead && this._warpPhase === 'none' ? this.ship : null, asteroids: this.asteroids, drones: this._drones };
+      const bossCtx = {
+        target:     !this.ship.dead && this._warpPhase === 'none' ? this.ship : null,
+        asteroids:  this.asteroids,
+        drones:     this._drones,
+        bullets:    this.bullets,
+        blackholes: this._blackholes,
+      };
       for (const boss of this._bosses) {
         boss.update(dt, this.bounds, bossCtx);
         const shots = boss.takeShots();
@@ -4448,7 +4462,7 @@ export class Game {
     ctx.restore();
 
 
-    for (const bh of this._blackholes) bh.draw(ctx);
+    for (const bh of this._blackholes) bh.draw(ctx, this.bounds);
     for (const m of this._mines) m.draw(ctx, this.bounds);
     for (const c of this._comets) c.draw(ctx);
 
