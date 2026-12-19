@@ -63,7 +63,7 @@ export class Salvage {
     this.size   = SALVAGE.size;
     this.radius = SALVAGE.radius;
     this.salvageRadius = opts.salvageRadius ?? SALVAGE.salvageRadius;
-    this.salvageTime   = opts.salvageTime   ?? SALVAGE.salvageTime;
+    this.salvageTime   = opts.salvageTime   ?? null; // per-spawn override of the beam's SALVAGE SPEED
     this.progress = 0;
     this.beaming  = false;
     this.optional = true;
@@ -83,9 +83,10 @@ export class Salvage {
     };
   }
 
-  // Returns true on the frame salvage completes.
-  tickSalvage(dt) {
-    if (this.beaming) this.progress += dt / this.salvageTime;
+  // Returns true on the frame salvage completes. `beamTime`: seconds the ship's beam
+  // takes to cut a wreck open (the SALVAGE SPEED upgrade), unless this spawn overrides it.
+  tickSalvage(dt, beamTime) {
+    if (this.beaming) this.progress += dt / (this.salvageTime ?? beamTime);
     else              this.progress -= dt / SALVAGE.drainTime;
     this.progress = Math.max(0, this.progress);
     return this.progress >= 1;

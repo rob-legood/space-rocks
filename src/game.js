@@ -3695,6 +3695,9 @@ export class Game {
       this._explodeHostile(boss, { segments: boss.outline(), color: boss.color, sound: false });
       playExplosion();
       this._spawnResources(boss.pos, boss);
+      for (let i = 0; i < (BOSS.roster[boss.name]?.salvage ?? 0); i++) {
+        this._salvage.push(new Salvage(boss.pos.x, boss.pos.y));
+      }
       this._slowMo = BOSS.death.slowMoDuration;
       return false;
     });
@@ -3794,11 +3797,12 @@ export class Game {
     }
     if (scrapped.size > 0) this._salvage = this._salvage.filter(s => !scrapped.has(s));
 
-    // Salvage beam: the live ship locks onto the nearest wreck within its salvageRadius.
-    // That wreck's ring fills and throws sparks; every other wreck's ring drains.
+    // Salvage beam: once the SALVAGE BEAM door is bought open, the live ship locks onto the
+    // nearest wreck within its salvageRadius. That wreck's ring fills and throws sparks;
+    // every other wreck's ring drains.
     let beamTarget = null;
     let beamDist = Infinity;
-    if (!this.ship.dead) {
+    if (!this.ship.dead && this._paidDoors.salvageSpeed) {
       for (const s of this._salvage) {
         const d = this._wrappedDelta(this.ship.pos, s.pos);
         const dist = Math.hypot(d.x, d.y);
@@ -3815,7 +3819,7 @@ export class Game {
     for (const s of this._salvage) {
       s.beaming = s === beamTarget;
       if (s.beaming) this._spawnSalvageSparks(s, dt);
-      if (s.tickSalvage(dt)) {
+      if (s.tickSalvage(dt, this._getUpgradeValue('salvageSpeed'))) {
         salvaged.add(s);
         this._spawnResources(s.pos, s);
         if (s.message) this._salvageMessage = { text: s.message, timer: SALVAGE.messageDuration };

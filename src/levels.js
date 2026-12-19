@@ -156,7 +156,9 @@ export const LEVELS = [
     storytext: story`
       The Wrangler is debris. It left a TRAIL of strange material. Glittery. Heavier than gold. Quartermaster called it "platinum." ₧ Sales floor called it "Tuesday." Either way: pricier coins. Spend better.
 
-      Half a starfield of debris floated this way after the Wrangler went down. Drifting cargo, scorched hull plating, a teapot. A whole teapot. Out here.
+      Half a starfield of debris floated this way after the Wrangler went down. Drifting cargo, scorched hull plating, a teapot. A whole teapot. Out here. Plus the Wrangler's own wreck, which you may have noticed. Possibly by shooting it.
+
+      Shooting a wreck gets you pocket change. The good loot is INSIDE. Engineering has been developing a SALVAGE BEAM to cut them open. The prototype is in the upgrade bay. It's slow. Engineering says "thorough."
 
       Get out there and collect what you can. Some of it might be valuable. Some of it might be a teapot.
     `,

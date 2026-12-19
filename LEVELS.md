@@ -54,14 +54,14 @@ Enemies do not count toward level completion (all non-optional asteroid types mu
 | `minDilithium`   | number | 0       | Min dilithium dropped when shot             |
 | `maxDilithium`   | number | 0       | Max dilithium dropped when shot             |
 
-**Salvage entries**: slow drifting derelict ships (three hull shapes, picked at random), placed at random safe positions at level start. Fly within `salvageRadius` of a wreck and the ship fires a crackling salvage beam from its nose that cuts the hull open, throwing sparks, while a progress ring around the wreck fills over `salvageTime`. Only the nearest wreck in range is beamed. When the beam breaks off, the ring drains over `SALVAGE.drainTime`. When the ring is full, the wreck is stripped: it drops its loot and a chime plays. If the entry has a `message`, **one wreck in the group** (picked at random, marked by a blinking cyan light) carries a data core, and salvaging it shows the message in a banner at the bottom of the screen. Shooting a wreck scraps it for a few coins, and its loot and data core are lost. The hull is solid: ramming a wreck costs a life (respecting invulnerability), and the wreck survives. Its collision radius (`SALVAGE.radius`) is smaller than its drawn size (`SALVAGE.size`) because the hulls are narrow. While the beam is locked on, a looping hum plays that rises in pitch as the cut progresses. Salvage is `optional = true`, so it never blocks level completion, and the player can keep salvaging after the exit wormhole opens. Defaults live in `SALVAGE` in `src/config.js`.
+**Salvage entries**: slow drifting derelict ships (three hull shapes, picked at random), placed at random safe positions at level start. Once the SALVAGE BEAM door has been bought open at the station (`salvageSpeed` in UPGRADE.md; available after L5, §10), fly within `salvageRadius` of a wreck and the ship fires a crackling salvage beam from its nose that cuts the hull open, throwing sparks, while a progress ring around the wreck fills over the SALVAGE SPEED tier's time (5 s at Level 1, down to 1.4 s), or `salvageTime` if the entry sets one. Before the door is bought, the only option is to shoot it. Only the nearest wreck in range is beamed. When the beam breaks off, the ring drains over `SALVAGE.drainTime`. When the ring is full, the wreck is stripped: it drops its loot and a chime plays. If the entry has a `message`, **one wreck in the group** (picked at random, marked by a blinking cyan light) carries a data core, and salvaging it shows the message in a banner at the bottom of the screen. Shooting a wreck scraps it for a few coins, and its loot and data core are lost. The hull is solid: ramming a wreck costs a life (respecting invulnerability), and the wreck survives. Its collision radius (`SALVAGE.radius`) is smaller than its drawn size (`SALVAGE.size`) because the hulls are narrow. While the beam is locked on, a looping hum plays that rises in pitch as the cut progresses. Salvage is `optional = true`, so it never blocks level completion, and the player can keep salvaging after the exit wormhole opens. Defaults live in `SALVAGE` in `src/config.js`.
 
 | Salvage option   | Type   | Default | Description                                               |
 |------------------|--------|---------|-----------------------------------------------------------|
 | `count`          | number | —       | Number of wrecks to place                                 |
 | `message`        | string | none    | Data-core text, carried by one wreck of this entry. For several cores, add several entries |
 | `salvageRadius`  | number | 80      | Beam range, ship centre to wreck centre (px)              |
-| `salvageTime`    | number | 2.5     | Seconds of beaming to complete                            |
+| `salvageTime`    | number | upgrade | Seconds of beaming to complete; overrides the SALVAGE SPEED upgrade |
 | `minCoins`       | number | 8       | Min space bucks on a completed salvage                    |
 | `maxCoins`       | number | 14      | Max space bucks on a completed salvage                    |
 | `minPlatinum`    | number | 1       | Min platinum on a completed salvage                       |
@@ -251,8 +251,8 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 **Notes:**
 - L1–L4 open on massive asteroids (5 hits → 2 large): one on L1–L2, two on L3–L4.
-- L5 introduces the first named boss — The Wrangler, who tethers the three large rocks and whips small ones at the ship.
-- L6 introduces salvage: fly close to a derelict and the ship's salvage beam cuts it open. Each salvage level (6, 27, 36, 41) carries one data-core message.
+- L5 introduces the first named boss — The Wrangler, who tethers the three large rocks and whips small ones at the ship. It leaves one salvage wreck when it dies (`BOSS.roster.wrangler.salvage`); there's no beam yet, so it can only be shot.
+- L6 introduces salvage: its story text announces the SALVAGE BEAM prototype (door opens at this station, §10); fly close to a derelict and the beam cuts it open. Each salvage level (6, 27, 36, 41) carries one data-core message.
 - L7 introduces the beacon: a fake distress call that springs an ambush of 3 enemies, with a draining jackpot for a fast clear.
 - L9 introduces fragile asteroids (purple; 1 shot → 10 small shards).
 - L10 is the Act I finale boss fight — The Hollow, a mining vessel that eats rocks. Feed it a purple one.

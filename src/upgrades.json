@@ -54,6 +54,17 @@
       "type": "single",
       "unlockLevel": 15,
       "unlockCost": 75
+    },
+    {
+      "id": "salvageSpeed",
+      "slot": 9,
+      "name": "SALVAGE BEAM",
+      "intro": "Engineering's salvage beam, built from a welding torch and a strongly worded memo. Park near a wreck and it cuts the hull open for the good loot inside. No more shooting it for pocket change. Upgrades raise SALVAGE SPEED. The first model is slow. Engineering is working on it. Engineering is always working on it.",
+      "stat": "SALVAGE SPEED",
+      "unlockLevel": 5,
+      "unlockCost": 10,
+      "levels": [5, 4, 3.2, 2.5, 1.9, 1.4],
+      "costs": [0, 8, 16, 28, 42, 60]
     }
   ]
 }

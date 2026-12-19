@@ -170,7 +170,9 @@ export const SALVAGE = {
   // Drifting derelict ship. Stay within salvageRadius and the ship fires a salvage
   // beam that cuts it open, filling the progress ring; when full it drops its loot
   // (plus the data-core message, if it carries one). Only the nearest wreck in range is beamed.
-  // Shooting it scraps it: a few coins, no loot, no message. Always optional.
+  // The beam needs the SALVAGE BEAM door bought open at the station (upgrades.json
+  // `salvageSpeed`, whose tiers set the seconds of beaming to complete); until then the
+  // only option is to shoot it, which scraps it: a few coins, no loot, no message. Always optional.
   size:             24,    // hull drawing scale (px per shape unit)
   radius:           15,    // collision radius vs bullets and the ship (the hulls are narrow)
   speedMin:         6,     // px/s drift
@@ -178,7 +180,6 @@ export const SALVAGE = {
   rotationMin:      0.05,  // rad/s
   rotationMax:      0.2,
   salvageRadius:    80,    // px, ship centre to wreck centre, for the beam to lock on
-  salvageTime:      2.5,   // seconds of beaming to complete
   drainTime:        1.5,   // seconds for a full ring to drain once the ship leaves
   color:            '#8fa3b8', // steel grey hull
   hullLineWidth:    1.5,
@@ -733,6 +734,7 @@ export const BOSS = {
       music:   'bossWrangler',
       arrival: 'Easy now. Nobody move, and nobody gets herded.',
       defeat:  'Tell the herd... I tried.',
+      salvage: 1, // derelict wrecks (SALVAGE) left drifting where it dies
       phases: [
         { at: 0.5, taunt: 'Alright, partner. STAMPEDE.', music: 'bossWranglerStampede' },
         { at: 0.1, taunt: 'YEE-HAW!', music: 'bossWranglerFrenzy' },

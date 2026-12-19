@@ -104,6 +104,21 @@ Pull radius in px: coins, platinum and dilithium inside it are steered toward th
 | 5    | 110px | §70  |
 | 6    | 140px | §95  |
 
+### SALVAGE BEAM: SALVAGE SPEED (`salvageSpeed`)
+
+Available after level 5 as a locked door; §10 (`unlockCost`) buys it open, which installs the salvage beam at tier 0. Until then, salvage wrecks (the Wrangler's dropped wreck, and L6's) can only be shot for scrap. L6's story text announces it.
+
+Seconds of beaming to cut a wreck open. Starts slower than the beam used to be and gets faster with each tier. A salvage spawn's `salvageTime` overrides it. Code: the "Salvage beam" pass in `update()` in `game.js`, gated on `_paidDoors.salvageSpeed`.
+
+| Tier | Value | Cost |
+|------|-------|------|
+| 0    | 5s    | §10 to open the door |
+| 1    | 4s    | §8   |
+| 2    | 3.2s  | §16  |
+| 3    | 2.5s  | §28  |
+| 4    | 1.9s  | §42  |
+| 5    | 1.4s  | §60  |
+
 ### WORMHOLE MAGNET (`wormholeMagnet`, `"type": "single"`)
 
 Available after level 15: Dr. Penn salvaged the Tug's gravity generator, and L16's story text introduces it. It's a locked door; paying §75 to open it installs it, and the door then reads `Installed` / `OWNED`.
