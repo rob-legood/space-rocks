@@ -41,8 +41,8 @@ Every fifth level is a boss fight, named in the level title, and the story build
   - **Architect:** cold, precise arpeggios that build up layer by layer, like construction.
   - **Truth Engine:** a collage of fragments from the earlier boss themes, rewritten and colliding, that resolves for the finale.
 - **Per-boss death flavours** (listed under each boss below): the shared sequence is chained blasts → explosion → slow-mo → loot. A boss's `onDeath()` hook and its `blast` events are where its own flavour goes (e.g. the Queen dissolving like ink).
-- **The doppel Original** gets the HP bar but not the framework's taunts or death sequence. Moving it onto the framework (or giving it the same hooks) would make L40 match the other fights.
-- **Arrival taunts** for the bosses other than the Wrangler: each roster entry can take `arrival`, `defeat` and phase taunts. They show "Hostile signature inbound." until they're written.
+- **The doppel Original** gets the HP bar but not the framework's taunts or death sequence. Moving it onto the framework (or giving it the same hooks) would make L40 match the other fights. Its defeat taunt is already written by L41: "thank you, finally." (it surrenders and drifts at the end, which fits).
+- **Arrival taunts** for the bosses other than the Wrangler, the Hollow and the Tug: each roster entry can take `arrival`, `defeat` and phase taunts. They show "Hostile signature inbound." until they're written.
 - **L35 / L45 / L50 also list a `mothership`** (planned). When it's built, decide whether L35's Queen *is* the mothership, replacing the `queen` boss entry, or rides alongside it.
 
 ### L5 The Wrangler (shipped in v0.31)
@@ -74,6 +74,7 @@ The gravity structure is built: the breathing PULL/VENT/PUSH field, the orbiting
 - **Paid security:** it spends coins to summon the bombers (its contractors) and escorts. A visible vault counter shows its budget, and shooting the vault cuts the reinforcements.
 - **It leaks money:** hits knock loose coins.
 - **On death:** a black-box quip in a banner. L21: "I have a non-compete with God."
+- **Taunts in the Suit's voice** (2026-12-20 story pass): if the yacht's owner is the Suit From Sector 12 (L8), his arrival and phase taunts can call back to his lines: "regrettable outcomes," and the recurring "your demise" calendar invite (L9) finally coming due.
 
 ### L25 The Inquisitor: the flying cathedral
 "The flagship is shaped like a cathedral … guns where the gargoyles should be." Her sermon is "about 'the holiness of the audit.' … It rhymed in places." L24's vanguard "believe formation is sacred."
@@ -95,6 +96,7 @@ The gravity structure is built: the breathing PULL/VENT/PUSH field, the orbiting
 - **"Don't look at her":** pointing your nose at an open eye for too long sets off the whispers (L34's dead captains' voices): screen distortion or briefly reversed controls.
 - **Shields:** she projects shields onto her eggs and drones, with a tether (see Shield follow-ups).
 - **On death:** "her body is dispersing into the void, like ink in water." A big particle dissolve, not an explosion.
+- **Taunts as whispers** (2026-12-20 story pass): L34 has the dead captains' voices on comms. Her taunts could be those voices (Chen, Lopez) saying the Captain's lines back, which also sets up L36's "it was talking to her in YOUR VOICE."
 
 ### L40 Yourself: the Original (shipped)
 The doppel boss already does this. Follow-ups are listed under Doppel follow-ups.

@@ -61,4 +61,5 @@ tests/             unit/*.test.mjs (node:test), smoke.mjs, harness.mjs (Playwrig
 - `UPGRADE.md`: the upgrade system and the tier tables. Update it when upgrades change.
 - `SONGS.md`: the music system and every track. Update it when tracks change.
 - `DEVTOOLS.md`: the Shift+0 dev sandbox and the dev-mode cheat keys (F2, then Shift+W/G/T). Update it when you add a dev key.
+- `STORY.md`: open review notes on the campaign story text. Remove notes as they're fixed or rejected.
 - `FUTURE.md`: the backlog. Remove items as they're implemented.
