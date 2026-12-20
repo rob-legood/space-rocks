@@ -383,6 +383,61 @@ export const ASTEROID = {
   dyingPulseFreqEnd:   22,   // rad/s — pulse rate just before explosion
 };
 
+// Rock break particles (keyed off the rock's radius and colour). Every break puffs dust
+// from across the rock; a final break (no children: smalls, tinies) also throws bright
+// sparks and shatters the outline into spinning shards.
+export const ROCK_BREAK = {
+  dustPerRadius:  0.4,    // dust particles per px of rock radius (large 50 → 20)
+  dustMinSpeed:   15,     // px/s outward
+  dustMaxSpeed:   80,
+  dustMinAge:     0.3,    // seconds
+  dustMaxAge:     0.75,
+  dustMinRadius:  0.8,
+  dustMaxRadius:  2,
+  dustColors:     ['#ddd', '#aaa', '#888'], // rocks with their own colour mix it in
+  carry:          0.5,    // fraction of the rock's velocity the particles keep
+  sparkCount:     14,     // at small-rock radius; scales down for tinies
+  sparkRefRadius: 12,
+  sparkMinSpeed:  80,
+  sparkMaxSpeed:  230,
+  sparkMinAge:    0.18,
+  sparkMaxAge:    0.45,
+  sparkMinRadius: 0.8,
+  sparkMaxRadius: 1.8,
+  sparkColors:    ['#fff', '#ffeeb0', '#ffc860'],
+  shardMinSpeed:  40,     // px/s, outline shards
+  shardMaxSpeed:  120,
+  shardRotSpeed:  7,      // max rad/s
+  shardMaxAge:    0.55,
+};
+
+// Game feel: screen shake on rock breaks, a brief hit-stop on big ones, pitch play on
+// the shot sound at high fire rates, and a coin chime that climbs as pickups chain.
+export const JUICE = {
+  shake: {
+    rock:  { massive: 7, large: 4, medium: 2, small: 0.8 }, // px added per break, by bangSize
+    max:   10,     // px cap on the summed shake
+    decay: 0.003,  // shake multiplier per second (Math.pow)
+  },
+  hitStop: {
+    sizes: { massive: 0.05, large: 0.035 }, // real s of hit-stop when a rock of this bangSize breaks
+    scale: 0.04,   // game speed during the stop (not 0, so nothing divides by a zero dt)
+  },
+  fire: {
+    // ± pitch jitter on the shot: minJitter at slowCooldown (s) or slower, rising to
+    // maxJitter at fastCooldown or faster.
+    slowCooldown: 0.25,
+    fastCooldown: 0.1,
+    minJitter:    0.02,
+    maxJitter:    0.10,
+  },
+  coinChain: {
+    window:   0.6,  // s after a pickup in which the next one extends the chain
+    step:     1,    // semitones up per chained pickup
+    maxSteps: 12,   // cap: one octave up
+  },
+};
+
 export const HIT_SPARK = {
   count:    5,
   minSpeed: 40,   // px/s

@@ -1,4 +1,4 @@
-import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, PAUSE, TITLE_MENU, EXPLOSION, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, DOPPEL, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON, SHIELD, ROOM_INTRO, BOSS, ARENA, DEV_JUMP } from './config.js';
+import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, PAUSE, TITLE_MENU, EXPLOSION, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, DOPPEL, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON, SHIELD, ROOM_INTRO, BOSS, ARENA, DEV_JUMP, JUICE, ROCK_BREAK } from './config.js';
 import UPGRADES from './upgrades.json';
 import { getLevel, LEVELS } from './levels.js';
 import { Intro } from './intro.js';
@@ -105,6 +105,11 @@ export class Game {
     this._bossMessage         = null; // { text, prefix, timer } boss taunt banner
     this._slowMo              = 0;    // real s left of the boss-death slow-mo
     this._arena               = null; // boss arena pull-back: { t } once the world has grown (see _expandArena)
+    this._shake               = 0;    // px of rock-break screen shake, decaying (JUICE.shake)
+    this._shakeT              = 0;    // shake clock (freezes while paused)
+    this._hitStop             = 0;    // real s of hit-stop left (JUICE.hitStop)
+    this._coinChain           = 0;    // pickups chained so far (JUICE.coinChain)
+    this._coinChainTimer      = 0;    // s left to extend the chain
     this._cargos              = [];
     this._splinterParticles   = [];
     this._mines               = [];
@@ -378,6 +383,11 @@ export class Game {
     this._bossMessage         = null; // { text, prefix, timer } boss taunt banner
     this._slowMo              = 0;    // real s left of the boss-death slow-mo
     this._arena               = null; // boss arena pull-back: { t } once the world has grown (see _expandArena)
+    this._shake               = 0;    // px of rock-break screen shake, decaying (JUICE.shake)
+    this._shakeT              = 0;    // shake clock (freezes while paused)
+    this._hitStop             = 0;    // real s of hit-stop left (JUICE.hitStop)
+    this._coinChain           = 0;    // pickups chained so far (JUICE.coinChain)
+    this._coinChainTimer      = 0;    // s left to extend the chain
     this.bounds               = { width: CANVAS.width, height: CANVAS.height };
     this._cargos              = [];
     this._splinterParticles   = [];
@@ -1266,6 +1276,11 @@ export class Game {
     this._bossMessage         = null;
     this._slowMo              = 0;
     this._arena               = null;
+    this._shake               = 0;    // px of rock-break screen shake, decaying (JUICE.shake)
+    this._shakeT              = 0;    // shake clock (freezes while paused)
+    this._hitStop             = 0;    // real s of hit-stop left (JUICE.hitStop)
+    this._coinChain           = 0;    // pickups chained so far (JUICE.coinChain)
+    this._coinChainTimer      = 0;    // s left to extend the chain
     this.bounds               = { width: CANVAS.width, height: CANVAS.height };
     this._splinterParticles   = [];
     this._mines               = [];
@@ -2051,20 +2066,53 @@ export class Game {
     return cam ? 1 - (1 - cam.zoom) * ARENA.starParallax : 1;
   }
 
-  // Screen shake for the pull-back: a rumble that builds with it, then a jolt as it lands.
-  // Seeded by the arena clock, so it freezes while paused.
+  // Screen shake: the arena pull-back (a rumble that builds with it, then a jolt as it
+  // lands) plus rock-break shake (JUICE.shake). Both are seeded by clocks that only run
+  // in update, so they freeze while paused.
   _applyShake(ctx) {
-    if (!this._arena) return;
-    const S = ARENA.shake;
-    const t = this._arena.t;
-    const D = ARENA.zoomDuration;
-    const amp = t < D
-      ? S.rumble * (t / D) ** 2
-      : S.impact * Math.max(0, 1 - (t - D) / S.impactTime) ** 2;
-    if (amp <= 0) return;
-    const ox = (Math.sin(t * 97.3) + Math.sin(t * 41.9)) / 2;
-    const oy = (Math.sin(t * 83.1 + 1.7) + Math.sin(t * 57.7 + 0.4)) / 2;
-    ctx.translate(ox * amp, oy * amp);
+    let ox = 0;
+    let oy = 0;
+    if (this._arena) {
+      const S = ARENA.shake;
+      const t = this._arena.t;
+      const D = ARENA.zoomDuration;
+      const amp = t < D
+        ? S.rumble * (t / D) ** 2
+        : S.impact * Math.max(0, 1 - (t - D) / S.impactTime) ** 2;
+      if (amp > 0) {
+        ox += amp * (Math.sin(t * 97.3) + Math.sin(t * 41.9)) / 2;
+        oy += amp * (Math.sin(t * 83.1 + 1.7) + Math.sin(t * 57.7 + 0.4)) / 2;
+      }
+    }
+    if (this._shake > 0) {
+      const t = this._shakeT;
+      ox += this._shake * (Math.sin(t * 89.1) + Math.sin(t * 61.3 + 0.9)) / 2;
+      oy += this._shake * (Math.sin(t * 79.7 + 2.3) + Math.sin(t * 47.9 + 1.1)) / 2;
+    }
+    if (ox || oy) ctx.translate(ox, oy);
+  }
+
+  // Adds rock-break screen shake, capped at JUICE.shake.max.
+  _addShake(px) {
+    this._shake = Math.min(JUICE.shake.max, this._shake + px);
+  }
+
+  // The shot's pitch: a little random jitter, more of it the faster the gun fires, so
+  // held fire doesn't drone on one note.
+  _firePitch(cooldown) {
+    const F = JUICE.fire;
+    const k = Math.max(0, Math.min(1, (F.slowCooldown - cooldown) / (F.slowCooldown - F.fastCooldown)));
+    const jitter = F.minJitter + (F.maxJitter - F.minJitter) * k;
+    return 1 + (Math.random() * 2 - 1) * jitter;
+  }
+
+  // A pickup chime that climbs JUICE.coinChain.step semitones per pickup while they
+  // keep coming within the chain window.
+  _collectChime() {
+    const C = JUICE.coinChain;
+    this._coinChain = this._coinChainTimer > 0 ? Math.min(C.maxSteps, this._coinChain + 1) : 0;
+    this._coinChainTimer = C.window;
+    playCoinCollect(Math.pow(2, (this._coinChain * C.step) / 12));
   }
 
   // --- Bosses (shared framework; see src/entities/boss.js) ---------------------
@@ -2368,13 +2416,77 @@ export class Game {
 
   splitAsteroid(asteroid) {
     playBang(asteroid.bangSize);
+    this._addShake(JUICE.shake.rock[asteroid.bangSize] ?? 0);
+    this._hitStop = Math.max(this._hitStop, JUICE.hitStop.sizes[asteroid.bangSize] ?? 0);
+    this._spawnRockDust(asteroid);
     this.asteroids = this.asteroids.filter((a) => a !== asteroid);
     if (asteroid.childType && asteroid.childCount > 0) {
       for (let i = 0; i < asteroid.childCount; i++) {
         this.asteroids.push(new Asteroid(asteroid.pos.x, asteroid.pos.y, asteroid.childType));
       }
     } else {
+      this._spawnRockShatter(asteroid);
       this._spawnResources(asteroid.pos, asteroid);
+    }
+  }
+
+  // Every rock break: a dust puff from across the rock's body, in its colours.
+  _spawnRockDust(a) {
+    const R = ROCK_BREAK;
+    const colors = a.color ? [a.color, a.color, R.dustColors[1]] : R.dustColors;
+    const count = Math.round(a.radius * R.dustPerRadius);
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const r = Math.sqrt(Math.random()) * a.radius * 0.8;
+      const speed = R.dustMinSpeed + Math.random() * (R.dustMaxSpeed - R.dustMinSpeed);
+      this._splinterParticles.push({
+        pos:    { x: a.pos.x + Math.cos(angle) * r, y: a.pos.y + Math.sin(angle) * r },
+        vel:    { x: a.vel.x * R.carry + Math.cos(angle) * speed, y: a.vel.y * R.carry + Math.sin(angle) * speed },
+        age:    0,
+        maxAge: R.dustMinAge + Math.random() * (R.dustMaxAge - R.dustMinAge),
+        radius: R.dustMinRadius + Math.random() * (R.dustMaxRadius - R.dustMinRadius),
+        color:  colors[Math.floor(Math.random() * colors.length)],
+      });
+    }
+  }
+
+  // A final break (no children): bright sparks, and the outline shatters into spinning shards.
+  _spawnRockShatter(a) {
+    const R = ROCK_BREAK;
+    const sparks = Math.max(4, Math.round(R.sparkCount * Math.min(1, a.radius / R.sparkRefRadius)));
+    for (let i = 0; i < sparks; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = R.sparkMinSpeed + Math.random() * (R.sparkMaxSpeed - R.sparkMinSpeed);
+      this._hitParticles.push({
+        pos:    { x: a.pos.x, y: a.pos.y },
+        vel:    { x: a.vel.x * R.carry + Math.cos(angle) * speed, y: a.vel.y * R.carry + Math.sin(angle) * speed },
+        age:    0,
+        maxAge: R.sparkMinAge + Math.random() * (R.sparkMaxAge - R.sparkMinAge),
+        radius: R.sparkMinRadius + Math.random() * (R.sparkMaxRadius - R.sparkMinRadius),
+        color:  R.sparkColors[Math.floor(Math.random() * R.sparkColors.length)],
+      });
+    }
+    const cos = Math.cos(a.angle);
+    const sin = Math.sin(a.angle);
+    const pts = a.shape.map(p => ({ x: p.x * cos - p.y * sin, y: p.x * sin + p.y * cos }));
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      const q = pts[(i + 1) % pts.length];
+      const cx = (p.x + q.x) / 2;
+      const cy = (p.y + q.y) / 2;
+      const out = Math.atan2(cy, cx) + (Math.random() - 0.5) * 0.6;
+      const speed = R.shardMinSpeed + Math.random() * (R.shardMaxSpeed - R.shardMinSpeed);
+      this._debris.push({
+        pos:    { x: a.pos.x + cx, y: a.pos.y + cy },
+        vel:    { x: a.vel.x * R.carry + Math.cos(out) * speed, y: a.vel.y * R.carry + Math.sin(out) * speed },
+        a:      { x: p.x - cx, y: p.y - cy },
+        b:      { x: q.x - cx, y: q.y - cy },
+        angle:  0,
+        rotVel: (Math.random() - 0.5) * 2 * R.shardRotSpeed,
+        age:    0,
+        maxAge: R.shardMaxAge * (0.7 + Math.random() * 0.3),
+        color:  a.color ?? CANVAS.stroke,
+      });
     }
   }
 
@@ -3168,6 +3280,10 @@ export class Game {
     }
     if (pausePressed && PAUSE.states.includes(this._state)) { this._pause(); return; }
 
+    // Rock-break screen shake decays in real time, in every state, so none lingers.
+    this._shakeT += dt;
+    this._shake = this._shake < 0.2 ? 0 : this._shake * Math.pow(JUICE.shake.decay, dt);
+
     if (this._state === 'splash')   { this._updateSplash();      return; }
     if (this._state === 'intro')    { this._updateIntro(dt, pausePressed); return; }
     if (this._state === 'gameover') { this._updateGameOver(dt);  return; }
@@ -3183,6 +3299,13 @@ export class Game {
       dt *= D.slowMoScale + (1 - D.slowMoScale) * (1 - t);
     }
 
+    // Hit-stop after a big rock break: the world all but freezes for a beat.
+    if (this._hitStop > 0) {
+      this._hitStop = Math.max(0, this._hitStop - dt);
+      dt *= JUICE.hitStop.scale;
+    }
+    this._coinChainTimer = Math.max(0, this._coinChainTimer - dt);
+
     // Hold Space to auto-fire at the RECHARGE SPEED rate. A tap during the cooldown
     // is buffered for BULLET.fireBuffer seconds so it isn't lost. The one-shot press
     // is consumed every frame so it can't replay later.
@@ -3195,7 +3318,7 @@ export class Game {
     if (!this.ship.dead && wantFire && this._fireTimer >= cooldown && !this._inPlasma) {
       playerFired = true;
       this.bullets.push(new Bullet(this.ship));
-      playFire();
+      playFire(this._firePitch(cooldown));
       // Carry at most one frame of overshoot so held fire keeps an even cadence.
       this._fireTimer  = Math.min(this._fireTimer - cooldown, dt);
       this._fireBuffer = 0;
@@ -3888,7 +4011,7 @@ export class Game {
       if (c.age >= COIN.maxAge && !wormholeMagnet) return false;
       if (banked(c)) {
         this._score += 1;
-        playCoinCollect();
+        this._collectChime();
         return false;
       }
       return true;
@@ -3899,7 +4022,7 @@ export class Game {
       if (p.age >= PLATINUM.maxAge && !wormholeMagnet) return false;
       if (banked(p)) {
         this._score += PLATINUM.value;
-        playCoinCollect();
+        this._collectChime();
         return false;
       }
       return true;
@@ -3910,7 +4033,7 @@ export class Game {
       if (d.age >= DILITHIUM.maxAge && !wormholeMagnet) return false;
       if (banked(d)) {
         this._score += DILITHIUM.value;
-        playCoinCollect();
+        this._collectChime();
         return false;
       }
       return true;
@@ -3956,7 +4079,7 @@ export class Game {
       d.age   += dt;
       wrap(d.pos, this.bounds.width, this.bounds.height);
     }
-    this._debris = this._debris.filter(d => d.age < EXPLOSION.debrisMaxAge);
+    this._debris = this._debris.filter(d => d.age < (d.maxAge ?? EXPLOSION.debrisMaxAge));
     for (const f of this._flashes) f.age += dt;
     this._flashes = this._flashes.filter(f => f.age < EXPLOSION.flashDuration);
 
@@ -4383,7 +4506,7 @@ export class Game {
     }
     ctx.lineWidth = CANVAS.lineWidth;
     for (const d of this._debris) {
-      ctx.globalAlpha = (1 - d.age / EXPLOSION.debrisMaxAge) ** 1.5;
+      ctx.globalAlpha = (1 - d.age / (d.maxAge ?? EXPLOSION.debrisMaxAge)) ** 1.5;
       ctx.strokeStyle = d.color;
       const cos = Math.cos(d.angle);
       const sin = Math.sin(d.angle);

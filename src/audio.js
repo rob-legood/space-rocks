@@ -61,25 +61,108 @@ function noiseBurst(freq, q, dur, vol) {
 
 // ── Gameplay sounds ───────────────────────────────────────────────────────────
 
-export function playFire() {
+export function playFire(pitch = 1) {
   // Sharp attack transient — brief triangle zap at the front.
-  sweep('triangle', 2800, 1000, 0.03, 0.18);
+  sweep('triangle', 2800 * pitch, 1000 * pitch, 0.03, 0.18);
   // Laser body — clean sine sweep staying in the bright mid range.
-  sweep('sine', 1400, 200, 0.10, 0.25);
+  sweep('sine', 1400 * pitch, 200 * pitch, 0.10, 0.25);
 }
 
+// Rock breaks, by bangSize. Layers:
+//   body   band-passed noise: [Hz, Q, s, vol]
+//   thump  a falling sine (plus a quieter triangle an octave up, so it carries on small
+//          speakers): [from Hz, to Hz, s, vol]
+//   rumble low-passed noise tail: [cutoff Hz, s, vol]
+//   crack  bright transient at the front: [Hz, s, vol]
+//   grit   gravel ticks scattered over the tail: [count, s]
 const BANG_CFG = {
-  massive: { freq: 45,  q: 0.6, dur: 1.3,  vol: 1.5 },
-  large:  { freq: 70,  q: 0.7, dur: 0.9,  vol: 1.2 },
-  medium: { freq: 180, q: 0.8, dur: 0.55, vol: 1.0 },
-  small:  { freq: 550, q: 1.0, dur: 0.25, vol: 0.7 },
+  massive: { body: [45, 0.6, 1.3, 1.2],   thump: [95, 24, 1.0, 0.8],   rumble: [150, 1.8, 0.8],  crack: [1100, 0.09, 0.35], grit: [14, 0.9] },
+  large:   { body: [70, 0.7, 0.9, 1.0],   thump: [120, 30, 0.75, 0.65], rumble: [220, 1.2, 0.6], crack: [1400, 0.07, 0.3],  grit: [9, 0.6] },
+  medium:  { body: [180, 0.8, 0.55, 0.85], thump: [200, 60, 0.35, 0.4], rumble: [420, 0.6, 0.35], crack: [2000, 0.05, 0.25], grit: [5, 0.35] },
+  small:   { body: [300, 0.9, 0.3, 0.7],   thump: [180, 65, 0.2, 0.32],  rumble: [550, 0.35, 0.25], crack: [1600, 0.04, 0.16], grit: [3, 0.22] },
 };
+const BANG_PITCH_JITTER = 0.08; // ± so a run of breaks doesn't sound like one sample
+
+// Bangs share a compressor so a dozen rocks breaking at once thicken rather than clip.
+let _bangBus = null;
+function bangBus() {
+  const c = ac();
+  if (_bangBus) return _bangBus;
+  _bangBus = c.createDynamicsCompressor();
+  _bangBus.threshold.value = -12;
+  _bangBus.knee.value = 8;
+  _bangBus.ratio.value = 5;
+  _bangBus.attack.value = 0.003;
+  _bangBus.release.value = 0.25;
+  _bangBus.connect(c.destination);
+  return _bangBus;
+}
 
 // `size` is an asteroid's bangSize; unknown sizes fall back to 'small' so a
 // missing entry can never throw inside the game loop (which would freeze the game).
 export function playBang(size) {
-  const { freq, q, dur, vol } = BANG_CFG[size] ?? BANG_CFG.small;
-  noiseBurst(freq, q, dur, vol);
+  const cfg = BANG_CFG[size] ?? BANG_CFG.small;
+  const c = ac();
+  const out = bangBus();
+  const t = c.currentTime;
+  const p = 1 + (Math.random() * 2 - 1) * BANG_PITCH_JITTER;
+
+  const [bf, bq, bd, bv] = cfg.body;
+  filteredNoise('bandpass', bf * p, bq, t, bd, bv, out);
+
+  const [tf, tt, td, tv] = cfg.thump;
+  tone('sine', tf * p, tt * p, t, td, tv, out);
+  tone('triangle', tf * 2 * p, tt * 2 * p, t, td * 0.7, tv * 0.35, out);
+
+  const [rf, rd, rv] = cfg.rumble;
+  filteredNoise('lowpass', rf * p, 0.7, t, rd, rv, out);
+
+  const [cf, cd, cv] = cfg.crack;
+  filteredNoise('bandpass', cf * p, 1.2, t, cd, cv, out);
+
+  const [count, span] = cfg.grit;
+  for (let i = 0; i < count; i++) {
+    const k = Math.random();
+    const at = t + 0.02 + k * span;
+    filteredNoise('bandpass', 500 + Math.random() * 2200, 2, at, 0.02 + Math.random() * 0.04,
+      (0.08 + Math.random() * 0.12) * (1 - 0.7 * k), out);
+  }
+}
+
+// Filtered noise burst at audio time `at`, into `out`.
+function filteredNoise(type, freq, q, at, dur, vol, out) {
+  const c = ac();
+  const src = c.createBufferSource();
+  src.buffer = noise();
+  const filt = c.createBiquadFilter();
+  filt.type = type;
+  filt.frequency.value = freq;
+  filt.Q.value = q;
+  const gain = c.createGain();
+  gain.gain.setValueAtTime(0.0001, c.currentTime);
+  gain.gain.setValueAtTime(vol, at);
+  gain.gain.exponentialRampToValueAtTime(0.001, at + dur);
+  src.connect(filt);
+  filt.connect(gain);
+  gain.connect(out);
+  src.start(at, Math.random() * Math.max(0, 2.9 - dur)); // random offset into the 3 s buffer: no two bursts alike
+  src.stop(at + dur);
+}
+
+// Oscillator sweep at audio time `at`, into `out`.
+function tone(type, freqA, freqB, at, dur, vol, out) {
+  const c = ac();
+  const o = c.createOscillator();
+  const g = c.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freqA, at);
+  o.frequency.exponentialRampToValueAtTime(freqB, at + dur);
+  g.gain.setValueAtTime(vol, at);
+  g.gain.exponentialRampToValueAtTime(0.001, at + dur);
+  o.connect(g);
+  g.connect(out);
+  o.start(at);
+  o.stop(at + dur);
 }
 
 export function playEnemyExplosion(scale = 1) {
@@ -109,8 +192,8 @@ export function playWarpIn() {
   noiseBurst(300, 2.0, 0.4, 0.3);
 }
 
-export function playCoinCollect() {
-  // Three-note ascending chime: 660 → 880 → 1100 Hz.
+export function playCoinCollect(pitch = 1) {
+  // Three-note ascending chime: 660 → 880 → 1100 Hz, times `pitch` (it climbs as pickups chain).
   const c = ac();
   [660, 880, 1100].forEach((freq, i) => {
     const o = c.createOscillator();
@@ -118,7 +201,7 @@ export function playCoinCollect() {
     o.connect(g);
     g.connect(c.destination);
     o.type = 'sine';
-    o.frequency.value = freq;
+    o.frequency.value = freq * pitch;
     const onset = c.currentTime + i * 0.04;
     g.gain.setValueAtTime(0, onset);
     g.gain.linearRampToValueAtTime(0.18, onset + 0.01);

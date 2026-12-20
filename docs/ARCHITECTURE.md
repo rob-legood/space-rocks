@@ -88,6 +88,8 @@ Plain objects, integrated directly in `game.js`: particles, fragments, coins and
 
 `Starfield` is draw-only, generated once per level.
 
+**Game feel (`JUICE`, `ROCK_BREAK`).** `splitAsteroid` is where every rock break lands, so its effects live there. It plays the layered `playBang` (all bangs go through one shared compressor, so a big chain thickens instead of clipping). It adds screen shake by `bangSize` to `_shake`, which decays in real time and is applied in `_applyShake` alongside the arena shake. It sets `_hitStop`, which `update()` uses to scale `dt` by `JUICE.hitStop.scale`, in the same way as the boss slow-mo. Every break puffs dust (`_spawnRockDust`). A final break (a rock with no children) also throws sparks and shatters its outline into `_debris` shards (`_spawnRockShatter`); a shard can carry its own `maxAge`. Shots get pitch jitter that grows with fire rate (`_firePitch`), and pickups chime a semitone higher for each one chained within `JUICE.coinChain.window` (`_collectChime`).
+
 ## Bosses
 
 **One framework, one class per boss.** A `boss` spawn entry names a `BOSS.roster` key. `createBoss` (`src/entities/bosses/index.js`) builds that boss's registered subclass, or the base `Boss` (`src/entities/boss.js`) when it has none. The base class's `think()` is the placeholder behaviour, so every boss level plays before its boss is written. A subclass overrides `think()` (movement and attacks), `drawBody()` and the hooks `onPhase()`, `onPartDestroyed()` and `onDeath()`.

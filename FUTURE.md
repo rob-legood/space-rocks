@@ -147,8 +147,8 @@ It's different from `civilian`, which is an escort that attaches to the ship. A 
 ---
 
 ## Feel and pace (from the "game feels slow / not modern" review)
-Hold-to-fire, faster thrust and the coin magnet shipped in v0.18. The rest:
-- **Juice:** small screen shake on asteroid breaks, a 30–50 ms hit-stop on large kills, pitch-varied fire sounds at high fire rates, and a coin-pickup sound that rises in pitch as you chain pickups.
+Hold-to-fire, faster thrust and the coin magnet shipped in v0.18. The juice pass (rock-break shake, hit-stop, fire pitch jitter, coin-chain chime, fuller rock bangs, rock dust and shatter) shipped in v0.41. The rest:
+- **Juice follow-ups:** playtest and retune the `JUICE` / `ROCK_BREAK` numbers (shake amounts, the 35/50 ms hit-stop, the chain window). Maybe also add shake and hit-stop to hostile kills, which currently only get the explosion.
 - **Dead-time fix:** spawn the exit wormhole near the ship. (Collecting leftover coins at level end is the WORMHOLE MAGNET upgrade, v0.37.)
 - **Early-level density:** once the faster fire rate has had some play, check whether L1–4 (1–4 large rocks) still feel empty. Consider large + a few smalls, or bringing drones in sooner.
 - **Heat/ammo meter (optional):** bursts of ~6 fast shots and a short reload, if the ship should feel "rusty" again.
