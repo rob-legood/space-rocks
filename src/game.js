@@ -31,7 +31,7 @@ import {
   playStealthFire, playStealthDestroy, playDroneDestroy,
   playDoppelFire, playDoppelLearn, playBossPhase,
   playWhipCrack, playRockVent, playLasso, playTetherSnap,
-  playChomp, playGrind, playBelch, playGutBurst, playGulp, playGravityPull, playGravityPush, playImplode,
+  playChomp, playGrind, playBelch, playGutBurst, playGulp, playGravityPull, playGravityPush, playGravityWarn, playImplode,
   playMissileLaunch, playMissileExplode, playBomberDestroy,
   playWarpOut, playWarpIn,
   playCivilianWarp, playCivilianDestroy, playCivilianAttach, playSalvageComplete,
@@ -57,6 +57,7 @@ const BOSS_SOUNDS = {
   gulp:        playGulp,
   gravityPull: playGravityPull,
   gravityPush: playGravityPush,
+  gravityWarn: playGravityWarn,
   implode:     playImplode,
 };
 

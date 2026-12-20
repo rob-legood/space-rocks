@@ -995,9 +995,11 @@ export const TUG = {
   // The breathing cycle, in s. Overclock (after 66%) scales every step by `overclock`.
   cycle:      { pull: 5.0, vent: 1.5, push: 2.0 },
   overclock:  0.7,
-  // The field: forces fall off linearly from the core to `radius` px.
+  // The field: forces are full strength out to `plateau` × radius, then ease to 0 at `radius` px.
   field: {
     radius:     480,
+    plateau:    0.6,
+    pushKick:   180,   // px/s shoved onto the ship (outward, scaled by the falloff) as PUSH starts
     shipPull:   95,    // px/s² on the ship at the core (ship thrust is 250)
     shipPush:   140,
     rockPull:   120,   // px/s² on free rocks
@@ -1084,7 +1086,9 @@ export const TUG = {
   ventColor:   '#fd8',
   ventSparks:  10,     // sparks from the core as each VENT starts
   armourColor: '#86a',
-  fieldColor:  '#a8f',
+  fieldColor:  '#a8f',  // the rings while it vents
+  pullColor:   '#a8f',  // rings, dust and the warning before a PULL
+  pushColor:   '#f93',  // rings, dust and the warning before a PUSH
   fieldRings:  5,      // scrolling rings drawn across the field
   fieldAlpha:  0.18,
   fieldScroll: 60,     // px/s the rings scroll inward (pull) or outward (push)
@@ -1092,6 +1096,26 @@ export const TUG = {
   coreBeat:    0.08,   // × core radius: its breathing on PULL / PUSH
   runawayBeat: 0.12,   // × core radius: its throb in the runaway
   sparkColor:  '#d9c2ff',
+  // The warning: for the last `time` s of each VENT the rings flicker in the colour of
+  // what's coming, the core flashes it, and a rising tick plays.
+  warn: {
+    time:  0.8,
+    rate:  10,     // Hz flicker
+    boost: 2.2,    // × fieldAlpha on the flicker's bright beats
+  },
+  // Dust streaks: motes in the field, flowing in on PULL and blasting out on PUSH.
+  dust: {
+    count:     70,
+    pullSpeed: 170,  // px/s inward
+    pushSpeed: 380,  // px/s outward
+    ventSpeed: 12,   // px/s idle drift outward while it vents
+    swirl:     0.25, // rad/s they turn with the hull's spin
+    length:    0.09, // × the mote's speed: streak length in px
+    minLength: 3,    // px (while it vents)
+    alpha:     0.55,
+    ventAlpha: 0.15,
+    inner:     0.6,  // × ring radius: where inbound motes vanish and outbound ones appear
+  },
 };
 
 export const CIVILIAN = {

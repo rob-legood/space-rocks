@@ -45,6 +45,12 @@ export class Tug extends Boss {
     this._imploding = [];      // dying: rocks falling into the core
     this._clock  = 0;
     this._scroll = 0;          // px the field rings have scrolled
+    this._warned = false;      // the warning tick has played this VENT
+    this._target = null;       // the ship, for the PUSH kick
+    this._dust   = [];         // { a, r } motes, relative to the core
+    for (let i = 0; i < TUG.dust.count; i++) {
+      this._dust.push({ a: Math.random() * Math.PI * 2, r: this.radius + Math.random() * (TUG.field.radius - this.radius) });
+    }
     this._bounds = { width: CANVAS.width, height: CANVAS.height };
     this._addFins(TUG.fins.counts[0]);
   }
@@ -52,6 +58,12 @@ export class Tug extends Boss {
   get ringRadius() { return this.radius * TUG.ring.radius; }
   // +1 toward the core, -1 away, 0 while it vents.
   get fieldSign()  { return this.mode === 'pull' ? 1 : this.mode === 'push' ? -1 : 0; }
+  // In the last warn.time s of a VENT: what comes next ('push' | 'pull'), else null.
+  get warning() {
+    if (this.runaway || this.dying || (this.mode !== 'vent' && this.mode !== 'vent2')) return null;
+    if (this.modeT > TUG.warn.time) return null;
+    return this.mode === 'vent' ? 'push' : 'pull';
+  }
 
   update(dt, bounds, ctx = {}) {
     this._bounds = bounds;
@@ -64,6 +76,7 @@ export class Tug extends Boss {
 
   think(dt, bounds, { target = null, asteroids = [], bullets = [], blackholes = [] } = {}) {
     const F = TUG.field;
+    this._target = target;
     for (const a of this.ring) if (a.dying || !asteroids.includes(a)) this.ring.delete(a);
     if (!this._hooked) this._hook(blackholes);
     if (this.hole && !blackholes.includes(this.hole)) { this.hole = null; this.towing = false; }
@@ -76,6 +89,10 @@ export class Tug extends Boss {
     } else {
       this.modeT -= dt;
       if (this.modeT <= 0) this._nextMode();
+      if (this.warning && !this._warned) {
+        this._warned = true;
+        this.emit({ type: 'sfx', name: 'gravityWarn', args: [this.warning === 'push'] });
+      }
     }
 
     // A slow crawl toward the ship.
@@ -96,6 +113,23 @@ export class Tug extends Boss {
     this._updateRocks(dt, bounds, asteroids, sign);
     this._updateHole(dt, bounds, sign);
     this._updateTrawl(dt, bounds, asteroids, target);
+    this._updateDust(dt, sign);
+  }
+
+  // Motes stream in on PULL (reappearing at the field's edge) and out on PUSH
+  // (reappearing near the ring); while it vents they drift.
+  _updateDust(dt, sign) {
+    const D = TUG.dust;
+    const inner = this.ringRadius * D.inner;
+    const outer = this.fieldRadius;
+    const speed = sign > 0 ? -D.pullSpeed : sign < 0 ? D.pushSpeed : D.ventSpeed;
+    const swirl = D.swirl * (Math.sign(this.spin) || 1);
+    for (const m of this._dust) {
+      m.r += speed * dt;
+      m.a += swirl * dt;
+      if (m.r < inner) { m.r = outer * (0.8 + Math.random() * 0.2); m.a = Math.random() * Math.PI * 2; }
+      if (m.r > outer) { m.r = inner + Math.random() * (outer - inner) * (sign < 0 ? 0.25 : 1); m.a = Math.random() * Math.PI * 2; }
+    }
   }
 
   _nextMode() {
@@ -103,25 +137,48 @@ export class Tug extends Boss {
     const k = this.overclocked ? TUG.overclock : 1;
     switch (this.mode) {
       case 'pull':  this.mode = 'vent';  this.modeT = C.vent * k; break;
-      case 'vent':  this.mode = 'push';  this.modeT = C.push * k; this._throwRing(); break;
+      case 'vent':  this.mode = 'push';  this.modeT = C.push * k; this._throwRing(); this._kick(); break;
       case 'push':  this.mode = 'vent2'; this.modeT = C.vent * k; break;
       default:
         this.mode = 'pull'; this.modeT = C.pull * k;
         this.emit({ type: 'sfx', name: 'gravityPull' });
     }
+    this._warned = false;
     if (this.mode === 'vent' || this.mode === 'vent2') {
       this.emit({ type: 'sparks', at: { ...this.pos }, count: TUG.ventSparks, color: TUG.ventColor });
     }
   }
 
-  // Accelerate `obj` toward the core (accel > 0) or away, fading to 0 at the field's edge.
+  // Field strength at `len` px from the core: 1 out to the plateau, easing to 0 at the edge.
+  _falloff(len) {
+    const R = this.fieldRadius;
+    const p = R * TUG.field.plateau;
+    if (len <= p) return 1;
+    if (len >= R) return 0;
+    const t = 1 - (len - p) / (R - p);
+    return t * t * (3 - 2 * t);
+  }
+
+  // Accelerate `obj` toward the core (accel > 0) or away, by the field's falloff.
   _force(obj, accel, dt, bounds) {
     const d = delta(obj.pos, this.pos, bounds);
     const len = dist(d);
     if (len < 1 || len > this.fieldRadius) return;
-    const f = accel * (1 - len / this.fieldRadius) * dt;
+    const f = accel * this._falloff(len) * dt;
     obj.vel.x += (d.x / len) * f;
     obj.vel.y += (d.y / len) * f;
+  }
+
+  // PUSH starts: a one-off shove on the ship, so it lands as a blow, not a breeze.
+  _kick() {
+    const t = this._target;
+    if (!t) return;
+    const d = delta(this.pos, t.pos, this._bounds);
+    const len = dist(d);
+    if (len < 1) return;
+    const k = TUG.field.pushKick * this._falloff(len);
+    t.vel.x += (d.x / len) * k;
+    t.vel.y += (d.y / len) * k;
   }
 
   // Ring rocks orbit; free rocks feel the field, and are caught at the ring on PULL.
@@ -214,7 +271,7 @@ export class Tug extends Boss {
     } else {
       if (sign > 0 && len >= minD) { ax += ux * H.pullAccel; ay += uy * H.pullAccel; }
       if (sign < 0 && len < this.fieldRadius) {
-        const f = H.pushAccel * (1 - len / this.fieldRadius);
+        const f = H.pushAccel * this._falloff(len);
         ax -= ux * f;
         ay -= uy * f;
       }
@@ -361,7 +418,9 @@ export class Tug extends Boss {
     super.draw(ctx, bounds);
   }
 
-  // Faint rings scrolling inward on PULL, outward (dashed) on PUSH, still while it vents.
+  // Rings scrolling inward on PULL, outward (dashed) on PUSH, still while it vents, plus
+  // dust streaks flowing the same way. Violet pulls, orange pushes. In the warning, the
+  // rings flicker in the colour of what's coming.
   _drawField(ctx, bounds) {
     const n = TUG.fieldRings;
     const inner = this.ringRadius;
@@ -369,11 +428,20 @@ export class Tug extends Boss {
     if (span <= 0) return;
     const gap = span / n;
     const off = ((this._scroll % gap) + gap) % gap;
-    const strength = this.fieldSign ? 1 : 0.35;
+    const warn = this.warning;
+    const flicker = warn && Math.sin(this._clock * TUG.warn.rate * Math.PI * 2) > 0;
+    const look = warn ?? this.mode;
+    const color = look === 'pull' ? TUG.pullColor : look === 'push' ? TUG.pushColor : TUG.fieldColor;
+    const strength = this.fieldSign ? 1 : warn ? (flicker ? TUG.warn.boost : 0.2) : 0.35;
+    const D = TUG.dust;
+    const sign = this.fieldSign;
+    const speed = sign > 0 ? D.pullSpeed : sign < 0 ? D.pushSpeed : D.ventSpeed;
+    const streak = Math.max(D.minLength, speed * D.length) * (sign > 0 ? 1 : -1); // trails behind the motion
+    const dustAlpha = sign ? D.alpha : D.ventAlpha;
     ctx.save();
-    ctx.strokeStyle = TUG.fieldColor;
-    if (this.mode === 'push') ctx.setLineDash(TUG.fieldDash);
+    ctx.strokeStyle = color;
     drawAtWrappedPositions(this.pos, this.fieldRadius, bounds, (x, y) => {
+      ctx.setLineDash(look === 'push' ? TUG.fieldDash : []);
       for (let i = 0; i < n; i++) {
         const r = inner + off + i * gap;
         ctx.globalAlpha = TUG.fieldAlpha * strength * (1 - (r - inner) / span);
@@ -381,6 +449,16 @@ export class Tug extends Boss {
         ctx.arc(x, y, r, 0, Math.PI * 2);
         ctx.stroke();
       }
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      for (const m of this._dust) {
+        if (m.r > this.fieldRadius) continue;
+        const c = Math.cos(m.a), s = Math.sin(m.a);
+        ctx.moveTo(x + c * m.r, y + s * m.r);
+        ctx.lineTo(x + c * (m.r + streak), y + s * (m.r + streak));
+      }
+      ctx.globalAlpha = dustAlpha;
+      ctx.stroke();
     });
     ctx.restore();
   }
@@ -436,7 +514,10 @@ export class Tug extends Boss {
                : this.fieldSign * TUG.coreBeat * Math.sin(this._clock * 4);
     const cr = r * TUG.coreRadius * (1 + beat);
     ctx.save();
-    ctx.strokeStyle = venting ? TUG.ventColor : exposed ? TUG.coreColor : TUG.armourColor;
+    const warn = this.warning;
+    const flash = warn && Math.sin(this._clock * TUG.warn.rate * Math.PI * 2) > 0;
+    ctx.strokeStyle = flash ? (warn === 'push' ? TUG.pushColor : TUG.pullColor)
+                    : venting ? TUG.ventColor : exposed ? TUG.coreColor : TUG.armourColor;
     circle(ctx, cr);
     if (exposed && !this.dying) {
       ctx.globalAlpha = 0.5 + 0.5 * Math.sin(this._clock * 10);

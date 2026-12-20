@@ -233,6 +233,26 @@ export function playGravityPull() {
   noiseBurst(300, 0.6, 0.8, 0.18);
 }
 
+export function playGravityWarn(push = false) {
+  // The Tug's tell before its field flips: three quick ticks, rising before a PUSH,
+  // falling before a PULL.
+  const c = ac();
+  const t = c.currentTime;
+  for (let i = 0; i < 3; i++) {
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = 'triangle';
+    o.frequency.value = push ? 330 * Math.pow(1.26, i) : 520 / Math.pow(1.26, i);
+    g.gain.setValueAtTime(0.0001, t + i * 0.2);
+    g.gain.exponentialRampToValueAtTime(0.12, t + i * 0.2 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.2 + 0.12);
+    o.connect(g);
+    g.connect(c.destination);
+    o.start(t + i * 0.2);
+    o.stop(t + i * 0.2 + 0.14);
+  }
+}
+
 export function playGravityPush() {
   // The Tug's field throws out: a rising whoomp and a gust.
   sweep('sine', 40, 120, 0.35, 0.4);
