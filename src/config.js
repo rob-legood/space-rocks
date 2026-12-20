@@ -383,6 +383,45 @@ export const ASTEROID = {
   dyingPulseFreqEnd:   22,   // rad/s — pulse rate just before explosion
 };
 
+// Delayed arrivals: any spawn entry with minSpawnTime/maxSpawnTime waits that long, then
+// foreshadows its arrival. Rocks tear in through a RIFT (someone is sending them); every
+// other type (bosses excepted: they have the arena pull-back) gets a warp FLARE.
+export const ARRIVAL = {
+  defaultMinTime: 5,     // s, when an entry gives only maxSpawnTime (enemy entries keep 5–10)
+  defaultMaxTime: 10,
+  safeMax:        260,   // px: cap on the ship → rift distance (safeRadius + the rock's reach; the field is 800×600)
+  rift: {
+    openTime:     1.3,   // s the rift grows before the rock starts to emerge
+    sealTime:     0.5,   // s it takes to close once the rock is out
+    lengthScale:  2.3,   // × the rock's outer radius: full rift length
+    widthScale:   0.22,  // × outer radius: half-width of the open rift
+    maxWidth:     22,    // px cap on that half-width
+    openWidth:    2,     // px half-width while it's still a crack
+    jag:          0.35,  // edge jitter, fraction of the half-width
+    points:       14,    // vertices per edge
+    flickerHz:    18,    // edge flicker speed
+    emergeSpeed:  140,   // px/s the rock is thrown out at (or its own speed, if faster)
+    settle:       0.2,   // fraction of the excess speed left after 1 s once solid
+    ghostAlpha:   0.45,  // rock alpha as it starts to emerge (→ 1 when clear)
+    color:        '#d27bff',
+    glowColor:    'rgba(210, 123, 255, 0.35)',
+    glowWidth:    6,
+    fill:         '#000', // space behind the rift hides the stars
+    sparkRate:    40,    // motes/s while open
+    sparkSpeed:   [30, 90],
+    sparkAge:     [0.3, 0.7],
+    sparkRadius:  1.5,
+  },
+  flare: {
+    time:         1.0,   // s of warning before the entity lands
+    rings:        3,
+    radius:       70,    // px: rings start here and contract to the centre
+    color:        '#4cf',
+    coreRadius:   4,     // px: bright point at full charge
+    flashRadius:  40,    // px: flash ring as it lands
+  },
+};
+
 // Rock break particles (keyed off the rock's radius and colour). Every break puffs dust
 // from across the rock; a final break (no children: smalls, tinies) also throws bright
 // sparks and shatters the outline into spinning shards.

@@ -92,7 +92,7 @@ export const LEVELS = [
   {
     id: 2,
     title: 'Level 2: Of Coins and Concerns',
-    spawn: [{ type: 'massive', count: 1 }, { type: 'large', count: 1 }],
+    spawn: [{ type: 'massive', count: 1 }, { type: 'large', count: 1, minSpawnTime: 8, maxSpawnTime: 12 }],
     storytext: story`
       Captain. I have questions.
 
@@ -112,6 +112,8 @@ export const LEVELS = [
       I spent the night filling out Form 7-J ("Unexplained Currency Emission from Inorganic Bodies"). Space Command requires it in triplicate. One copy must be notarized by a being with a face.
 
       We have no faces on staff. The cat does not count, regardless of what the cat says.
+
+      Then there's Form 7-K, for the second rock. It didn't drift in like a normal, law-abiding asteroid. Space tore open like a cheap zipper and threw it at you. Sensors logged the event as "rock: arrived." There is no form for that. I checked. I'm writing one.
 
       Three asteroids inbound today. Two of them are the size of a small moon, and the third is merely large, which is how low our standards have sunk. Make it look easy. The crew is taking bets — I've got money on you. I've got money on you NOT exploding. Just to be clear.
     `,
@@ -989,14 +991,15 @@ export const LEVEL_ZERO = {
     // The Hollow: rocks to eat, and a purple one to feed it.
 //    { type: 'boss', name: 'tug', title: 'The Tug', hp: 35, size: 90, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 5, maxCoins: 10 },
 //    { type: 'blackhole', count: 1 },
-    { type: 'boss', name: 'hollow', title: 'The Hollow', hp: 40, size: 100, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 5, maxCoins: 10, minDilithium: 1, maxDilithium: 1 },
-    { type: 'large', count: 2 },
-    { type: 'fragile', count: 1 },
+//    { type: 'boss', name: 'hollow', title: 'The Hollow', hp: 40, size: 100, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 5, maxCoins: 10, minDilithium: 1, maxDilithium: 1 },
+    { type: 'small', count: 10, minSpawnTime: 8, maxSpawnTime: 12 },
+    { type: 'medium', count: 3, minSpawnTime: 10, maxSpawnTime: 13 },
+//    { type: 'fragile', count: 1 },
     // The Wrangler: brings its own tethered herd (default 3 large; `herd: N` to
     // change), plus small rocks as its first whip ammo.
 //    { type: 'boss', name: 'wrangler', title: 'The Wrangler', hp: 50, size: 60, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 5, maxCoins: 10 },
 //    { type: 'small', count: 3 },
-//    { type: 'large', count: 2 },
+    { type: 'large', count: 1 },
 //    { type: 'shielded', count: 2 },
 //    { type: 'enemy', count: 1, shotInterval: 2, minSpawnTime: 2, maxSpawnTime: 3, hp: 2, shield: 'hollow' },
 //    { type: 'medium', count: 2, shield: 'mirror' },

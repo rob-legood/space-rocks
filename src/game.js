@@ -1,4 +1,4 @@
-import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, PAUSE, TITLE_MENU, EXPLOSION, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, DOPPEL, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON, SHIELD, ROOM_INTRO, BOSS, ARENA, DEV_JUMP, JUICE, ROCK_BREAK } from './config.js';
+import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, PAUSE, TITLE_MENU, EXPLOSION, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, DOPPEL, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON, SHIELD, ROOM_INTRO, BOSS, ARENA, DEV_JUMP, JUICE, ROCK_BREAK, ARRIVAL } from './config.js';
 import UPGRADES from './upgrades.json';
 import { version } from '../package.json'; // shown on the title screen; Vite inlines only this field
 import { getLevel, LEVELS } from './levels.js';
@@ -25,7 +25,7 @@ import { Wormhole } from './entities/wormhole.js';
 import { Starfield } from './entities/starfield.js';
 import { Input } from './input.js';
 import { circlesOverlap } from './utils/collision.js';
-import { drawAtWrappedPositions, wrap, wrapText } from './utils/canvas.js';
+import { drawAtWrappedPositions, drawPolygon, wrap, wrapText } from './utils/canvas.js';
 import {
   playFire, playBang, playExplosion, playEnemyExplosion, playHit, playShieldHit, playShieldPop, playShieldBounce,
   playCoinCollect, playCoinDestroy, playCargoDestroy, playEnemyFire,
@@ -34,7 +34,7 @@ import {
   playWhipCrack, playRockVent, playLasso, playTetherSnap,
   playChomp, playGrind, playBelch, playGutBurst, playGulp, playGravityPull, playGravityPush, playGravityWarn, playImplode,
   playMissileLaunch, playMissileExplode, playBomberDestroy,
-  playWarpOut, playWarpIn,
+  playWarpOut, playWarpIn, playRiftOpen,
   playCivilianWarp, playCivilianDestroy, playCivilianAttach, playSalvageComplete,
   startSalvageHum, stopSalvageHum, setSalvageHumProgress,
   playBeaconPing, playBeaconSpring, playBeaconJackpot,
@@ -62,6 +62,8 @@ const BOSS_SOUNDS = {
   implode:     playImplode,
 };
 
+// Spawn types _placeEntry builds besides asteroid sizes (enemy and boss always go through the pending queue).
+const PLACED_TYPES = ['cargo', 'salvage', 'mine', 'comet', 'blackhole', 'plasmacloud', 'beacon', 'civilian', 'stealth', 'drone', 'bomber', 'doppel'];
 const LAUNCH_DOOR = -1; // _doorIndex when the dock pane (LAUNCH) is selected, above the door grid
 
 export class Game {
@@ -92,6 +94,7 @@ export class Game {
     this._enemies             = [];
     this._enemyBullets        = [];
     this._pendingEnemySpawns  = [];
+    this._arrivals            = []; // delayed spawns foreshadowing their arrival (rift / flare)
     this._drones              = [];
     this._stealth             = [];
     this._stealthFragments    = [];
@@ -376,6 +379,7 @@ export class Game {
     this._enemies             = [];
     this._enemyBullets        = [];
     this._pendingEnemySpawns  = [];
+    this._arrivals            = []; // delayed spawns foreshadowing their arrival (rift / flare)
     this._drones              = [];
     this._stealth             = [];
     this._stealthFragments    = [];
@@ -1269,6 +1273,7 @@ export class Game {
     this._particles           = [];
     this._enemies             = [];
     this._enemyBullets        = [];
+    this._arrivals            = []; // delayed spawns foreshadowing their arrival (rift / flare)
     this._drones              = [];
     this._stealth             = [];
     this._stealthFragments    = [];
@@ -1603,11 +1608,12 @@ export class Game {
   _spawnInitialAsteroids(level) {
     const asteroids = [];
     this._pendingEnemySpawns = [];
+    this._arrivals = [];
     this._cargos = [];
     this._salvage = [];
     this._beacons = [];
-    const shipX = CANVAS.width / 2;
-    const shipY = CANVAS.height / 2;
+    const ship = { x: CANVAS.width / 2, y: CANVAS.height / 2 };
+    const canvas = { width: CANVAS.width, height: CANVAS.height };
     const lvl = getLevel(level);
     for (let entry of lvl.spawn) {
       // 'shielded' is an asteroid (`size`, default large) in the hollow soap-bubble shield.
@@ -1641,116 +1647,308 @@ export class Game {
         for (let i = 0; i < (entry.count ?? 1); i++) {
           this._pendingEnemySpawns.push({ ...entry, type: 'boss', timer: minT + Math.random() * (maxT - minT) });
         }
-      } else if (entry.type === 'cargo') {
-        for (let i = 0; i < (entry.count ?? 1); i++) {
-          let x, y;
-          do {
-            x = Math.random() * CANVAS.width;
-            y = Math.random() * CANVAS.height;
-          } while (Math.hypot(x - shipX, y - shipY) < ASTEROID.safeRadius);
-          this._cargos.push(new Cargo(x, y, entry));
-        }
-      } else if (entry.type === 'salvage') {
-        // `message` goes to one wreck of the group (its data core); the rest carry none.
-        const count = entry.count ?? 1;
-        const coreIndex = Math.floor(Math.random() * count);
-        for (let i = 0; i < count; i++) {
-          let x, y;
-          do {
-            x = Math.random() * CANVAS.width;
-            y = Math.random() * CANVAS.height;
-          } while (Math.hypot(x - shipX, y - shipY) < ASTEROID.safeRadius);
-          this._salvage.push(new Salvage(x, y, { ...entry, message: i === coreIndex ? entry.message : null }));
-        }
-      } else if (entry.type === 'mine') {
-        for (let i = 0; i < (entry.count ?? 1); i++) {
-          let x, y;
-          do {
-            x = Math.random() * CANVAS.width;
-            y = Math.random() * CANVAS.height;
-          } while (Math.hypot(x - shipX, y - shipY) < ASTEROID.safeRadius);
-          this._mines.push(new Mine(x, y, {
-            shockwaveRadius: entry.shockwaveRadius,
-            shockwaveSpeed:  entry.shockwaveSpeed,
-          }));
-        }
-      } else if (entry.type === 'comet') {
-        for (let i = 0; i < (entry.count ?? 1); i++) {
-          let x, y;
-          do {
-            x = Math.random() * CANVAS.width;
-            y = Math.random() * CANVAS.height;
-          } while (Math.hypot(x - shipX, y - shipY) < ASTEROID.safeRadius);
-          this._comets.push(new Comet(x, y));
-        }
-      } else if (entry.type === 'blackhole') {
-        for (let i = 0; i < (entry.count ?? 1); i++) {
-          let x, y;
-          do {
-            x = Math.random() * CANVAS.width;
-            y = Math.random() * CANVAS.height;
-          } while (Math.hypot(x - shipX, y - shipY) < ASTEROID.safeRadius);
-          this._blackholes.push(new Blackhole(x, y));
-        }
-      } else if (entry.type === 'plasmacloud') {
-        for (let i = 0; i < (entry.count ?? 1); i++) {
-          this._plasmaClouds.push(new PlasmaCloud(
-            Math.random() * CANVAS.width,
-            Math.random() * CANVAS.height,
-            { size: entry.size, speed: entry.speed },
-          ));
-        }
-      } else if (entry.type === 'stealth' || entry.type === 'drone' || entry.type === 'bomber' || entry.type === 'doppel') {
-        for (let i = 0; i < (entry.count ?? 1); i++) {
-          let x, y;
-          do {
-            x = Math.random() * CANVAS.width;
-            y = Math.random() * CANVAS.height;
-          } while (Math.hypot(x - shipX, y - shipY) < ASTEROID.safeRadius);
-          this._spawnHostile(entry.type, x, y, entry);
-        }
-      } else if (entry.type === 'beacon') {
-        for (let i = 0; i < (entry.count ?? 1); i++) {
-          let x, y;
-          do {
-            x = Math.random() * CANVAS.width;
-            y = Math.random() * CANVAS.height;
-          } while (Math.hypot(x - shipX, y - shipY) < ASTEROID.safeRadius + BEACON.triggerRadius);
-          this._beacons.push(new Beacon(x, y, entry));
-        }
-      } else if (entry.type === 'civilian') {
-        for (let i = 0; i < (entry.count ?? 1); i++) {
-          let x, y;
-          do {
-            x = Math.random() * CANVAS.width;
-            y = Math.random() * CANVAS.height;
-          } while (Math.hypot(x - shipX, y - shipY) < ASTEROID.safeRadius);
-          this._civilians.push(new Civilian(x, y, {
-            reward: entry.reward ?? CIVILIAN.reward,
-          }));
-        }
-      } else {
-        const { type, count } = entry;
+      } else if (!ASTEROID.sizes[entry.type] && !PLACED_TYPES.includes(entry.type)) {
         // Planned spawn types that aren't built yet (see the levels.js header)
         // are skipped so the rest of the level still loads.
-        if (!ASTEROID.sizes[type]) {
-          console.warn(`Level ${level}: spawn type '${type}' is not implemented yet; skipping ${count ?? 1}.`);
-          continue;
+        console.warn(`Level ${level}: spawn type '${entry.type}' is not implemented yet; skipping ${entry.count ?? 1}.`);
+      } else if (entry.minSpawnTime !== undefined || entry.maxSpawnTime !== undefined) {
+        // Delayed: waits in the queue, then foreshadows its arrival (_startArrival).
+        const minT = entry.minSpawnTime ?? Math.min(ARRIVAL.defaultMinTime, entry.maxSpawnTime);
+        const maxT = entry.maxSpawnTime ?? Math.max(minT, ARRIVAL.defaultMaxTime);
+        for (const one of this._splitEntry(entry)) {
+          this._pendingEnemySpawns.push({ ...one, timer: minT + Math.random() * (maxT - minT) });
         }
-        let spawned = 0;
-        while (spawned < count) {
-          const x = Math.random() * CANVAS.width;
-          const y = Math.random() * CANVAS.height;
-          if (Math.hypot(x - shipX, y - shipY) >= ASTEROID.safeRadius) {
-            const a = new Asteroid(x, y, type);
-            a.shield = Shield.fromSpec(entry.shield); // children of a split never inherit it
-            asteroids.push(a);
-            spawned++;
-          }
+      } else {
+        for (const one of this._splitEntry(entry)) {
+          const { x, y } = this._randomSpawnPos(ship, this._spawnSafeRadius(one.type), canvas);
+          const made = this._placeEntry(one, x, y);
+          if (made instanceof Asteroid) asteroids.push(made);
         }
       }
     }
     return asteroids;
+  }
+
+  // One entry per instance (count 1). A salvage group's `message` goes to one wreck
+  // (its data core); the rest carry none.
+  _splitEntry(entry) {
+    const count = entry.count ?? 1;
+    const coreIndex = Math.floor(Math.random() * count);
+    return Array.from({ length: count }, (_, i) => ({
+      ...entry,
+      count: 1,
+      ...(entry.type === 'salvage' ? { message: i === coreIndex ? entry.message : null } : {}),
+    }));
+  }
+
+  // How far from the ship a type may land (plasma clouds start anywhere; beacons keep their trigger clear).
+  _spawnSafeRadius(type) {
+    if (type === 'plasmacloud') return 0;
+    if (type === 'beacon') return ASTEROID.safeRadius + BEACON.triggerRadius;
+    return ASTEROID.safeRadius;
+  }
+
+  _randomSpawnPos(from, safe, bounds = this.bounds) {
+    let x, y;
+    do {
+      x = Math.random() * bounds.width;
+      y = Math.random() * bounds.height;
+    } while (Math.hypot(x - from.x, y - from.y) < safe);
+    return { x, y };
+  }
+
+  // Build one instance of a spawn entry at (x, y) and add it to its array. A rock is
+  // returned but not added: the caller owns where it goes (the field, or a rift).
+  _placeEntry(entry, x, y) {
+    if (ASTEROID.sizes[entry.type]) {
+      const a = new Asteroid(x, y, entry.type);
+      a.shield = Shield.fromSpec(entry.shield); // children of a split never inherit it
+      return a;
+    }
+    if (entry.type === 'cargo') {
+      const c = new Cargo(x, y, entry);
+      this._cargos.push(c);
+      return c;
+    }
+    if (entry.type === 'salvage') {
+      const s = new Salvage(x, y, entry);
+      this._salvage.push(s);
+      return s;
+    }
+    if (entry.type === 'mine') {
+      const m = new Mine(x, y, { shockwaveRadius: entry.shockwaveRadius, shockwaveSpeed: entry.shockwaveSpeed });
+      this._mines.push(m);
+      return m;
+    }
+    if (entry.type === 'comet') {
+      const c = new Comet(x, y);
+      this._comets.push(c);
+      return c;
+    }
+    if (entry.type === 'blackhole') {
+      const b = new Blackhole(x, y);
+      this._blackholes.push(b);
+      return b;
+    }
+    if (entry.type === 'plasmacloud') {
+      const p = new PlasmaCloud(x, y, { size: entry.size, speed: entry.speed });
+      this._plasmaClouds.push(p);
+      return p;
+    }
+    if (entry.type === 'beacon') {
+      const b = new Beacon(x, y, entry);
+      this._beacons.push(b);
+      return b;
+    }
+    if (entry.type === 'civilian') {
+      const c = new Civilian(x, y, { reward: entry.reward ?? CIVILIAN.reward });
+      this._civilians.push(c);
+      return c;
+    }
+    if (entry.type === 'enemy' || entry.type === 'stealth' || entry.type === 'drone' ||
+        entry.type === 'bomber' || entry.type === 'doppel') {
+      return this._spawnHostile(entry.type, x, y, entry);
+    }
+    console.warn(`Spawn type '${entry.type}' can't be placed; skipping.`);
+    return null;
+  }
+
+  // ---- Delayed arrivals --------------------------------------------------
+  // A pending spawn whose timer runs out foreshadows itself before it lands. Rocks tear
+  // in through a rift and are thrown out of it already moving (harmless and unshootable
+  // until clear: they live in the arrival, not in this.asteroids). Everything else gets a
+  // warp flare that charges on the spot, then the entity lands there.
+
+  // Seconds of warning before a pending spawn lands: its timer starts the effect this early.
+  _arrivalLead(p) {
+    if (p.type === 'boss') return 0;
+    return ASTEROID.sizes[p.type] ? ARRIVAL.rift.openTime : ARRIVAL.flare.time;
+  }
+
+  _startArrival(p) {
+    if (!ASTEROID.sizes[p.type]) {
+      const safe = Math.max(ASTEROID.safeRadius, this._spawnSafeRadius(p.type));
+      this._arrivals.push({ kind: 'flare', pos: this._randomSpawnPos(this.ship.pos, safe), entry: p, t: 0, landed: false });
+      return;
+    }
+    const R = ARRIVAL.rift;
+    const rock = this._placeEntry(p, 0, 0);
+    const reach = rock.outerRadius;
+    const pos = this._randomSpawnPos(this.ship.pos, Math.min(ASTEROID.safeRadius + reach, ARRIVAL.safeMax));
+    // Thrown any way but straight at the ship.
+    const toShip = Math.atan2(this.ship.pos.y - pos.y, this.ship.pos.x - pos.x);
+    let angle;
+    do angle = Math.random() * Math.PI * 2;
+    while (Math.abs(Math.atan2(Math.sin(angle - toShip), Math.cos(angle - toShip))) < Math.PI / 4);
+    const cruise = Math.hypot(rock.vel.x, rock.vel.y);
+    this._arrivals.push({
+      kind: 'rift', pos, angle, rock, reach, cruise,
+      speed:  Math.max(R.emergeSpeed, cruise),
+      phase:  'open', t: 0, travel: 0, sealT: 0, sparks: 0, landed: false,
+      jag:    Array.from({ length: (R.points + 1) * 2 }, () => ({ j: Math.random() * 2 - 1, ph: Math.random() * Math.PI * 2 })),
+    });
+    playRiftOpen();
+  }
+
+  _updateArrivals(dt) {
+    for (const a of this._arrivals) {
+      a.t += dt;
+      if (a.kind === 'flare') {
+        if (a.t >= ARRIVAL.flare.time) {
+          this._placeEntry(a.entry, a.pos.x, a.pos.y);
+          this._flashes.push({ pos: { x: a.pos.x, y: a.pos.y }, radius: ARRIVAL.flare.flashRadius, age: 0 });
+          playWarpIn();
+          a.landed = true;
+          a.dead = true;
+        }
+        continue;
+      }
+      const R = ARRIVAL.rift;
+      if (a.phase === 'open') {
+        if (a.t >= R.openTime) a.phase = 'emerge';
+      } else if (a.phase === 'emerge') {
+        a.travel += a.speed * dt;
+        a.rock.angle += a.rock.rotVel * dt;
+        if (a.travel >= a.reach * 2) {
+          const rock = a.rock;
+          rock.pos = { x: a.pos.x + Math.cos(a.angle) * (a.travel - a.reach), y: a.pos.y + Math.sin(a.angle) * (a.travel - a.reach) };
+          wrap(rock.pos, this.bounds.width, this.bounds.height);
+          // Clear of the rift: it turns solid, unless the ship sits where it would land.
+          if (this.ship.dead || !circlesOverlap(rock, this.ship, this.bounds)) {
+            rock.vel = { x: Math.cos(a.angle) * a.speed, y: Math.sin(a.angle) * a.speed };
+            if (a.speed > a.cruise) rock.cruise = a.cruise;
+            this.asteroids.push(rock);
+            a.landed = true;
+            a.phase = 'seal';
+          }
+        }
+      } else {
+        a.sealT += dt;
+        if (a.sealT >= R.sealTime) a.dead = true;
+      }
+      if (a.phase !== 'seal') this._spawnRiftSparks(a, dt);
+    }
+    this._arrivals = this._arrivals.filter(a => !a.dead);
+  }
+
+  // Rift geometry right now: half-length and half-width (px), and an alpha.
+  _riftShape(a) {
+    const R = ARRIVAL.rift;
+    const halfLen = a.reach * R.lengthScale / 2;
+    const width   = Math.min(a.reach * R.widthScale, R.maxWidth);
+    if (a.phase === 'open') {
+      const k = Math.min(a.t / R.openTime, 1);
+      const grow  = 1 - (1 - k) ** 3;
+      const widen = Math.max(0, (k - 0.75) / 0.25);
+      return { len: halfLen * grow, w: R.openWidth + (width - R.openWidth) * widen, alpha: 1 };
+    }
+    if (a.phase === 'emerge') return { len: halfLen, w: width, alpha: 1 };
+    const s = Math.min(a.sealT / R.sealTime, 1);
+    return { len: halfLen * (1 - s * 0.6), w: width * (1 - s), alpha: 1 - s };
+  }
+
+  _spawnRiftSparks(a, dt) {
+    const R = ARRIVAL.rift;
+    const { len } = this._riftShape(a);
+    a.sparks += R.sparkRate * dt;
+    while (a.sparks >= 1) {
+      a.sparks--;
+      const u = (Math.random() * 2 - 1) * len;
+      const dir = Math.random() * Math.PI * 2;
+      const speed = R.sparkSpeed[0] + Math.random() * (R.sparkSpeed[1] - R.sparkSpeed[0]);
+      this._hitParticles.push({
+        pos:    { x: a.pos.x - Math.sin(a.angle) * u, y: a.pos.y + Math.cos(a.angle) * u },
+        vel:    { x: Math.cos(dir) * speed, y: Math.sin(dir) * speed },
+        age:    0,
+        maxAge: R.sparkAge[0] + Math.random() * (R.sparkAge[1] - R.sparkAge[0]),
+        radius: R.sparkRadius,
+        color:  R.color,
+      });
+    }
+  }
+
+  _renderArrivals(ctx) {
+    for (const a of this._arrivals) {
+      if (a.kind === 'flare') this._renderFlare(ctx, a);
+      else this._renderRift(ctx, a);
+    }
+  }
+
+  _renderRift(ctx, a) {
+    const R = ARRIVAL.rift;
+    const { len, w, alpha } = this._riftShape(a);
+    const n = R.points;
+    // Lens-shaped tear across the rock's path (local +x = the way the rock is thrown).
+    const edge = (side) => {
+      const pts = [];
+      for (let i = 0; i <= n; i++) {
+        const u = -1 + (2 * i) / n;
+        const { j, ph } = a.jag[side * (n + 1) + i];
+        const flicker = 0.6 + 0.4 * Math.sin(a.t * R.flickerHz + ph);
+        const h = (w * Math.sqrt(1 - u * u) + w * R.jag * j * flicker) * (side ? -1 : 1);
+        pts.push({ x: h, y: u * len });
+      }
+      return pts;
+    };
+    const right = edge(0);
+    const left  = edge(1).reverse();
+    drawAtWrappedPositions(a.pos, len + a.reach * 2, this.bounds, (x, y) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(a.angle);
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      [...right, ...left].forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+      ctx.closePath();
+      ctx.fillStyle = R.fill;
+      ctx.fill();
+      ctx.strokeStyle = R.glowColor;
+      ctx.lineWidth = R.glowWidth;
+      ctx.stroke();
+      ctx.strokeStyle = R.color;
+      ctx.lineWidth = CANVAS.lineWidth;
+      ctx.stroke();
+      if (a.phase === 'emerge') {
+        // Only the part of the rock that has come through the rift shows.
+        const big = a.reach * 4;
+        ctx.beginPath();
+        ctx.rect(0, -big, big, big * 2);
+        ctx.clip();
+        ctx.globalAlpha = R.ghostAlpha + (1 - R.ghostAlpha) * Math.min(a.travel / (a.reach * 2), 1);
+        ctx.strokeStyle = a.rock.color ?? CANVAS.stroke;
+        drawPolygon(ctx, a.rock.shape, { x: a.travel - a.reach, y: 0, angle: a.rock.angle - a.angle });
+      }
+      ctx.restore();
+    });
+  }
+
+  _renderFlare(ctx, a) {
+    const F = ARRIVAL.flare;
+    const k = Math.min(a.t / F.time, 1);
+    drawAtWrappedPositions(a.pos, F.radius, this.bounds, (x, y) => {
+      ctx.save();
+      ctx.strokeStyle = F.color;
+      ctx.fillStyle   = F.color;
+      ctx.lineWidth   = CANVAS.lineWidth;
+      // Rings contract onto the landing point, brighter as it charges.
+      for (let i = 0; i < F.rings; i++) {
+        const f = (k * 2 + i / F.rings) % 1;
+        ctx.globalAlpha = f * (0.3 + 0.7 * k);
+        ctx.beginPath();
+        ctx.arc(x, y, F.radius * (1 - f), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = k;
+      ctx.beginPath();
+      ctx.arc(x, y, F.coreRadius * k, 0, Math.PI * 2);
+      ctx.fill();
+      const g = F.radius * 0.3 * k; // glint
+      ctx.beginPath();
+      ctx.moveTo(x - g, y); ctx.lineTo(x + g, y);
+      ctx.moveTo(x, y - g); ctx.lineTo(x, y + g);
+      ctx.stroke();
+      ctx.restore();
+    });
   }
 
   _lootOpts(src) {
@@ -3263,6 +3461,8 @@ export class Game {
 
     if (devW && this._state === 'playing' && !this._paused) {
       this.asteroids    = [];
+      this._arrivals    = this._arrivals.filter(a => a.landed);
+      this._pendingEnemySpawns = this._pendingEnemySpawns.filter(p => !ASTEROID.sizes[p.type]);
       this._state       = 'levelcomplete';
       this._exitWormhole = this._spawnExitWormhole();
       playMusic('victory');
@@ -3431,31 +3631,28 @@ export class Game {
       this._expandArena();
     }
 
-    // Tick pending enemy spawns (only while level is still active).
+    // Tick pending spawns (only while level is still active). Each starts its arrival
+    // effect _arrivalLead s early, so it lands when its timer runs out.
+    const hadEnemies = this._hostileCount() > 0;
     if (this._state === 'playing') {
       const ready = [];
       // A boss waits for the arena pull-back to land before it warps in.
       const zooming = !this._arena || this._arena.t < ARENA.zoomDuration;
       for (const p of this._pendingEnemySpawns) {
         p.timer -= dt;
-        if (p.timer <= 0 && !(p.type === 'boss' && zooming)) ready.push(p);
+        if (p.timer <= this._arrivalLead(p) && !(p.type === 'boss' && zooming)) ready.push(p);
       }
       this._pendingEnemySpawns = this._pendingEnemySpawns.filter(p => !ready.includes(p));
-      const hadEnemies = this._hostileCount() > 0;
       for (const p of ready) {
+        if (p.type !== 'boss') { this._startArrival(p); continue; }
         // A boss lands clear of the ship by its own radius too (capped, so it always fits).
-        const safe = p.type === 'boss'
-          ? Math.min(ASTEROID.safeRadius + (p.size ?? BOSS.size), BOSS.spawnSafeMax)
-          : ASTEROID.safeRadius;
-        let x, y;
-        do {
-          x = Math.random() * this.bounds.width;
-          y = Math.random() * this.bounds.height;
-        } while (Math.hypot(x - this.ship.pos.x, y - this.ship.pos.y) < safe);
-        this._spawnHostile(p.type ?? 'enemy', x, y, p);
+        const safe = Math.min(ASTEROID.safeRadius + (p.size ?? BOSS.size), BOSS.spawnSafeMax);
+        const { x, y } = this._randomSpawnPos(this.ship.pos, safe);
+        this._spawnHostile('boss', x, y, p);
       }
-      if (!hadEnemies && this._hostileCount() > 0) playMusic(this._combatMusic());
     }
+    this._updateArrivals(dt);
+    if (this._state === 'playing' && !hadEnemies && this._hostileCount() > 0) playMusic(this._combatMusic());
 
     // Update enemies and collect any shots they fire.
     for (const e of this._enemies) {
@@ -4310,6 +4507,7 @@ export class Game {
         this.asteroids.filter(a => !a.optional).length === 0 &&
         this._enemies.length === 0 &&
         this._pendingEnemySpawns.length === 0 &&
+        this._arrivals.every(a => a.landed) &&
         this._drones.length === 0 &&
         this._stealth.length === 0 &&
         this._bombers.length === 0 &&
@@ -4482,6 +4680,7 @@ export class Game {
     }
     ctx.globalAlpha = 1;
 
+    this._renderArrivals(ctx);
     for (const a of this.asteroids) a.draw(ctx, this.bounds);
     for (const s of this._salvage) s.draw(ctx, this.bounds);
     this._renderSalvageBeam(ctx);

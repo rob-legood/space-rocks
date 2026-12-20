@@ -192,6 +192,13 @@ export function playWarpIn() {
   noiseBurst(300, 2.0, 0.4, 0.3);
 }
 
+export function playRiftOpen() {
+  // A tear in space: a low falling groan under a thin, high hiss.
+  sweep('sawtooth', 180, 45, 1.3, 0.12);
+  sweep('sine', 900, 1400, 1.0, 0.06);
+  noiseBurst(2400, 6.0, 1.1, 0.12);
+}
+
 export function playCoinCollect(pitch = 1) {
   // Three-note ascending chime: 660 → 880 → 1100 Hz, times `pitch` (it climbs as pickups chain).
   const c = ac();

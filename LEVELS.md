@@ -21,6 +21,13 @@ Each entry in `spawn` is `{ type: string, count: number, ...options }`. `type` i
 
 Asteroid sizes (`ASTEROID.sizes` in `src/config.js`): `massive` (radius 90, slow, 5 hits → 2 large), `large` (3 hits → 2 medium), `medium` (2 hits → 2 small), `small` (1 hit, drops coins), `fragile` (1 hit → 10 small), `dangerous` (1 hit, 2 s countdown → 12 tiny; optional), `tiny` (fast shard, expires after 5 s).
 
+**Delayed arrivals (any type)** — give any entry `minSpawnTime` and/or `maxSpawnTime` (seconds from when the level starts) and each of its `count` instances waits a random time in that range instead of being placed at level start. A missing bound defaults to 5 / 10 s (`ARRIVAL.defaultMinTime` / `defaultMaxTime`). The level isn't complete until every delayed spawn has landed. Each one foreshadows its arrival so that nothing pops in unannounced:
+- **Rocks** (any `ASTEROID.sizes` key, and `shielded`) tear in through a **rift**: a purple crack opens across the rock's path (`ARRIVAL.rift.openTime`, 1.3 s), the rock is thrown out of it at `emergeSpeed` and slows to its own drift speed, and the rift seals. A rock is ghosted, unshootable and harmless until it has fully cleared the rift. It never lands on the ship, and it's never thrown straight at it. In the story, someone is sending the rocks.
+- **Everything else** (enemies included) gets a cyan **warp flare**: rings contract onto the landing point for `ARRIVAL.flare.time` (1 s), then the entity appears there.
+- **Bosses** keep their own entrance (the arena pull-back and a materialise).
+
+The timer marks when the spawn *lands*: the effect starts its lead time early.
+
 **Enemy entries** — enemies do not spawn immediately. Instead they are registered as pending spawns with a random delay between `minSpawnTime` and `maxSpawnTime` seconds (measured from when the level starts). The enemy then appears at a random safe position, drifts in a single direction, and fires in random directions on a timer.
 
 | Enemy option     | Type   | Default | Description                                 |
@@ -251,7 +258,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 | Level | Title                           | Spawn                                                                               |
 |-------|---------------------------------|-------------------------------------------------------------------------------------|
 | 1     | First Contact                   | 1 massive                                                                           |
-| 2     | Of Coins and Concerns           | 1 massive · 1 large                                                                 |
+| 2     | Of Coins and Concerns           | 1 massive · 1 large (rifts in at 8–12 s)                                            |
 | 3     | The Paperwork                   | 2 massive · 1 large                                                                 |
 | 4     | Welcome Aboard the Rusty Lemon  | 2 massive · 2 large                                                                 |
 | 5     | The Wrangler                    | 4 small · **Wrangler** with a herd of 3 large (hp 50, size 60, spawns 3–5 s, drops 25–35 coins + 2–4 ₧) |
@@ -263,6 +270,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 **Notes:**
 - L1–L4 open on massive asteroids (5 hits → 2 large): one on L1–L2, two on L3–L4.
+- L2 introduces delayed arrivals: its large rock tears in through a rift partway through. L3's story text reacts to it ("Space tore open like a cheap zipper and threw it at you").
 - L5 introduces the first named boss — The Wrangler, who tethers the three large rocks and whips small ones at the ship. It leaves one salvage wreck when it dies (`BOSS.roster.wrangler.salvage`); there's no beam yet, so it can only be shot.
 - L6 introduces salvage: its story text announces the SALVAGE BEAM prototype (door opens at this station, §10); fly close to a derelict and the beam cuts it open. Each salvage level (6, 27, 36, 41) carries one data-core message.
 - L7 introduces the beacon: a fake distress call that springs an ambush of 3 enemies, with a draining jackpot for a fast clear.

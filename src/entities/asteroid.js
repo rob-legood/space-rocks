@@ -1,4 +1,4 @@
-import { ASTEROID } from '../config.js';
+import { ASTEROID, ARRIVAL } from '../config.js';
 import { fromAngle } from '../utils/vector.js';
 import { drawPolygon, drawAtWrappedPositions, wrap } from '../utils/canvas.js';
 
@@ -53,9 +53,17 @@ export class Asteroid {
     this.minDilithium = cfg.minDilithium ?? 0;
     this.maxDilithium = cfg.maxDilithium ?? 0;
     this.age = 0;
+    this.cruise = null; // px/s to settle to, while easing down from a rift throw
   }
 
   update(dt, bounds) {
+    // A rock thrown out of a rift eases from its emerge speed down to its cruise speed.
+    if (this.cruise != null) {
+      const speed = Math.hypot(this.vel.x, this.vel.y);
+      let next = this.cruise + (speed - this.cruise) * Math.pow(ARRIVAL.rift.settle, dt);
+      if (next - this.cruise < 0.5) { next = this.cruise; this.cruise = null; }
+      if (speed > 0) { this.vel.x *= next / speed; this.vel.y *= next / speed; }
+    }
     this.pos.x += this.vel.x * dt;
     this.pos.y += this.vel.y * dt;
     this.angle += this.rotVel * dt;
