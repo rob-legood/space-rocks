@@ -1,5 +1,6 @@
 import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, PAUSE, TITLE_MENU, EXPLOSION, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, DOPPEL, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON, SHIELD, ROOM_INTRO, BOSS, ARENA, DEV_JUMP, JUICE, ROCK_BREAK } from './config.js';
 import UPGRADES from './upgrades.json';
+import { version } from '../package.json'; // shown on the title screen; Vite inlines only this field
 import { getLevel, LEVELS } from './levels.js';
 import { Intro } from './intro.js';
 import { Ship } from './entities/ship.js';
@@ -274,6 +275,12 @@ export class Game {
     ctx.font = '13px "Courier New", monospace';
     ctx.fillStyle = 'rgba(255,255,255,0.3)';
     ctx.fillText('↑ ↓  NAVIGATE     SPACE/ENTER  SELECT', cx, CANVAS.height - 30);
+
+    ctx.font = TITLE_MENU.versionFont;
+    ctx.fillStyle = TITLE_MENU.versionColor;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(`v${version}`, CANVAS.width - TITLE_MENU.versionPad, CANVAS.height - TITLE_MENU.versionPad);
     ctx.restore();
   }
 

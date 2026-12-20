@@ -1250,6 +1250,9 @@ export const TITLE_MENU = {
   itemSpacing:   60,
   dimColor:      'rgba(255,255,255,0.35)',  // enabled but not selected
   disabledColor: 'rgba(255,255,255,0.12)',  // not selectable
+  versionFont:   '12px "Courier New", monospace', // package.json version, bottom-right corner
+  versionColor:  'rgba(255,255,255,0.25)',
+  versionPad:    14,                        // px from the right and bottom edges
 };
 
 // Campaign intro (src/intro.js): captain's-log text box, then a scripted cinematic,

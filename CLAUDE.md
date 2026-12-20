@@ -23,7 +23,7 @@ npm run build          # production bundle to dist/
 - **Canvas state:** wrap any style change (stroke colour, alpha, font) in `ctx.save()` / `ctx.restore()`.
 - **New state arrays** must be initialised in the constructor, `_resetGame` **and** `_advanceLevel`.
 - **Unbuilt spawn types are skipped.** A spawn type the game doesn't handle reaches the asteroid fallback in `_spawnInitialAsteroids`, which logs a console warning and skips it, so the level loads without it. `check:levels` lists the levels affected (planned types warn; any other unknown type is an error).
-- Commit message style: `vX.Y.Z Short description`. A minor bump is for a new feature or entity; a patch bump is for fixes.
+- Commit message style: `vX.Y.Z Short description`. A minor bump is for a new feature or entity; a patch bump is for fixes. In the same commit, run `npm version X.Y.Z --no-git-tag-version` so `package.json` and the lockfile match the message. The title screen shows that version.
 
 ## Skills (use them, they carry the full procedure)
 | Task | Skill |
