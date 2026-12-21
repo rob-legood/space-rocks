@@ -390,6 +390,10 @@ export const ASTEROID = {
 export const ARRIVAL = {
   defaultMinTime: 5,     // s, when an entry gives only maxSpawnTime (enemy entries keep 5–10)
   defaultMaxTime: 10,
+  // Hostiles a level places at the start (no spawn times) warp in through a flare
+  // over this window instead of being there already.
+  startMinTime:   0.5,   // s
+  startMaxTime:   2.0,   // s
   safeMax:        260,   // px: cap on the ship → rift distance (safeRadius + the rock's reach; the field is 800×600)
   rift: {
     openTime:     1.3,   // s the rift grows before the rock starts to emerge

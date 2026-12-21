@@ -68,6 +68,8 @@ const BOSS_SOUNDS = {
 };
 
 // Spawn types _placeEntry builds besides asteroid sizes (enemy and boss always go through the pending queue).
+// Placed hostiles: with no spawn times they still warp in at the start (ARRIVAL.startMinTime).
+const WARP_IN_TYPES = ['stealth', 'drone', 'bomber', 'doppel'];
 const PLACED_TYPES = ['cargo', 'salvage', 'mine', 'comet', 'blackhole', 'plasmacloud', 'beacon', 'civilian', 'stealth', 'drone', 'bomber', 'doppel'];
 const LAUNCH_DOOR = -1; // _doorIndex when the dock pane (LAUNCH) is selected, above the door grid
 
@@ -1656,10 +1658,13 @@ export class Game {
         // Planned spawn types that aren't built yet (see the levels.js header)
         // are skipped so the rest of the level still loads.
         console.warn(`Level ${level}: spawn type '${entry.type}' is not implemented yet; skipping ${entry.count ?? 1}.`);
-      } else if (entry.minSpawnTime !== undefined || entry.maxSpawnTime !== undefined) {
+      } else if (entry.minSpawnTime !== undefined || entry.maxSpawnTime !== undefined ||
+                 WARP_IN_TYPES.includes(entry.type)) {
         // Delayed: waits in the queue, then foreshadows its arrival (_startArrival).
-        const minT = entry.minSpawnTime ?? Math.min(ARRIVAL.defaultMinTime, entry.maxSpawnTime);
-        const maxT = entry.maxSpawnTime ?? Math.max(minT, ARRIVAL.defaultMaxTime);
+        // A hostile with no spawn times warps in just after the level starts.
+        const untimed = entry.minSpawnTime === undefined && entry.maxSpawnTime === undefined;
+        const minT = untimed ? ARRIVAL.startMinTime : entry.minSpawnTime ?? Math.min(ARRIVAL.defaultMinTime, entry.maxSpawnTime);
+        const maxT = untimed ? ARRIVAL.startMaxTime : entry.maxSpawnTime ?? Math.max(minT, ARRIVAL.defaultMaxTime);
         for (const one of this._splitEntry(entry)) {
           this._pendingEnemySpawns.push({ ...one, timer: minT + Math.random() * (maxT - minT) });
         }

@@ -204,6 +204,8 @@ try {
         g._advanceLevel();
         g._startEntering();
         g._state = 'playing';
+        // It warps in just after the level starts (ARRIVAL.startMaxTime + the flare).
+        for (let i = 0; i < 240 && !g._doppels.some(d => d.boss); i++) run(1 / 60);
         run(0.1);
         const t = g._bossBarTarget();
         if (!t?.boss || g._bossBar?.title !== 'THE ORIGINAL') return { ok: false, error: `doppel boss bar: ${g._bossBar?.title}` };
