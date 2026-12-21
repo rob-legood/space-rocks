@@ -79,7 +79,9 @@ export const LEVELS = [
     storytext: story`
       CAPTAIN!!
 
-      You've made it back alive! Large Space Rocks.. asteroids if you will.. are littering our warp tunnels, destroying ships and preventing travel anywhere in Space Command territory.
+      You made it back alive! Ensign Dobbs here. I'm... in charge now, I think. The first wave of rocks took out everyone above me on the org chart, which was everyone.
+
+      Large Space Rocks.. asteroids if you will.. are littering our warp tunnels, destroying ships and preventing travel anywhere in Space Command territory. Every other ship in range has gone dark. You're the only one who came back.
 
       We've been able to get your thrusters and laser dots back online. Barely. The coffee maker is likely beyond repair.
 
@@ -98,7 +100,7 @@ export const LEVELS = [
 
       The rock you destroyed? Rained gold. The crew is calling you a magician. Engineering is calling you a sucker, because they've already invoiced you for repairs.
 
-      Look — I don't know why asteroids contain currency. Physics doesn't know either. But the upgrade terminal is online, and frankly, your ship sounds like a dishwasher full of cutlery. Spend wisely.
+      Look — I don't know why asteroids contain currency. Physics doesn't know either. But the upgrade bay is open, and frankly, your ship sounds like a dishwasher full of cutlery. Spend wisely.
 
       Two more rocks are inbound. Trajectory is... let's say "interesting." Almost like they were aimed. I'm sure that's nothing. Rocks don't aim. Get going.
     `,
@@ -109,9 +111,9 @@ export const LEVELS = [
     title: 'Level 3: The Paperwork',
     spawn: [{ type: 'massive', count: 2 }, { type: 'large', count: 1 }],
     storytext: story`
-      I spent the night filling out Form 7-J ("Unexplained Currency Emission from Inorganic Bodies"). Space Command requires it in triplicate. One copy must be notarized by a being with a face.
+      I spent the night filling out Form 7-J ("Unexplained Currency Emission from Inorganic Bodies"). Space Command requires it in triplicate. One copy must be notarized by an Admiral.
 
-      We have no faces on staff. The cat does not count, regardless of what the cat says.
+      We have no Admirals on staff. The cat does not count, regardless of what the cat says.
 
       Then there's Form 7-K, for the second rock. It didn't drift in like a normal, law-abiding asteroid. Space tore open like a cheap zipper and threw it at you. Sensors logged the event as "rock: arrived." There is no form for that. I checked. I'm writing one.
 
@@ -142,9 +144,9 @@ export const LEVELS = [
     storytext: story`
       Captain. We have eyes on it.
 
-      There's a SHIP out there, and it's herding asteroids toward us. Like a cosmic sheepdog. A cosmic sheepdog with a mortgage.
+      There's a SHIP out there, and it's herding asteroids toward us. Like a cosmic cowboy. A cosmic cowboy with a mortgage.
 
-      We're calling it "The Wrangler." Take it out. Try not to die. The crew has stopped taking bets — apparently the odds got "uncomfortable."
+      We're calling it "The Wrangler," because sensors say it's dragging space rocks around on ropes. Take it out. Try not to die. The crew has stopped taking bets — apparently the odds got "uncomfortable."
     `,
   },
 
@@ -178,7 +180,7 @@ export const LEVELS = [
     storytext: story`
       Sensors picked up a distress beacon at the edge of the salvage field.
 
-      I want to believe it's a survivor. I have been wrong about this exact thing four times this year. Captain Chen made it twice before the fifth one ate him.
+      I want to believe it's a survivor. I have been wrong about this exact thing four times. Captain Chen answered the fifth. His last transmission was "Aww, it's got a little blinking light."
 
       We're going anyway, because Space Command policy says we always respond. Approach the beacon and "help." That's in air quotes. The whole sentence is in air quotes.
     `,
@@ -226,11 +228,11 @@ export const LEVELS = [
       { type: 'boss', name: 'hollow', minSpawnTime: 5, maxSpawnTime: 8, hp: 40, size: 100, minCoins: 30, maxCoins: 40, minPlatinum: 4, maxPlatinum: 8, minDilithium: 1, maxDilithium: 2 },
     ],
     storytext: story`
-      Long-range pickup: we found what's been eating warp tunnels.
+      Long-range pickup: we found what's been eating the rocks out there.
 
-      It's a mining vessel. A MINING vessel. Captain — somebody is grinding up our infrastructure for parts. Like, literally. Like, the kind of grinding where my retirement plan is in there somewhere.
+      It's a mining vessel. A MINING vessel. No markings. No transponder. No windows. It swallows asteroids whole, and whatever it doesn't digest comes back out as little angry ships. I'd like to retire now.
 
-      It's called "The Hollow." Take it apart. Bill them for emotional damages.
+      It's called "The Hollow." It's armoured while its mouth is shut. It eats rocks. Dr. Penn suggests feeding it a purple one and standing well back.
     `,
   },
 
@@ -249,6 +251,8 @@ export const LEVELS = [
       Quartermaster says the Hollow was dropping dilithium. ♦ That's big-league. The upgrade store just unlocked some... let's call them "questionable" items.
 
       But it's quiet out there now. Real quiet. I hate it. The cat hates it. Even Dr. Penn hates it, and Dr. Penn hasn't blinked since Tuesday. Do a sweep. Pretend it's routine.
+
+      There are cargo pods drifting out there. Nobody's claimed them. They have the names of some of the missing ships stencilled on the side. I'm going to tell myself they've been sending us supplies. Yeah... that's it. Shoot them open.
     `,
   },
 
@@ -275,11 +279,16 @@ export const LEVELS = [
       { type: 'large', count: 3 },
       { type: 'fragile', count: 1 },
       { type: 'enemy', count: 4, speed: 70, shotInterval: 1.0, minSpawnTime: 5, maxSpawnTime: 12, hp: 1 },
+      { type: 'blackhole', count: 1 },
     ],
     storytext: story`
       Mixed waves today. The enemy has discovered "synergy." I'm furious about it.
 
       Rocks AND ships in the same wave. The rocks aren't with the ships, exactly, but they're not NOT with the ships. It's like a really inconvenient party.
+
+      Also, there's a black hole out there. A small one. Dr. Penn says black holes don't just show up. It showed up. Don't fly into it. It pulls.
+
+      The Suit's calendar invite moved itself up a week. It has an agenda now. Item one is "your demise." There is no item two.
 
       Keep moving. Don't pick a fight, pick a vector.
     `,
@@ -292,11 +301,12 @@ export const LEVELS = [
       { type: 'large', count: 2 },
       { type: 'dangerous', count: 2 },
       { type: 'fragile', count: 1 },
+      { type: 'blackhole', count: 1 },
     ],
     storytext: story`
       Comms are full-on broken now. Static. Half-words. A burst that sounded like someone laughing.
 
-      Dr. Penn says the interference is coming from a fixed point in space, "like a mosquito made of math." I asked what that meant. She just stared at me. For three minutes. While eating an apple.
+      And another black hole. Same size as the last one. Dr. Penn says they're being dragged in from somewhere, and the interference is coming from the same place, "like a mosquito made of math." I asked what that meant. She just stared at me. For three minutes. While eating an apple.
 
       I can still hear you, mostly. You can still hear me, allegedly. We'll make do.
     `,
@@ -316,7 +326,9 @@ export const LEVELS = [
 
       We're calling it "The Tug." Real working title: "The Reason We Keep Finding Rocks On Our Front Porch."
 
-      It projects a localized gravity field. Stay out of the suck-zone. Yes, "suck-zone" is the official technical term. Dr. Penn named it. Dr. Penn names everything now. Yesterday she named her left hand "Geoffrey."
+      And it's towing a black hole. On a rope. So that's where they've been coming from. Dr. Penn is furious nobody told her you could do that.
+
+      It projects a localized gravity field that breathes: it pulls, then it shoves. Rocks caught in its ring will soak up your shots. Stay out of the suck-zone. Yes, "suck-zone" is the official technical term. Dr. Penn named it. Dr. Penn names everything now. Yesterday she named her left hand "Geoffrey."
     `,
   },
 
@@ -329,11 +341,11 @@ export const LEVELS = [
       { type: 'enemy', count: 2, speed: 60, shotInterval: 1.2, minSpawnTime: 6, maxSpawnTime: 12, hp: 1 },
     ],
     storytext: story`
-      The Tug is debris. The gravity field collapsed and took half the inbound rocks with it. That was satisfying. By "the crew," I mean the four people who haven't resigned this week.
+      The Tug is debris. The gravity field collapsed and took half the inbound rocks with it. Then it ate its own black hole. That was satisfying. The crew cheered. By "the crew," I mean the four people who haven't resigned this week.
 
-      In other news: a merchant ship just dropped out of normal-space at the edge of our system. Bright paint, bigger logo, the works. He says his name is "Bex." Just Bex.
+      In other news: a merchant ship just dropped out of normal-space at the edge of our system. Bright paint, bigger logo, the works. He says his name is "Bex." Just Bex. He flies like he's never seen a joystick.
 
-      Protect him until he docks. I have a bad feeling. I always have a bad feeling. It's how I know I'm awake.
+      Fly up to him and he'll tuck in beside you. Then get him out through the exit wormhole in one piece. I have a bad feeling. I always have a bad feeling. It's how I know I'm awake.
 
       Also: Dr. Penn dragged the Tug's gravity generator out of the wreckage. She theorizes that if we bolt a coin magnet to it, every exit wormhole will vacuum up the loose change you leave behind. Engineering has installed it in the upgrade bay, and is charging for it. Of course.
     `,
@@ -366,7 +378,7 @@ export const LEVELS = [
       { type: 'enemy', count: 4, speed: 70, shotInterval: 0.9, minSpawnTime: 4, maxSpawnTime: 10, hp: 1 },
     ],
     storytext: story`
-      Bex left in the night. Took the polish. Took the petty cash. Took our coffee maker.
+      Bex left in the night. Took the polish. Took the petty cash. Took our coffee maker. It didn't even work. That's how you know he's a professional.
 
       Also took, and I cannot stress this enough, a complete schematic of our defense grid.
 
@@ -383,7 +395,7 @@ export const LEVELS = [
       { type: 'enemy', count: 4, speed: 65, shotInterval: 1.0, minSpawnTime: 4, maxSpawnTime: 12, hp: 2 },
     ],
     storytext: story`
-      Bex sent a polite email apologizing for the "scope creep" of his visit. He included a coupon. The coupon is for thruster polish. I have set my desk on fire.
+      Bex sent a polite email apologizing for the "scope creep" of his visit. He included a coupon. The coupon is for thruster polish. It was cc'd to a man in a very nice suit. I have set my desk on fire.
 
       New ship type on sensors. Slow, fat, full of ordnance. We're calling them "bombers" because we're tired and naming things is hard.
 
@@ -401,9 +413,9 @@ export const LEVELS = [
       { type: 'enemy', count: 4, speed: 75, shotInterval: 0.8, minSpawnTime: 10, maxSpawnTime: 18, hp: 1 },
     ],
     storytext: story`
-      Boss music time. The CEO's yacht is here personally — apparently it's a YACHT, Captain. A literal yacht. With guns.
+      Boss music time. The Suit From Sector 12 has arrived. In person. Remember that calendar invite? It's today.
 
-      It has a name: "The Acquisitions Officer." There's a logo on the side. The logo is a handshake on fire.
+      Turns out he's the CEO. Of Bex's company. And he came in a YACHT, Captain. A literal yacht. With guns. It has a name: "The Acquisitions Officer." There's a logo on the side. The logo is a handshake on fire.
 
       This is the company that's been chewing up warp tunnels for raw materials. They tried to buy Space Command. Command said no. They're trying again with fewer steps. Make them say no harder.
     `,
@@ -419,7 +431,7 @@ export const LEVELS = [
       { type: 'fragile', count: 2 },
     ],
     storytext: story`
-      The yacht is wreckage. We pulled a LOT of dilithium out of it. ♦♦♦ The CEO's last words, per the black box, were "I have a non-compete with God." So that was a thing.
+      The yacht is wreckage. We pulled a LOT of dilithium out of it. ♦♦♦ The CEO's last words, per the black box, were "I have a non-compete with God." So that was a thing. Also in the galley: our coffee maker. Price tag still on it. Bex sold it to him. It still doesn't work. It's back in its spot.
 
       Then Space Command HQ sent us a directive. We are to "stand down, take no further hostile action, and await inspection" regarding the "unauthorized destruction of Acquisitions Inc. proprietary assets."
 
@@ -442,7 +454,7 @@ export const LEVELS = [
 
       They did not find this charming. They are sending marshals. Space Command marshals. The cool kind, with badges and ego.
 
-      The crew is taking sides. Or, rather, the three remaining crew members are taking sides. The cat abstained. The vote was 2–1 in favor of "yeah, screw 'em." The cat is, technically, a deciding vote in our internal politics. This is fine.
+      The crew is taking sides. Or, rather, the three remaining crew members are taking sides. Dr. Penn abstained, on scientific grounds. The vote was 1–1. The cat broke the tie by knocking the directive off my desk. Motion carried: "yeah, screw 'em." The cat is, technically, the deciding vote in our internal politics. This is fine.
     `,
   },
 
@@ -613,9 +625,9 @@ export const LEVELS = [
       { type: 'drone', count: 8 },
     ],
     storytext: story`
-      Comets out here. Real comets. Real fast. Real cold. They don't come from anywhere — they just appear in our scope and then they're past us. The edge of space is acting weird. Or we're acting weird. Hard to tell.
+      Were those COMETS? Those were comets. Nobody ordered comets. Real fast. Real cold. They don't come from anywhere — they just appear in our scope and then they're past us. I've asked Dr. Penn three times if she saw them too. The edge of space is acting weird. Or we're acting weird. Hard to tell.
 
-      Now: new contacts. Small. Fast. Many. They don't respond to hails. They don't broadcast a transponder. They don't make sense.
+      Now: remember the little things the Hollow spat out? There are hundreds of them out here. They don't respond to hails. They don't broadcast a transponder. They don't make sense.
 
       Dr. Penn is calling them "the Hollows," after the mining vessel. She thinks they're the same... thing. She thinks the mining vessel was a baby. She used the word "baby." She seemed unbothered by the word "baby."
     `,
@@ -651,7 +663,7 @@ export const LEVELS = [
 
       This is a nursery, Captain. We are deep inside someone's nursery.
 
-      Plasma clouds drifting through the sector now. Don't fly through them. They eat hulls. They eat hulls SLOWLY, which is somehow worse.
+      Plasma clouds drifting through the sector now. We don't know what they'll do to you. Or to your ship. Dr. Penn has guesses. None of her guesses are good. Be careful.
 
       Also: comms are picking up whispers. Old voices. Captain Chen's voice. Captain Lopez's voice. Names I haven't said out loud in years. Saying my name.
     `,
@@ -672,7 +684,7 @@ export const LEVELS = [
 
       The Queen is here.
 
-      She's the size of a small moon. She has the shape of a hand, sort of. She has eyes that aren't eyes. She is, technically, several things at once. Don't look at her too long. Don't look at her at all, ideally.
+      Remember when I called those rocks "the size of a small moon"? I owe the moon an apology. She's an actual small moon. She has the shape of a hand, sort of. She has eyes that aren't eyes. She is, technically, several things at once. Don't look at her too long. Don't look at her at all, ideally.
 
       She's spawning more Hollows as we speak. Cut the head off.
     `,
@@ -692,7 +704,9 @@ export const LEVELS = [
 
       We pulled the transmitter apart. The audio archive is... extensive. Decades of recordings. Coordinates. Orders. Sacrificial routes for warp tunnels. All in your voice, going back further than you've been alive.
 
-      Dr. Penn has a theory. The theory has the word "clone" in it, and not in a fun science-fair way.
+      Remember that Wrangler log with the 97% voice match? The other 3% was static.
+
+      Dr. Penn has a theory. She says you're not going to like it. The cat agrees. The theory has the word "clone" in it, and not in a fun science-fair way.
     `,
   },
 
@@ -704,9 +718,9 @@ export const LEVELS = [
       { type: 'doppel', count: 1 },
     ],
     storytext: story`
-      More salvage out here. Space Command patrol craft. All wrecks. All... all the captains, Captain. The ones who came before. Chen. Lopez. The ones I stopped naming. Their black boxes are intact.
+      We finished cutting open the wrecks from the last sweep. Space Command patrol craft, every one. And in every one... all the captains, Captain. The ones who came before. Chen. Lopez. The ones I stopped naming. Their black boxes are intact.
 
-      They all sound like you. They all WERE you. Command has been running the same captain on a loop for a century, sacrificing them one at a time.
+      Different names on the uniforms. Same voice. They all sound like you. They all WERE you. Command has been running the same captain on a loop for a century, sacrificing them one at a time.
 
       And now there's a ship out there. It's a Rusty Lemon. It's YOUR ship. Reading our transponder. Flying our profile. Painted with our hull damage. Dr. Penn says Command must've had backup copies. "In case of mission failure." We are, evidently, mission failure.
     `,
@@ -850,9 +864,9 @@ export const LEVELS = [
     storytext: story`
       Wave three held. Upload at 73%. The cat caught a mouse. The mouse is suing. There is, somehow, still bureaucracy.
 
-      Long-range sensors picking up something. Big. Old. Older than the Queen. Space Command called it home. It's called "The Architect."
+      Long-range sensors picking up something. Big. Old. Older than the Queen. It's called "The Architect."
 
-      It's the one who built the warp tunnels. Not Space Command. Command just inherited the keys. It's a vessel the size of a city. It has windows. The windows have people in them. The people are not waving.
+      Remember when I said Command built the warp tunnels? I was wrong. The Architect built them. Command just inherited the keys. It's a vessel the size of a city. It has windows. The windows have people in them. The people are not waving.
 
       It designed the captain catapult. It designed the Queen's feeding cycle. It is, technically, your CREATOR, Captain. So this is going to be a weird family dinner.
     `,
@@ -949,7 +963,7 @@ export const LEVELS = [
 
       It's defended by everything they have left. Including the last few of you. They printed extras for this exact moment.
 
-      The crew is on the line, all of them. Even the cat. The cat says, and I quote: "go."
+      The crew is on the line, all three of them. Even the cat. The cat says, and I quote: "go."
     `,
   },
 ];
@@ -965,11 +979,11 @@ export const ENDGAME_TEXT = story`
 
   Dr. Penn handed you the recording. The name. Your name. The first one, before any of this.
 
-  You're docking now, Captain. The bay doors are open. The whole crew is there. Even the cat. The cat is wearing a tiny medal that Engineering welded together out of dilithium shavings. The N on the hull is still backwards.
+  You're docking now, Captain. The bay doors are open. The whole crew is there. All three of them. Four, counting the cat. The cat is wearing a tiny medal that Engineering welded together out of dilithium shavings. The N on the hull is still backwards.
 
   Welcome home.
 
-  — Commander
+  — Ensign Dobbs. Still an Ensign. There was nobody left to promote me.
 `;
 
 // =============================================================

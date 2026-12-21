@@ -110,7 +110,7 @@ The doppel boss already does this. Follow-ups are listed under Doppel follow-ups
 
 ### L50 The Truth Engine: the final boss
 "The thing that wrote your story for a hundred years. It's the thing that decided who you were." Defended by everything that's left, "including the last few of you."
-- **Chapters:** each phase it rewrites a rule of the game, announced as story text being typed over the Commander's voice. Examples: controls flip, your bullets turn hostile-coloured and hurt you, gravity changes direction, or the HUD lies.
+- **Chapters:** each phase it rewrites a rule of the game, announced as story text being typed over Ensign Dobbs's voice. Examples: controls flip, your bullets turn hostile-coloured and hurt you, gravity changes direction, or the HUD lies.
 - **A recap:** it replays a signature attack from each earlier boss in turn (tethers, the gravity well, the audit beam, the speech shield, eggs …), a story-driven boss rush.
 - **Rewind:** it rewinds you a few seconds (as the doppel echo does), "deciding" your past.
 - **Finale:** its last weak point is its text cursor, typing your story. Shooting the cursor ends it, and the ENDGAME text takes over.

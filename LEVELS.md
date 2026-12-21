@@ -285,8 +285,8 @@ A scratch level for testing new entities and combinations. Its contents change o
 |-------|-------------------------|------------------------------------------------------------------------------------------|
 | 11    | Suspiciously Quiet      | 2 large · 3 cargo                                                                        |
 | 12    | Red Light, Red Right    | 3 large · 2 dangerous                                                                   |
-| 13    | Crossfire               | 3 large · 1 fragile · 4 enemies (hp 1, spawns 5–12 s)                                  |
-| 14    | Static Cling            | 2 large · 2 dangerous · 1 fragile                                                       |
+| 13    | Crossfire               | 3 large · 1 fragile · 4 enemies (hp 1, spawns 5–12 s) · 1 blackhole                    |
+| 14    | Static Cling            | 2 large · 2 dangerous · 1 fragile · 1 blackhole                                         |
 | 15    | The Tug                 | 2 large · 2 fragile · **Tug** (hp 35, size 90, spawns 4–8 s) · 1 blackhole (towed by the Tug) |
 | 16    | A Merchant Arrives      | 1 civilian · 2 large · 2 enemies (hp 1, spawns 6–12 s)                                 |
 | 17    | Escort Service          | 2 civilian · 2 large · 1 fragile · 3 enemies (hp 1, spawns 5–10 s)                     |
@@ -297,7 +297,8 @@ A scratch level for testing new entities and combinations. Its contents change o
 **Notes:**
 - L11 introduces cargo crates alongside standard rocks.
 - L12 introduces dangerous asteroids (red; 1 shot → 12 tiny fast shards, `dyingDuration` countdown).
-- L15 introduces the blackhole environmental hazard (DONE — gravity well; pulls ship toward center, instant kill at event horizon; indestructible) and the boss The Tug, which tows the hole, cuts it loose at 66% and takes it down with it when it dies.
+- L13 introduces the blackhole environmental hazard (DONE — gravity well; pulls ship toward center, instant kill at event horizon; indestructible). L14 has another; the story reveals at L15 where they come from.
+- L15 introduces the boss The Tug, which tows a black hole, cuts it loose at 66% and takes it down with it when it dies.
 - `plasmacloud` (DONE) — drifting, shape-shifting, indestructible cloud. Optional per-spawn `size` (px radius) and `speed` (px/s drift). Inside it the ship cannot fire; after 1 s a warning flashes, and 3 s of continuous exposure destroys the ship (timers in `PLASMACLOUD` config).
 - L16–L17 introduce civilian ships. L16's story text also introduces the WORMHOLE MAGNET upgrade (UPGRADE.md), unlocked after L15.
 - L19 introduces bomber enemies (not yet implemented).
@@ -344,8 +345,8 @@ A scratch level for testing new entities and combinations. Its contents change o
 | 40    | Yourself                           | 2 large · **doppel boss** (hp 200) · 6 drone                                            |
 
 **Notes:**
-- L31 introduces comet entities (not yet implemented).
-- L32 introduces drone swarms (not yet implemented).
+- L31 introduces comets, unannounced; L32's story text reacts to them.
+- L32 brings the first placed drone swarm (the Hollow spits drones at L10, and L32's story text calls back to it).
 - L33 introduces shielded asteroids (`shielded`: large rocks in the `hollow` soap-bubble shield).
 - L34 introduces plasma cloud hazards (not yet implemented).
 - L35 is the Act IV midpoint boss — The Queen — with a mothership (not yet implemented).
