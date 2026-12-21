@@ -157,6 +157,19 @@ Its bullets and hull kill the ship. **Bosses block level completion** until the 
 - **Death:** the field collapses: every ring rock and the freed black hole fall into the core and are crushed (each rock drops `implode.loot`), so a full ring at the kill clears the level faster.
 - **Music:** `bossTug` (not written yet; it plays `enemy` until it is).
 
+**The Acquisitions Officer** (`name: 'officer'`, L20; `src/entities/bosses/officer.js`, tunables in `OFFICER`): the CEO's yacht, with a vault, a takeover dish and deck guns. The entry's `speed` and `shotInterval` are ignored. It flies where it faces, at `OFFICER.speed` (38 px/s), and circles the ship broadside at `standoff` (230 px). Its hull is long, so its hitbox is a capsule along its heading (`hullSpine`, `hullBeam`), not its bounding circle.
+- **The hostile takeover beam:** the dish on the bow charges for `beam.charge` (1.2 s), showing a flickering dashed aim line, then locks on if the ship is within `beam.range` (320 px). While locked (up to `beam.duration`, 3.5 s) it reels the ship in to `beam.holdDist` (170 px) from its centre, clear of the hull and in front of its guns (`beam.pull` 150 px/s², weaker than thrust), and drains `beam.drainRate` (5) § per second from the player's **bank** into the vault. Coins drawn flowing up the beam show it. The lock snaps if the ship gets past `beam.breakRange` (400 px) or the dish is shot off. The dish (6 hp) reboots after `dish.repairTime` (6 s). There's a cooldown of `beam.cooldown` (6 s) between locks.
+- **Collections (debt):** when a lock drains a bank that is at 0 or below, each § becomes debt instead: the bank goes negative (the HUD § turns red), and coins collected later pay it off. The lock goes into collections: the beam turns red with IOU slips sliding down it onto the ship, "-§N" rises off the ship per tick, a rubber stamp and a "denied" buzz play, and it shows the next line of `BOSS.roster.officer.debt`. In collections it can't be outflown (no break range, and a spring beyond `holdDist` that beats any thrust tier), and it lasts `beam.debtExtend` (1.5 s) longer. Shoot the dish or wait it out.
+- **The vault:** a strongbox on the stern, with its budget printed on it (`§N`). It starts with `vault.start` (30) and gains whatever the beam drains. Each hit knocks `vault.spillPerHit` (2) § loose as coins. Destroying it (14 hp) spills the rest and ends the reinforcements.
+- **Paid security:** every `security.interval` (7 s) it buys a contractor from the vault, warping it in near the yacht: an enemy (§10) or, less often, a bomber (§25). It keeps at most `security.max` (3) alive at once. Contractors are ordinary hostiles: they have to be cleared to finish the level.
+- **Deck guns:** two turrets (5 hp each) fire aimed shots every `guns.interval` (2 s) at a ship within `guns.range`.
+- **It leaks money:** a hull hit has a `leakChance` (35%) of knocking a free coin loose.
+- **66% Circle back:** the guns fire 3-shot spreads, faster, and the beam cooldown drops to `beam.lateCooldown` (3.5 s).
+- **33% Liquidation:** it buys as many contractors as the vault affords at once (up to `security.lateMax`, 5), dumps the rest of the vault overboard as coins and cruises faster.
+- **Payback:** § spilled from the vault come off what it owes first. When it dies it pays back whatever it still owes × `interest` (1.5), plus **exactly** the debt it booked (no interest, however the vault was spent, so debt can't be farmed), on top of its normal loot. The payback comes as coins, with part of it as platinum above `payoutMaxCoins`. Debt never fills the vault.
+- **Contact:** touching the hull or a part kills the ship.
+- **Music:** `bossOfficer` (not written yet; it plays `enemy` until it is).
+
 **Doppel entries**: a printed copy of the player's ship, drawn in yellow. It uses the player's ship physics and the player's current THRUST POWER and RECHARGE SPEED upgrade values, so it keeps pace as the player upgrades. It materialises over `DOPPEL.warpInDuration`, facing the way the player faces (immune and harmless while a ring collapses onto it), then runs in one of two modes:
 - **Echo** (translucent, dashed outline): it records the player's left, right and thrust inputs and replays them `echoDelay` seconds later, firing exactly when the player fired. It flies the player's own arc, so the player can bait it into rocks or into their own crossfire.
 - **AI** (solid outline): on its first hit, or after `learnTime` seconds, a ring bursts out and a chirp plays as it *learns*. From then on it steers with the same left/right/thrust controls, leads its shots, holds about `DOPPEL.standoff` px, backs off when too close, jukes sideways and avoids asteroids. Its fire rate is the player's cooldown × `DOPPEL.cooldownMult`.
@@ -251,7 +264,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 ## Current levels
 
-> **Boss behaviours are placeholders.** Every fifth level is a named boss fight: a `boss` entry with the shared HP bar, taunts and death sequence. So far L5's (the Wrangler), L10's (the Hollow), L15's (the Tug) and L40's (the doppel Original) have their own behaviour. The others use the base `Boss` placeholder behaviour (drift and shoot) until their class is built (FUTURE.md, *Bosses*).
+> **Boss behaviours are placeholders.** Every fifth level is a named boss fight: a `boss` entry with the shared HP bar, taunts and death sequence. So far L5's (the Wrangler), L10's (the Hollow), L15's (the Tug), L20's (the Acquisitions Officer) and L40's (the doppel Original) have their own behaviour. The others use the base `Boss` placeholder behaviour (drift and shoot) until their class is built (FUTURE.md, *Bosses*).
 
 ### Act I — Last Captain Standing (L1–L10)
 
@@ -292,7 +305,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 | 17    | Escort Service          | 2 civilian · 2 large · 1 fragile · 3 enemies (hp 1, spawns 5–10 s)                     |
 | 18    | Trust Issues            | 3 large · 1 dangerous · 4 enemies (hp 1, spawns 4–10 s)                                |
 | 19    | Corporate Synergy       | 2 large · 2 bomber · 4 enemies (hp 2, spawns 4–12 s)                                   |
-| 20    | The Acquisitions Officer| 2 bomber · 2 large · **boss** (hp 50, spawns 3–6 s) · 4 enemies (hp 1, spawns 10–18 s)|
+| 20    | The Acquisitions Officer| 1 bomber (warps in 1–2 s) · 2 large · **Officer** (hp 50, size 115, spawns 3–6 s; buys its own enemies and bombers) |
 
 **Notes:**
 - L11 introduces cargo crates alongside standard rocks.
@@ -302,7 +315,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 - `plasmacloud` (DONE) — drifting, shape-shifting, indestructible cloud. Optional per-spawn `size` (px radius) and `speed` (px/s drift). Inside it the ship cannot fire; after 1 s a warning flashes, and 3 s of continuous exposure destroys the ship (timers in `PLASMACLOUD` config).
 - L16–L17 introduce civilian ships. L16's story text also introduces the WORMHOLE MAGNET upgrade (UPGRADE.md), unlocked after L15.
 - L19 introduces bomber enemies (not yet implemented).
-- L20 is the Act II boss fight — The Acquisitions Officer.
+- L20 is the Act II boss fight — The Acquisitions Officer, the CEO's yacht. Its takeover beam drains the player's bank, and it spends the money on contractors instead of the level scheduling enemies.
 
 ---
 

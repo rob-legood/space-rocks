@@ -357,6 +357,71 @@ export function playImplode() {
   noiseBurst(500, 0.7, 1.0, 0.5);
 }
 
+export function playBeamCharge() {
+  // The Officer's takeover dish spins up: a rising whine.
+  sweep('triangle', 300, 1200, 1.0, 0.08);
+  sweep('sine', 150, 600, 1.0, 0.06);
+}
+
+export function playBeamLock() {
+  // The takeover beam locks on: a low clamp and a falling buzz.
+  sweep('square', 220, 110, 0.25, 0.14);
+  sweep('sawtooth', 660, 330, 0.4, 0.07);
+}
+
+export function playKaching() {
+  // The Officer spends from its vault: a cash-register bell over a drawer clunk.
+  const c = ac();
+  const t = c.currentTime;
+  for (const [f, at] of [[1568, 0.06], [2093, 0.11]]) {
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = 'triangle';
+    o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t + at);
+    g.gain.exponentialRampToValueAtTime(0.12, t + at + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + at + 0.5);
+    o.connect(g);
+    g.connect(c.destination);
+    o.start(t + at);
+    o.stop(t + at + 0.55);
+  }
+  noiseBurst(600, 1.0, 0.08, 0.3);
+}
+
+export function playCoinDrain() {
+  // A coin pulled out of the bank: a short falling blip (the collect chime, reversed).
+  sweep('sine', 1400, 700, 0.08, 0.07);
+}
+
+export function playDebtStamp() {
+  // The beam goes into collections: a rubber-stamp thunk, then a low two-tone
+  // "denied" buzz falling a tritone.
+  noiseBurst(250, 1.2, 0.07, 0.7);
+  sweep('sine', 120, 45, 0.15, 0.4);
+  const c = ac();
+  const t = c.currentTime;
+  for (const [f, at] of [[196, 0.12], [139, 0.32]]) {
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = 'square';
+    o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t + at);
+    g.gain.exponentialRampToValueAtTime(0.07, t + at + 0.02);
+    g.gain.setValueAtTime(0.07, t + at + 0.14);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + at + 0.2);
+    o.connect(g);
+    g.connect(c.destination);
+    o.start(t + at);
+    o.stop(t + at + 0.22);
+  }
+}
+
+export function playDebtTick() {
+  // A § of debt booked: a short low buzz, the coin-drain blip's sour twin.
+  sweep('square', 180, 120, 0.09, 0.05);
+}
+
 export function playChomp() {
   // The Hollow's jaws slam shut on a rock: a heavy metal clamp and a rocky crunch.
   sweep('square', 160, 55, 0.18, 0.22);

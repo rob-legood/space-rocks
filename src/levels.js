@@ -407,10 +407,10 @@ export const LEVELS = [
     id: 20,
     title: 'Level 20: The Acquisitions Officer',
     spawn: [
-      { type: 'bomber', count: 2 },
+      { type: 'bomber', count: 1, minSpawnTime: 1, maxSpawnTime: 2 }, // warps in (flare) before the yacht
       { type: 'large', count: 2 },
-      { type: 'boss', name: 'officer', speed: 30, shotInterval: 1.0, minSpawnTime: 3, maxSpawnTime: 6, hp: 50, size: 170, minCoins: 40, maxCoins: 60, minPlatinum: 8, maxPlatinum: 14, minDilithium: 1, maxDilithium: 2 },
-      { type: 'enemy', count: 4, speed: 75, shotInterval: 0.8, minSpawnTime: 10, maxSpawnTime: 18, hp: 1 },
+      // Its contractors (enemies, bombers) are bought from its vault: OFFICER.security.
+      { type: 'boss', name: 'officer', minSpawnTime: 3, maxSpawnTime: 6, hp: 50, size: 115, minCoins: 40, maxCoins: 60, minPlatinum: 8, maxPlatinum: 14, minDilithium: 1, maxDilithium: 2 },
     ],
     storytext: story`
       Boss music time. The Suit From Sector 12 has arrived. In person. Remember that calendar invite? It's today.
@@ -1002,6 +1002,7 @@ export const LEVEL_ZERO = {
 //    { type: 'doppel', count: 1 },
 //    { type: 'doppel', count: 1, boss: true, hp: 30 },
 //    { type: 'enemy', count: 1, speed: 40, shotInterval: 2, minSpawnTime: 2, maxSpawnTime: 4, hp: 1, size: 15, shield: 2, minCoins: 5, maxCoins: 10 },
+//    { type: 'boss', name: 'officer', title: 'The Acquisitions Officer', hp: 50, size: 115, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 5, maxCoins: 10 },
     // The Hollow: rocks to eat, and a purple one to feed it.
 //    { type: 'boss', name: 'tug', title: 'The Tug', hp: 35, size: 90, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 5, maxCoins: 10 },
 //    { type: 'blackhole', count: 1 },

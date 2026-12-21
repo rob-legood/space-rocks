@@ -1,5 +1,6 @@
 import { BOSS } from '../config.js';
 import { drawAtWrappedPositions, wrap } from '../utils/canvas.js';
+import { circlesOverlap } from '../utils/collision.js';
 
 // Shared boss framework. Every boss is a Boss (or a subclass registered in
 // src/entities/bosses/index.js). The base class owns what all bosses share:
@@ -21,6 +22,9 @@ import { drawAtWrappedPositions, wrap } from '../utils/canvas.js';
 //   { type: 'sparks', at, count, angle?, spread?, color? }  a spray of spark particles
 //   { type: 'shed', at }                 platinum glitter particles
 //   { type: 'loot', at, loot }           drop loot ({ minCoins, maxPlatinum, ... })
+//   { type: 'warpHostile', kind, at, entry }  warp a hostile in there (flare first)
+//   { type: 'drain', amount }            take `amount` § from the player's bank (it can go
+//                                        negative: debt); the game calls deposit(paid, debt)
 //
 // Subclasses override think() (movement and attacks), drawBody(), and the hooks
 // onPhase(), onPartDestroyed() and onDeath(). The base think() is the placeholder
@@ -214,6 +218,10 @@ export class Boss {
     this._events.push({ type: 'dying', taunt: this.defeatTaunt });
     this.onDeath();
   }
+
+  // True when `obj` (anything with pos and radius) touches the hull. The game uses it
+  // for bullets and ramming. A circle of `radius` by default; a long hull overrides it.
+  overlaps(obj, bounds) { return circlesOverlap(obj, this, bounds); }
 
   // Hooks for subclasses.
   // True when a hit at `at` (or anywhere, when null) glances off: e.g. a weak spot

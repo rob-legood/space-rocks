@@ -39,6 +39,7 @@ import {
   startSalvageHum, stopSalvageHum, setSalvageHumProgress,
   playBeaconPing, playBeaconSpring, playBeaconJackpot,
   playMenuNav, playMenuSelect, playMenuDeny, playDoorOpen, playDoorBuzz, playBayRumble, playArenaExpand, playSparkCrackle, playShellBreak,
+  playBeamCharge, playBeamLock, playKaching, playCoinDrain, playDebtStamp, playDebtTick,
   startThrust, stopThrust,
 } from './audio.js';
 import { playMusic, stopMusic, setMusicLevel, hasTrack } from './music.js';
@@ -60,6 +61,10 @@ const BOSS_SOUNDS = {
   gravityPush: playGravityPush,
   gravityWarn: playGravityWarn,
   implode:     playImplode,
+  beamCharge:  playBeamCharge,
+  beamLock:    playBeamLock,
+  kaching:     playKaching,
+  debtStamp:   playDebtStamp,
 };
 
 // Spawn types _placeEntry builds besides asteroid sizes (enemy and boss always go through the pending queue).
@@ -1547,7 +1552,7 @@ export class Game {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.font = '20px "Courier New", monospace';
-    ctx.fillStyle = COIN.color;
+    ctx.fillStyle = this._score < 0 ? HUD.debtColor : COIN.color;
     ctx.fillText(`${HUD.scoreSymbol} ${this._score}`, HUD.scorePadding, HUD.scorePadding);
 
     const attachedCount = this._civilians ? this._civilians.filter(c => c.attached).length : 0;
@@ -1967,6 +1972,7 @@ export class Game {
   // Builds a hostile into its array and dresses it in the entry's `shield`, if any.
   _spawnHostile(type, x, y, entry) {
     const h = this._buildHostile(type, x, y, entry);
+    if (h && entry.owner) h.owner = entry.owner; // bought by a boss (the Officer's contractors)
     if (h) h.shield = Shield.fromSpec(entry.shield, type === 'enemy' ? ENEMY.shieldPreset : SHIELD.defaultPreset);
     return h;
   }
@@ -2399,6 +2405,21 @@ export class Game {
       case 'spawnHostile':
         this._spawnHostile(ev.kind, ev.at.x, ev.at.y, ev.entry ?? {});
         break;
+      case 'warpHostile':
+        // Warped in after the flare, like a delayed level spawn (the Officer's contractors).
+        this._arrivals.push({ kind: 'flare', pos: { ...ev.at }, entry: { ...ev.entry, type: ev.kind }, t: 0, landed: false });
+        break;
+      case 'drain': {
+        // A takeover beam takes § from the bank. What the bank doesn't hold becomes
+        // debt: the bank goes negative, and coins collected later pay it off.
+        const paid = Math.max(0, Math.min(ev.amount, this._score));
+        const debt = ev.amount - paid;
+        this._score -= ev.amount;
+        boss.deposit?.(paid, debt);
+        if (debt > 0) playDebtTick();
+        else if (paid > 0) playCoinDrain();
+        break;
+      }
       case 'shed':
         this._spawnPlatinumParticles(ev.at);
         break;
@@ -3636,11 +3657,15 @@ export class Game {
     const hadEnemies = this._hostileCount() > 0;
     if (this._state === 'playing') {
       const ready = [];
-      // A boss waits for the arena pull-back to land before it warps in.
+      // A boss waits for the arena pull-back to land before it warps in. Anything else
+      // waits while the camera is mid pull-back: its spot is picked in the grown world,
+      // which may still be off camera, so its flare or rift would play unseen.
       const zooming = !this._arena || this._arena.t < ARENA.zoomDuration;
+      const pullingBack = this._arena && this._arena.t < ARENA.zoomDuration;
       for (const p of this._pendingEnemySpawns) {
         p.timer -= dt;
-        if (p.timer <= this._arrivalLead(p) && !(p.type === 'boss' && zooming)) ready.push(p);
+        const held = p.type === 'boss' ? zooming : pullingBack;
+        if (p.timer <= this._arrivalLead(p) && !held) ready.push(p);
       }
       this._pendingEnemySpawns = this._pendingEnemySpawns.filter(p => !ready.includes(p));
       for (const p of ready) {
@@ -3730,6 +3755,9 @@ export class Game {
         target:     !this.ship.dead && this._warpPhase === 'none' ? this.ship : null,
         asteroids:  this.asteroids,
         drones:     this._drones,
+        enemies:    this._enemies,
+        bombers:    this._bombers,
+        bank:       this._score,
         bullets:    this.bullets,
         blackholes: this._blackholes,
       };
@@ -4024,7 +4052,7 @@ export class Game {
         if (!boss.vulnerable) continue;
         const part = boss.parts.find(p => !p.dead && circlesOverlap(b, p, this.bounds));
         if (part) { b.dead = true; this._hitBossPart(boss, part, b.damage, b.pos); break; }
-        if (circlesOverlap(b, boss, this.bounds)) { b.dead = true; this._hitBoss(boss, b.damage, b.pos); break; }
+        if (boss.overlaps(b, this.bounds)) { b.dead = true; this._hitBoss(boss, b.damage, b.pos); break; }
       }
     }
     for (const boss of this._bosses) {
@@ -4378,7 +4406,7 @@ export class Game {
       if (!this.ship.dead) {
         for (const boss of this._bosses) {
           if (!boss.vulnerable) continue;
-          if (circlesOverlap(this.ship, boss, this.bounds) ||
+          if (boss.overlaps(this.ship, this.bounds) ||
               boss.parts.some(p => !p.dead && circlesOverlap(this.ship, p, this.bounds))) {
             this._killShip();
             break;

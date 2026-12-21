@@ -84,6 +84,7 @@ export const HUD = {
   iconPadding:  20,   // px from canvas right/top edges
   scorePadding: 16,   // px from canvas left/top edges
   scoreSymbol:  '§',  // space bucks currency glyph
+  debtColor:    '#f44', // the § counter while the bank is negative (the Officer's debt)
   sandboxStartBucks: 10000, // starting § for a new game on Level 0 (dev sandbox)
 };
 
@@ -853,7 +854,24 @@ export const BOSS = {
         { at: 0.33, taunt: '...kssht... BRAKES... NOT FOUND...' },
       ],
     },
-    officer:    { color: '#fd4', music: 'bossOfficer' },
+    officer: {
+      color:   '#fd4',
+      music:   'bossOfficer',
+      arrival: 'This meeting could have been an email. Instead, it\'s an acquisition.',
+      defeat:  'I have a non-compete with God.',
+      lock:    'Hostile takeover in progress. Please hold.', // its first beam lock
+      // Each lock that goes into collections shows the next line, until they run out.
+      debt: [
+        'Insufficient funds? No problem. I\'ll put it on your tab.',
+        'Your account has been sent to collections.',
+        'Minimum payment: everything.',
+      ],
+      vault:   'That was the petty cash!',                   // its vault is destroyed
+      phases: [
+        { at: 0.66, taunt: 'Let\'s circle back. With guns.' },
+        { at: 0.33, taunt: 'LIQUIDATION SALE. EVERYTHING MUST GO.' },
+      ],
+    },
     inquisitor: { color: '#f6c', music: 'bossInquisitor' },
     maxim:      { color: '#8cf', music: 'bossMaxim' },
     queen:      { color: '#c6f', music: 'bossQueen' },
@@ -1210,6 +1228,105 @@ export const TUG = {
     ventAlpha: 0.15,
     inner:     0.6,  // × ring radius: where inbound motes vanish and outbound ones appear
   },
+};
+
+// L20 boss (src/entities/bosses/officer.js): the CEO's yacht. It cruises broadside
+// around the ship, drains the player's bank with a takeover beam, spends its vault on
+// contractors, and leaks money when shot. Look, phases and taunts: BOSS.roster.officer.
+// Lengths marked "× r" are fractions of the boss's `size` (its bounding radius).
+export const OFFICER = {
+  // Movement: it flies where it faces, circling the ship at a standoff.
+  speed:        38,    // px/s cruise
+  lateSpeed:    52,    // px/s after the liquidation (33%)
+  turnRate:     0.7,   // rad/s
+  steer:        1.2,   // per s: how quickly its velocity follows its heading
+  standoff:     230,   // px from the ship it likes to cruise at
+  standoffBand: 60,    // px either side of the standoff where it cruises tangentially
+  // Hull hitbox: a capsule along its heading (bullets and ramming).
+  hullSpine:    0.55,  // × r: half-length of the capsule's spine
+  hullBeam:     0.30,  // × r: capsule radius
+  // The hostile takeover beam, from the dish on the bow: charge (aim line), then lock.
+  beam: {
+    cooldown:     6,     // s between locks
+    lateCooldown: 3.5,   // s between locks from 66%
+    firstDelay:   3,     // s after it warps in before the first charge
+    charge:       1.2,   // s of aim line before it fires
+    range:        320,   // px from the dish: it only fires at a ship this close
+    breakRange:   400,   // px from the dish: the lock snaps past this
+    duration:     3.5,   // s a lock lasts
+    drainRate:    5,     // § per s taken from the bank while locked
+    // The tow reels the ship in toward the yacht and holds it at holdDist from its
+    // centre (clear of the hull, in front of the guns), easing off over holdSoft.
+    pull:         150,   // px/s² (ship thrust is 250+: it can be outflown)
+    holdDist:     170,   // px from the yacht's centre
+    holdSoft:     40,    // px
+    // Collections: the bank is at 0 or below, so each § drained becomes debt (the
+    // bank goes negative). The lock can't be outflown (no breakRange, and a spring
+    // that grows with distance beats any thrust tier); shoot the dish or wait it out.
+    debtPull:     260,   // px/s² beyond holdDist
+    debtSpring:   3,     // extra px/s² per px beyond holdDist
+    debtExtend:   1.5,   // s added to the lock when it goes into collections
+    debtColor:    '#f44',
+    slipSize:     [8, 5], // px: the IOU slips flowing down the beam to the ship
+    popup: {             // a "-§N" rising off the ship per debt tick
+      rise: 35,          // px/s
+      life: 0.9,         // s
+      font: 'bold 12px "Courier New", monospace',
+    },
+    color:        '#fd4',
+    chargeDash:   [4, 6],
+    width:        12,    // px half-width of the beam at the ship
+    alpha:        0.55,
+    glyphs:       5,     // coins drawn flowing up the beam
+    glyphSpeed:   1.4,   // beam lengths per s
+    glyphRadius:  4,
+  },
+  dish: { x: 0.66, y: 0, radius: 13, hp: 6, repairTime: 6, color: '#fd4' },
+  // The vault: its budget (§) buys contractors. Shown on the hull as a counter.
+  vault: {
+    x: -0.52, y: 0, radius: 19, hp: 14,
+    color:       '#fd4',
+    start:       30,    // § it arrives with
+    spillPerHit: 2,     // § knocked loose per hit on the vault
+    font:        'bold 11px "Courier New", monospace',
+    textColor:   '#fd4',
+  },
+  // Deck guns, port and starboard. Aimed shots; from 66% a spread.
+  guns: {
+    x: 0.08, y: 0.30, radius: 9, hp: 5,
+    interval:     2.0,   // s between volleys
+    lateInterval: 1.5,
+    range:        460,   // px: only fires at a ship this close
+    lateSpread:   3,     // shots per volley from 66%
+    spreadArc:    0.3,   // rad between spread shots
+    bulletSpeed:  240,
+    bulletColor:  '#fd4',
+    color:        '#fd4',
+  },
+  // Paid security: contractors warp in near the yacht, bought from the vault.
+  security: {
+    firstDelay:  5,     // s after it warps in before the first purchase
+    interval:    7,     // s between purchases
+    max:         3,     // live contractors it will pay for at once
+    lateMax:     5,     // ... during the liquidation
+    orderDist:   150,   // px from the yacht they arrive
+    minShipDist: 180,   // px: never closer than this to the ship
+    landTime:    1.6,   // s an order counts as live before it lands (≥ ARRIVAL.flare.time)
+    buySparks:   6,     // gold sparks off the vault per purchase
+    menu: [
+      { kind: 'enemy',  cost: 10, weight: 3, entry: { speed: 75, shotInterval: 0.8, hp: 1, minCoins: 1, maxCoins: 2 } },
+      { kind: 'bomber', cost: 25, weight: 1, entry: { minCoins: 3, maxCoins: 5 } },
+    ],
+  },
+  leakChance: 0.35,  // per hull hit: one coin knocked loose
+  interest:   1.5,   // × what it still owes when it dies (payback); not on debt, which
+                     // pays back exactly, so debt can't be farmed
+  payoutMaxCoins: 40, // a payout or spill above this many § comes partly as platinum
+  // Look.
+  hullColor:   '#fd4',
+  windowColor: '#ffe9a0',
+  flameColor:  '#f84',   // the logo (a handshake on fire) and the engines
+  armourColor: '#a83',   // dish while rebooting
 };
 
 export const CIVILIAN = {

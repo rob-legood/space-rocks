@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Boss } from '../../src/entities/boss.js';
 import { createBoss, BOSS_CLASSES } from '../../src/entities/bosses/index.js';
-import { BOSS } from '../../src/config.js';
+import { BOSS, OFFICER } from '../../src/config.js';
 
 const bounds = { width: 800, height: 600 };
 const step = (boss, seconds, dt = 1 / 60) => {
@@ -30,9 +30,9 @@ test('Boss: roster look, defaults and phases sorted high to low', () => {
 });
 
 test('createBoss: an unbuilt boss falls back to the base class', () => {
-  const b = createBoss('officer', 10, 20, { hp: 7 });
+  const b = createBoss('inquisitor', 10, 20, { hp: 7 });
   assert.equal(b.constructor, Boss);
-  assert.equal(b.name, 'officer');
+  assert.equal(b.name, 'inquisitor');
   assert.equal(b.hp, 7);
   class Custom extends Boss {}
   BOSS_CLASSES.test = Custom;
@@ -147,4 +147,44 @@ test('Boss: placeholder behaviour fires on its interval', () => {
   b.shotTimer = 0.5;
   step(b, 1.01);
   assert.equal(b.takeShots().length, 2);
+});
+
+test('Officer: the hull hitbox is a capsule along its heading', () => {
+  const b = createBoss('officer', 400, 300, { size: 100 });
+  b.angle = 0;
+  const at = (x, y) => b.overlaps({ pos: { x, y }, radius: 1 }, bounds);
+  const reach = 100 * (OFFICER.hullSpine + OFFICER.hullBeam);
+  assert.ok(at(400 + reach - 5, 300), 'near the bow tip');
+  assert.ok(!at(400, 300 + 100 * OFFICER.hullBeam + 5), 'just off the beam');
+  assert.ok(!at(400, 300 + 90), 'inside the bounding circle but off the hull');
+  b.angle = Math.PI / 2;
+  assert.ok(at(400, 300 + reach - 5), 'turned with its heading');
+});
+
+test('Officer: drained § fill the vault, spills come off what it owes', () => {
+  const b = createBoss('officer', 400, 300, { size: 100 });
+  b.deposit(10);
+  assert.equal(b.owed, 10);
+  assert.equal(b.budget, OFFICER.vault.start + 10);
+  b._spill(4, b.pos);
+  assert.equal(b.owed, 6);
+  assert.equal(b.budget, OFFICER.vault.start + 6);
+  const loot = b.takeEvents().find(e => e.type === 'loot').loot;
+  assert.equal(loot.minCoins, 4);
+});
+
+test('Officer: debt pays back exactly, drained § with interest', () => {
+  const b = createBoss('officer', 400, 300, { size: 100 });
+  b.deposit(10, 0);
+  b.deposit(0, 37);
+  assert.equal(b.debt, 37);
+  assert.equal(b.budget, OFFICER.vault.start + 10, 'debt never fills the vault');
+  b.warpTimer = 0;
+  b.phases = []; // no liquidation spill: only the death payback
+  b.hit(b.hp, { force: true });
+  // The last loot event: the hit itself may knock a leak coin loose first.
+  const loot = b.takeEvents().filter(e => e.type === 'loot').at(-1).loot;
+  const worth = loot.minCoins + loot.minPlatinum * 5;
+  assert.equal(worth, Math.ceil(10 * OFFICER.interest) + 37);
+  assert.ok(loot.minCoins <= OFFICER.payoutMaxCoins);
 });
