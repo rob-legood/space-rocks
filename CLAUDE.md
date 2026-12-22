@@ -21,7 +21,7 @@ npm run build          # production bundle to dist/
 - **Toroidal world:** wrap with `wrap()`, draw with `drawAtWrappedPositions()`, and collide with `circlesOverlap(a, b, this.bounds)`.
 - **Input:** consume one-shot keys every frame in every state, even ones the state ignores, so presses don't replay later.
 - **Canvas state:** wrap any style change (stroke colour, alpha, font) in `ctx.save()` / `ctx.restore()`.
-- **New state arrays** must be initialised in the constructor, `_resetGame` **and** `_advanceLevel`.
+- **New state arrays** are initialised in `Game._clearField()`, which runs for a new game, a new level and GAME OVER. The smoke test fails if one is missing there.
 - **Unbuilt spawn types are skipped.** A spawn type the game doesn't handle reaches the asteroid fallback in `_spawnInitialAsteroids`, which logs a console warning and skips it, so the level loads without it. `check:levels` lists the levels affected (planned types warn; any other unknown type is an error).
 - Commit message style: `vX.Y.Z Short description`. A minor bump is for a new feature or entity; a patch bump is for fixes. In the same commit, run `npm version X.Y.Z --no-git-tag-version` so `package.json` and the lockfile match the message. The title screen shows that version.
 
@@ -38,7 +38,9 @@ npm run build          # production bundle to dist/
 ```
 src/
   main.js          entry. Dev only: ?level=N, window.__game
-  game.js          everything else: state machine, spawning, update/collision passes, render, HUD, station (~2.8k lines; grep for section comments)
+  game.js          the Game class: state machine, spawning, update/collision passes, render, HUD (~3.1k lines; grep for section comments)
+  station.js       Game mixin: the space station (docking, story window, upgrade doors)
+  effects.js       Game mixin: particles, debris, explosions, the salvage beam
   intro.js         campaign intro: captain's log text box, scripted cinematic, title card
   config.js        all tunables, one UPPERCASE export per system
   levels.js        INTRO_TEXT, LEVELS[50], LEVEL_ZERO dev sandbox (Shift+0 on title screen), getLevel(n), ENDGAME_TEXT
@@ -47,9 +49,11 @@ src/
   audio.js         procedural Web Audio sound effects (play*())
   music.js         procedural look-ahead sequencer, TRACKS, playMusic/stopMusic
   entities/        ship, bullet, asteroid, enemy, drone, stealth, bomber, cargo, mine,
-                   comet, blackhole, plasmacloud, civilian, wormhole, starfield,
+                   comet, blackhole, plasmacloud, civilian, wormhole, starfield, doppel,
+                   salvage, beacon, shield (a component others wear),
                    boss (shared boss framework), bosses/ (per-boss classes + registry)
-  utils/           vector.js, canvas.js (drawPolygon, drawAtWrappedPositions, wrap), collision.js
+  utils/           vector.js, canvas.js (drawPolygon, drawAtWrappedPositions, wrap), collision.js,
+                   story.js (the story`` tag for level text)
 scripts/           check-levels.mjs, level-data.mjs, screenshot.mjs
 tests/             unit/*.test.mjs (node:test), smoke.mjs, harness.mjs (Playwright + Vite)
 .claude/           settings.json (shared permissions + hook), hooks/, skills/

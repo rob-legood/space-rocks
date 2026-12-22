@@ -44,7 +44,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      # Pull requests stop here: they are tested and built, but only a push to main deploys.
       - name: Deploy to Cloudflare Pages
+        if: github.event_name == 'push'
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}

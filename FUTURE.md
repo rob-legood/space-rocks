@@ -56,7 +56,7 @@ The rock-eating mining vessel is built: distraction, swallowing whole, the maw w
 - **Death flavour:** the hull doesn't visibly split yet; it uses the shared blasts and spills its loot as it starts dying. A split into two drifting halves would match the design.
 - **Hit feedback:** a hit on its shut hull clinks like a shield. A distinct metal clang, and sparks on the armour, would teach "shut means armoured" faster.
 
-### L15 The Tug (built, not yet released)
+### L15 The Tug (shipped)
 The gravity structure is built: the breathing PULL/VENT/PUSH field, the orbiting ring it throws, bullet bending, the towed black hole cut loose at 66%, radiator fins, the 33% runaway, trawling for rocks, the collapse that crushes the ring and the hole, and the broken-transmission taunts (LEVELS.md). Follow-ups:
 - **Playtest and retune:** hp 35, size 90, the cycle lengths (5 / 1.5 / 2 s, ×0.7 after 66%), the field forces (ship pull 95, push 140, bullet bend 260), the ring radius and throw speed, the cable length (280) and the freed hole's drift, fin hp 4, the runaway ramp, and the trawl floor/budget (3 / 8) are first guesses. Watch that L15's 4 starting rocks give it enough of a ring, and that the free hole doesn't park somewhere unfair.
 - **Push and pull, the next steps if they still feel weak:** the flatter falloff, the PUSH kick, colours by mode, dust streaks and the 0.8 s warning are built (2026-12-20). Not yet tried:
@@ -67,7 +67,7 @@ The gravity structure is built: the breathing PULL/VENT/PUSH field, the orbiting
 - **Jammed HUD:** L14's interference could make the score and § digits flicker to static while it lives. Only the taunts are jammed so far.
 - **Death flavour:** the collapse crushes the ring and the hole into the core, but the hull itself uses the shared blasts. An inward-collapsing hull (rings shrinking to a point) would sell "the field collapsed".
 
-### L20 The Acquisitions Officer (built, not yet released)
+### L20 The Acquisitions Officer (shipped)
 The CEO's yacht is built: the takeover beam that drains the bank, the vault and its paid security, the deck guns, coin leaks, the 66% spreads, the 33% liquidation, the payback with interest, and the arrival, lock, vault and defeat taunts ("I have a non-compete with God.") (LEVELS.md). Follow-ups:
 - **Playtest and retune:** hp 50, size 115, the standoff (230 px), the beam (range 320, pull 150, 5 §/s for 3.5 s, cooldown 6 / 3.5 s), the vault (start §30, 14 hp, 2 § per hit), the contractor prices and cap (§10 enemy, §25 bomber, 3 live), the gun cadence and the 35% leak chance are first guesses. Watch whether the drain stings enough to make the beam worth dodging, and whether a player with an empty bank shrugs it off.
 - **Debt and collections, check after playtesting** (built: a lock on an empty bank books debt, the bank goes negative, collections can't be outflown, debt is paid back exactly at death). Watch for:

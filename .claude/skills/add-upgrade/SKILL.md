@@ -11,7 +11,7 @@ Task: $ARGUMENTS
 ## Read first
 1. `UPGRADE.md`: schema and the current upgrades with their tier tables.
 2. `src/upgrades.json`.
-3. In `src/game.js`: `_getUpgradeValue` and the "Station upgrade doors" section (`_doorOffer`, `_selectDoor`, `_renderDoors`), plus every existing call site of `_getUpgradeValue(` (grep for it) to see the wiring pattern.
+3. `_getUpgradeValue` in `src/game.js` and the "Station upgrade doors" section of `src/station.js` (`_doorOffer`, `_selectDoor`, `_renderDoors`), plus every existing call site of `_getUpgradeValue(` (grep for it) to see the wiring pattern.
 4. The relevant constant in `src/config.js`. Tier 0 should normally equal today's config value, so the free default doesn't change game feel.
 
 ## Steps

@@ -11,7 +11,7 @@ Task: $ARGUMENTS
 ## Read first
 1. `SONGS.md`: sequencer architecture, the note tuple format `[freq, dur, vol, type]`, the existing tracks and the state diagram.
 2. `src/music.js`: the `TRACKS` object, `playMusic` and `stopMusic`.
-3. Existing `playMusic(` call sites in `src/game.js` (grep), to see where tracks switch.
+3. Existing `playMusic(` call sites in `src/game.js` and `src/station.js` (grep), to see where tracks switch.
 
 ## Steps
 1. Add a `name: { stepTime, steps[] }` entry to `TRACKS` in `src/music.js`. `steps` loop continuously; `[]` is a rest; several tuples in one step play together. Keep each note's `dur` ≤ `stepTime`, and keep volumes in line with the existing tracks (they share one master bus).

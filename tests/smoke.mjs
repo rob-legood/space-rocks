@@ -223,7 +223,7 @@ try {
     else console.log('ok    boss: arrival, music, armour, phases, death sequence, loot, level complete; doppel bar');
   }
 
-  // --- 1f. Regressions: black-hole respawns, lost focus, low frame rates, loop errors
+  // --- 1f. Dying, and regressions: black-hole respawns, lost focus, low frame rates, loop errors
   {
     const check = async (name, fn) => {
       const error = await fn().catch((e) => e.stack || String(e));
@@ -258,6 +258,54 @@ try {
       for (let i = 0; i < 60; i++) g.update(1 / 60);
       if (g._lives !== lives - 1) return 'not killed once invulnerability ran out';
       return null;
+    }));
+
+    await check('death: respawn, then GAME OVER, then a clean new game', async () => {
+      const error = await page.evaluate(() => {
+        const g = window.__game;
+        const step = (s) => { for (let i = 0; i < s * 60; i++) { g.update(1 / 60); g.render(); } };
+        const crash = () => { // park a rock on the ship; nothing else in play
+          const rock = g.asteroids[0];
+          g.asteroids = [rock];
+          rock.vel = { x: 0, y: 0 };
+          rock.pos = { ...g.ship.pos };
+          g._invulnTimer = 0;
+          g.update(1 / 60);
+          rock.pos = { x: 5, y: 5 };
+        };
+        g._resetGame(1);
+        g._state = 'playing';
+        g._pendingEnemySpawns = [];
+        const lives = g._lives;
+        crash();
+        if (g._lives !== lives - 1 || !g.ship.dead) return `after a crash: ${g._lives} of ${lives} lives, dead ${g.ship.dead}`;
+        step(1);
+        if (g.ship.dead || g._state !== 'playing') return 'the ship did not come back';
+        if (!(g._invulnTimer > 0)) return 'it came back without invulnerability';
+        g._lives = 1;
+        g._spawnHostile('enemy', 700, 500, {});
+        g._spawnCoins({ x: 700, y: 500 }, 3);
+        crash();
+        if (g._state !== 'gameover') return `state '${g._state}' after the last life`;
+        if (g._enemies.length || g._coins.length) return 'hostiles or pickups survived GAME OVER';
+        if (!g.asteroids.length || !g._fragments.length) return 'the GAME OVER backdrop is empty';
+        step(1);
+        return null;
+      });
+      if (error) return error;
+      await page.keyboard.press('Space');
+      await page.waitForFunction(() => window.__game._state === 'splash', null, { timeout: 5000 });
+      return page.evaluate(() => (window.__game._fragments.length || window.__game._lives < 2 ? 'the new game was not reset' : null));
+    });
+
+    // Every array on the game is per-level state, so a new one must be added to _clearField.
+    await check('clear field: empties every array on the game', () => page.evaluate(() => {
+      const g = window.__game;
+      const keys = Object.keys(g).filter((k) => Array.isArray(g[k]) && k !== '_roomIntroQueue'); // the station's own
+      for (const k of keys) g[k] = [{ pos: { x: 0, y: 0 } }];
+      g._clearField();
+      const left = keys.filter((k) => g[k].length);
+      return left.length ? `still holding something: ${left.join(', ')}` : null;
     }));
 
     await check('focus: losing it releases held keys and pauses', async () => {

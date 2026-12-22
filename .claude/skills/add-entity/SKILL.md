@@ -14,7 +14,7 @@ Follow the pattern of the closest existing entity. Good references are `src/enti
 ## Read first
 - The closest reference entity file, and its config block in `src/config.js`.
 - In `src/game.js`, grep for that entity's array (e.g. `_plasmaClouds`) and read only ~15 lines around each hit.
-  Don't read game.js top to bottom: it is ~3k lines and the grep finds all 8–10 wiring points.
+  Don't read game.js top to bottom: it is ~3.1k lines and the grep finds all 8–10 wiring points.
 - The levels that will spawn it (`LEVELS.md` / `src/levels.js`).
 
 ## Checklist (every item, in this order)
@@ -22,10 +22,10 @@ Follow the pattern of the closest existing entity. Good references are `src/enti
 2. **Class:** create `src/entities/<name>.js` exposing `pos`, `radius`, `update(dt, bounds)` (calls `wrap`) and `draw(ctx, bounds)` (uses `drawAtWrappedPositions`). Spawn options are passed as `opts`, with defaults taken from config.
 3. **game.js:**
    - import the class and the config block
-   - initialise the array in the constructor, `_resetGame` **and** `_advanceLevel` (all three, or entities leak between levels)
+   - initialise the array in `_clearField()` (the smoke test fails if it's missing there)
    - add an `else if (entry.type === '<name>')` branch in `_spawnInitialAsteroids`, using the safe-radius placement loop
    - update pass in `update()`
-   - collision passes with `circlesOverlap(a, b, this.bounds)`: player bullets, ship (respect `ship.dead` and `_invulnTimer`), free civilians if hostile
+   - collision passes with `circlesOverlap(a, b, this.bounds)`: player bullets (`_shootHostiles` + `_reap`, or `_shootTargets` if one hit destroys it), ship (add it to the `touching(...)` list, which respects `ship.dead` and `_invulnTimer`), free civilians if hostile (`_strikeCivilians`)
    - render call in `render()`, ordered sensibly against the other layers
    - if it must be destroyed to finish the level, add it to the level-complete condition (`// Level complete:` in `update()`)
    - if it's an enemy, review the `playMusic('enemy' | 'playing')` switching

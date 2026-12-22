@@ -1,4 +1,4 @@
-import { LOOP, CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, PAUSE, TITLE_MENU, EXPLOSION, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, DOPPEL, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON, SHIELD, ROOM_INTRO, BOSS, ARENA, DEV_JUMP, JUICE, ROCK_BREAK, ARRIVAL } from './config.js';
+import { LOOP, CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, WARP, WORMHOLE, PAUSE, TITLE_MENU, EXPLOSION, SHIP, BULLET, MAGNET, ENEMY, STEALTH, BOMBER, DRONE, DOPPEL, MINE, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON, SHIELD, BOSS, ARENA, DEV_JUMP, JUICE, ARRIVAL } from './config.js';
 import UPGRADES from './upgrades.json';
 import { version } from '../package.json'; // shown on the title screen; Vite inlines only this field
 import { getLevel, LEVELS } from './levels.js';
@@ -25,24 +25,21 @@ import { Wormhole } from './entities/wormhole.js';
 import { Starfield } from './entities/starfield.js';
 import { Input } from './input.js';
 import { circlesOverlap } from './utils/collision.js';
-import { dialogPrompt, drawAtWrappedPositions, drawPolygon, paginateLines, wrap, wrapText } from './utils/canvas.js';
+import { drawAtWrappedPositions, drawPolygon, wrap } from './utils/canvas.js';
 import {
   playFire, playBang, playExplosion, playEnemyExplosion, playHit, playShieldHit, playShieldPop, playShieldBounce,
-  playCoinCollect, playCoinDestroy, playCargoDestroy, playEnemyFire,
-  playStealthFire, playStealthDestroy, playDroneDestroy,
-  playDoppelFire, playDoppelLearn, playBossPhase,
-  playWhipCrack, playRockVent, playLasso, playTetherSnap,
-  playChomp, playGrind, playBelch, playGutBurst, playGulp, playGravityPull, playGravityPush, playGravityWarn, playImplode,
-  playMissileLaunch, playMissileExplode, playBomberDestroy,
-  playWarpOut, playWarpIn, playRiftOpen,
-  playCivilianWarp, playCivilianDestroy, playCivilianAttach, playSalvageComplete,
-  startSalvageHum, stopSalvageHum, setSalvageHumProgress,
-  playBeaconPing, playBeaconSpring, playBeaconJackpot,
-  playMenuNav, playMenuSelect, playMenuDeny, playDoorOpen, playDoorBuzz, playBayRumble, playArenaExpand, playSparkCrackle, playShellBreak,
-  playBeamCharge, playBeamLock, playKaching, playCoinDrain, playDebtStamp, playDebtTick,
-  startThrust, stopThrust,
+  playCoinCollect, playCargoDestroy, playEnemyFire, playStealthFire, playStealthDestroy, playDroneDestroy,
+  playDoppelFire, playDoppelLearn, playBossPhase, playWhipCrack, playRockVent, playLasso, playTetherSnap,
+  playChomp, playGrind, playBelch, playGutBurst, playGulp, playGravityPull, playGravityPush, playGravityWarn,
+  playImplode, playMissileLaunch, playMissileExplode, playBomberDestroy, playWarpOut, playWarpIn, playRiftOpen,
+  playCivilianWarp, playCivilianDestroy, playCivilianAttach, playSalvageComplete, startSalvageHum,
+  stopSalvageHum, setSalvageHumProgress, playBeaconPing, playBeaconSpring, playBeaconJackpot, playMenuNav,
+  playMenuSelect, playArenaExpand, playSparkCrackle, playShellBreak, playBeamCharge, playBeamLock, playKaching,
+  playCoinDrain, playDebtStamp, playDebtTick, startThrust, stopThrust,
 } from './audio.js';
 import { playMusic, stopMusic, setMusicLevel, hasTrack } from './music.js';
+import { withStation, LAUNCH_DOOR } from './station.js';
+import { withEffects } from './effects.js';
 
 // Sounds a boss can ask for with an { type: 'sfx', name, args? } event.
 const BOSS_SOUNDS = {
@@ -71,110 +68,26 @@ const BOSS_SOUNDS = {
 // Placed hostiles: with no spawn times they still warp in at the start (ARRIVAL.startMinTime).
 const WARP_IN_TYPES = ['stealth', 'drone', 'bomber', 'doppel'];
 const PLACED_TYPES = ['cargo', 'salvage', 'mine', 'comet', 'blackhole', 'plasmacloud', 'beacon', 'civilian', 'stealth', 'drone', 'bomber', 'doppel'];
-const LAUNCH_DOOR = -1; // _doorIndex when the dock pane (LAUNCH) is selected, above the door grid
 
-export class Game {
+export class Game extends withStation(withEffects(class {})) {
   // opts.startLevel: begin every new game on this level (dev/testing; see main.js).
   constructor(canvas, { startLevel } = {}) {
+    super();
     this._startLevel = startLevel;
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.canvas.width = CANVAS.width;
     this.canvas.height = CANVAS.height;
 
-    this.bounds = { width: CANVAS.width, height: CANVAS.height };
     this.starfield = new Starfield();
     this.input = new Input();
     const pauseAway = () => { if (!this._paused && PAUSE.states.includes(this._state)) this._pause(); };
     document.addEventListener('visibilitychange', () => { if (document.hidden) pauseAway(); });
     window.addEventListener('blur', pauseAway);
-    this.ship = new Ship(CANVAS.width / 2, CANVAS.height / 2);
-    this.bullets = [];
-    this._fragments = [];
-    this._particles = [];
-    this._coins            = [];
-    this._coinParticles    = [];
-    this._platinum         = [];
-    this._platinumParticles= [];
-    this._dilithium        = [];
-    this._hitParticles  = [];
-    this._enemies             = [];
-    this._enemyBullets        = [];
-    this._pendingEnemySpawns  = [];
-    this._arrivals            = []; // delayed spawns foreshadowing their arrival (rift / flare)
-    this._drones              = [];
-    this._stealth             = [];
-    this._stealthFragments    = [];
-    this._debris              = []; // hostile death: spinning hull segments
-    this._flashes             = []; // hostile death: brief white flash rings
-    this._bombers             = [];
-    this._missiles            = [];
-    this._bomberFragments     = [];
-    this._doppels             = [];
-    this._bosses              = [];
-    this._bossBar             = null; // HP bar state (see _updateBossBar)
-    this._bossMessage         = null; // { text, prefix, timer } boss taunt banner
-    this._slowMo              = 0;    // real s left of the boss-death slow-mo
-    this._arena               = null; // boss arena pull-back: { t } once the world has grown (see _expandArena)
-    this._shake               = 0;    // px of rock-break screen shake, decaying (JUICE.shake)
-    this._shakeT              = 0;    // shake clock (freezes while paused)
-    this._hitStop             = 0;    // real s of hit-stop left (JUICE.hitStop)
-    this._coinChain           = 0;    // pickups chained so far (JUICE.coinChain)
-    this._coinChainTimer      = 0;    // s left to extend the chain
-    this._cargos              = [];
-    this._splinterParticles   = [];
-    this._mines               = [];
-    this._shockwaves          = [];
-    this._comets              = [];
-    this._cometTrail          = [];
-    this._blackholes          = [];
-    this._plasmaClouds        = [];
-    this._inPlasma            = false;
-    this._plasmaExposure      = 0;
-    this._civilians           = [];
-    this._salvage             = [];
-    this._beacons             = [];
-    this._salvageMessage      = null; // { text, timer } data-core banner
-    this._shopMessage         = null; // { text, timer } station 'insufficient funds' banner
-    this._roomIntro           = null; // { door, age, leaving } the room-intro window, or null
-    this._roomIntroQueue      = [];   // doors opened together, waiting their turn in the window
-    this._paused              = false; // pause overlay (see PAUSE); the state underneath is frozen
-    this._pauseIndex          = 0;
-    this._score        = 0;
-    this._lives       = HUD.lives;
-    this._warpPhase   = 'none'; // 'none' | 'out' | 'in'
-    this._warpTimer   = 0;
-    this._invulnTimer   = INVULN.invulnDuration;
-    this._wasThrusting  = false;
-    this._state     = 'splash';
     this._menuIndex = 0;
-    this._intro     = null; // campaign intro while _state === 'intro' (src/intro.js)
-    this._level         = this._startLevel ?? 1;
-    this.asteroids = this._spawnInitialAsteroids(this._level);
-    this._enterTimer    = 0;
-    this._exitTimer     = 0;
-    this._exitFrom      = { x: 0, y: 0 }; // ship position when it touched the exit wormhole
-    this._exitDelta     = { x: 0, y: 0 }; // wrapped offset from there to the wormhole centre
-    this._entryWormhole = null;
-    this._exitWormhole  = null;
 
-    this._stationPhase     = 'docking';
-    this._stationTimer     = 0;
-    this._storyOpen        = false; // story window up (it opens on arrival, over the docking animation)
-    this._storyPage        = 0;     // page of the story window showing
-    this._storyPages       = 1;     // its page count, set by _renderStoryPanel
-    this._doorIndex        = LAUNCH_DOOR; // selected: the dock pane (LAUNCH) or a door's grid slot
-    this._doorCol          = 0;    // grid column to return to when moving down from LAUNCH
-    this._doorConfirm      = null; // id of a locked door waiting for a second SPACE to buy it open
-    this._doorAnims        = {};   // door id → s since it started opening (negative = stagger wait)
-    this._doorFlickers     = {};   // door id → s since its power-on flicker started (negative = stagger wait)
-    this._bayOpenT         = null; // s since the bay blast door started opening, or null when not opening
-    this._revealedDoors    = {};   // door id → true once shown named (and opened, unless pay-to-open)
-    this._paidDoors        = {};   // door id → true once a pay-to-open door is bought open
-    this._upgradeState     = {};   // upgrade id → current tier index
-    this._lifePurchases    = 0;    // extra lives bought this run (raises the price)
-    this._fireTimer        = 999; // time since last shot; 999 allows immediate first shot
-    this._fireBuffer       = 0;   // s left on a buffered fire tap (BULLET.fireBuffer)
+    this._resetGame(); // every other per-run field gets its first value there
+    this._state = 'splash';
 
     this._devMode = false;
     this._jumpPicker = null; // Shift+J dev picker: { level, keepRun } while open
@@ -313,23 +226,6 @@ export class Game {
     ctx.restore();
   }
 
-  _spawnParticles(ship) {
-    const { pos, vel } = ship;
-    return Array.from({ length: PARTICLE.count }, () => {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = PARTICLE.minSpeed + Math.random() * (PARTICLE.maxSpeed - PARTICLE.minSpeed);
-      const lifespan = PARTICLE.minAge + Math.random() * (PARTICLE.maxAge - PARTICLE.minAge);
-      return {
-        pos:     { x: pos.x, y: pos.y },
-        vel:     { x: vel.x + Math.cos(angle) * speed, y: vel.y + Math.sin(angle) * speed },
-        age:     0,
-        maxAge:  lifespan,
-        radius:  PARTICLE.minRadius + Math.random() * (PARTICLE.maxRadius - PARTICLE.minRadius),
-        color:   PARTICLE.colors[Math.floor(Math.random() * PARTICLE.colors.length)],
-      };
-    });
-  }
-
   _killShip() {
     stopThrust();
     stopSalvageHum();
@@ -338,33 +234,9 @@ export class Game {
     if (this._lives <= 0) {
       stopMusic();
       playExplosion();
+      this._clearField({ keepBackdrop: true });
       this._fragments = Ship.explode(this.ship, FRAGMENT);
       this._particles = this._spawnParticles(this.ship);
-      this.bullets               = [];
-      this._coins                = [];
-      this._coinParticles        = [];
-      this._platinum             = [];
-      this._platinumParticles    = [];
-      this._dilithium            = [];
-      this._hitParticles         = [];
-      this._mines                = [];
-      this._shockwaves           = [];
-      this._comets               = [];
-      this._cometTrail           = [];
-      this._drones               = [];
-      this._stealth              = [];
-      this._stealthFragments     = [];
-      this._debris               = [];
-      this._flashes              = [];
-      this._bombers              = [];
-      this._missiles             = [];
-      this._bomberFragments      = [];
-      this._doppels              = [];
-      this._bosses               = [];
-      this._bossBar              = null;
-      this._bossMessage          = null;
-      this._slowMo               = 0;
-      this._civilians            = [];
       this.ship.radius = SHIP.size * 0.7;
       this.ship.dead = true;
       this._state = 'gameover';
@@ -396,6 +268,66 @@ export class Game {
     return best;
   }
 
+  // Empty the field: every hostile, hazard, pickup and effect, and the banners that go with
+  // them. The one place per-level state is initialised, for a new game, a new level and GAME
+  // OVER, so add new state arrays here. keepBackdrop: GAME OVER leaves the rocks, black holes
+  // and plasma clouds drifting behind the text, seen through the same camera.
+  _clearField({ keepBackdrop = false } = {}) {
+    if (!keepBackdrop) {
+      this.asteroids     = [];
+      this._blackholes   = [];
+      this._plasmaClouds = [];
+      this._arena        = null; // boss arena pull-back: { t } once the world has grown (see _expandArena)
+      this.bounds        = { width: CANVAS.width, height: CANVAS.height };
+      this._shake        = 0;    // px of rock-break screen shake, decaying (JUICE.shake)
+      this._shakeT       = 0;    // shake clock (freezes while paused)
+    }
+    // Hostiles and what they fire
+    this._enemies            = [];
+    this._enemyBullets       = [];
+    this._drones             = [];
+    this._stealth            = [];
+    this._bombers            = [];
+    this._missiles           = [];
+    this._doppels            = [];
+    this._bosses             = [];
+    this._bossBar            = null; // HP bar state (see _updateBossBar)
+    this._bossMessage        = null; // { text, prefix, timer } boss taunt banner
+    this._pendingEnemySpawns = [];
+    this._arrivals           = []; // delayed spawns foreshadowing their arrival (rift / flare)
+    // Everything else in play
+    this.bullets             = [];
+    this._cargos             = [];
+    this._salvage            = [];
+    this._salvageMessage     = null; // { text, timer } data-core banner
+    this._beacons            = [];
+    this._civilians          = [];
+    this._mines              = [];
+    this._shockwaves         = [];
+    this._comets             = [];
+    this._cometTrail         = [];
+    this._inPlasma           = false;
+    this._plasmaExposure     = 0;
+    // Pickups
+    this._coins              = [];
+    this._platinum           = [];
+    this._dilithium          = [];
+    this._coinChain          = 0;    // pickups chained so far (JUICE.coinChain)
+    this._coinChainTimer     = 0;    // s left to extend the chain
+    // Effects (src/effects.js)
+    this._fragments          = []; // the ship's hull, on GAME OVER
+    this._particles          = []; // ... and its explosion
+    this._platinumParticles  = [];
+    this._hitParticles       = [];
+    this._splinterParticles  = [];
+    this._stealthFragments   = [];
+    this._bomberFragments    = [];
+    this._debris             = []; // hostile death: spinning hull segments
+    this._flashes            = []; // hostile death: brief white flash rings
+    this._slowMo             = 0;  // real s left of the boss-death slow-mo
+    this._hitStop            = 0;  // real s of hit-stop left (JUICE.hitStop)
+  }
+
   // level: where the new game starts. Defaults to 1 (or ?level=N in dev);
   // the Shift+0 dev shortcut passes 0 for the LEVEL_ZERO sandbox.
   _resetGame(level = this._startLevel ?? 1) {
@@ -403,65 +335,16 @@ export class Game {
     stopSalvageHum();
     stopMusic();
     this._wasThrusting = false;
-    this._intro = null;
+    this._intro = null; // campaign intro while _state === 'intro' (src/intro.js)
     this.ship = new Ship(CANVAS.width / 2, CANVAS.height / 2);
-    this.bullets = [];
-    this._fragments = [];
-    this._particles = [];
-    this._coins            = [];
-    this._coinParticles    = [];
-    this._platinum         = [];
-    this._platinumParticles= [];
-    this._dilithium        = [];
-    this._hitParticles  = [];
-    this._enemies             = [];
-    this._enemyBullets        = [];
-    this._pendingEnemySpawns  = [];
-    this._arrivals            = []; // delayed spawns foreshadowing their arrival (rift / flare)
-    this._drones              = [];
-    this._stealth             = [];
-    this._stealthFragments    = [];
-    this._debris              = []; // hostile death: spinning hull segments
-    this._flashes             = []; // hostile death: brief white flash rings
-    this._bombers             = [];
-    this._missiles            = [];
-    this._bomberFragments     = [];
-    this._doppels             = [];
-    this._bosses              = [];
-    this._bossBar             = null; // HP bar state (see _updateBossBar)
-    this._bossMessage         = null; // { text, prefix, timer } boss taunt banner
-    this._slowMo              = 0;    // real s left of the boss-death slow-mo
-    this._arena               = null; // boss arena pull-back: { t } once the world has grown (see _expandArena)
-    this._shake               = 0;    // px of rock-break screen shake, decaying (JUICE.shake)
-    this._shakeT              = 0;    // shake clock (freezes while paused)
-    this._hitStop             = 0;    // real s of hit-stop left (JUICE.hitStop)
-    this._coinChain           = 0;    // pickups chained so far (JUICE.coinChain)
-    this._coinChainTimer      = 0;    // s left to extend the chain
-    this.bounds               = { width: CANVAS.width, height: CANVAS.height };
-    this._cargos              = [];
-    this._splinterParticles   = [];
-    this._mines               = [];
-    this._shockwaves          = [];
-    this._comets              = [];
-    this._cometTrail          = [];
-    this._blackholes          = [];
-    this._plasmaClouds        = [];
-    this._inPlasma            = false;
-    this._plasmaExposure      = 0;
-    this._civilians           = [];
-    this._salvage             = [];
-    this._beacons             = [];
-    this._salvageMessage      = null; // { text, timer } data-core banner
-    this._shopMessage         = null; // { text, timer } station 'insufficient funds' banner
-    this._roomIntro           = null; // { door, age, leaving } the room-intro window, or null
-    this._roomIntroQueue      = [];   // doors opened together, waiting their turn in the window
+    this._clearField();
     this._paused              = false; // pause overlay (see PAUSE); the state underneath is frozen
     this._pauseIndex          = 0;
     this._jumpPicker          = null;
     this.ship.radius = SHIP.size * 0.7;
     this._score        = level === 0 ? HUD.sandboxStartBucks : 0;
     this._lives       = HUD.lives;
-    this._warpPhase     = 'none';
+    this._warpPhase     = 'none'; // 'none' | 'out' | 'in'
     this._warpTimer     = 0;
     this._invulnTimer   = INVULN.invulnDuration;
     this._level         = level;
@@ -474,45 +357,25 @@ export class Game {
     this._exitWormhole  = null;
     this._stationPhase     = 'docking';
     this._stationTimer     = 0;
-    this._storyOpen        = false;
-    this._storyPage        = 0;
-    this._storyPages       = 1;
-    this._doorIndex        = LAUNCH_DOOR;
-    this._doorCol          = 0;
-    this._doorConfirm      = null;
-    this._doorAnims        = {};
-    this._doorFlickers     = {};
-    this._bayOpenT         = null;
-    this._revealedDoors    = {};
-    this._paidDoors        = {};
-    this._upgradeState     = {};
-    this._lifePurchases    = 0;
-    this._fireTimer        = 999;
-    this._fireBuffer       = 0;
+    this._storyOpen        = false; // story window up (it opens on arrival, over the docking animation)
+    this._storyPage        = 0;     // page of the story window showing
+    this._storyPages       = 1;     // its page count, set by _renderStoryPanel
+    this._doorIndex        = LAUNCH_DOOR; // selected: the dock pane (LAUNCH) or a door's grid slot
+    this._doorCol          = 0;    // grid column to return to when moving down from LAUNCH
+    this._doorConfirm      = null; // id of a locked door waiting for a second SPACE to buy it open
+    this._doorAnims        = {};   // door id → s since it started opening (negative = stagger wait)
+    this._doorFlickers     = {};   // door id → s since its power-on flicker started (negative = stagger wait)
+    this._bayOpenT         = null; // s since the bay blast door started opening, or null when not opening
+    this._shopMessage      = null; // { text, timer } 'insufficient funds' banner
+    this._roomIntro        = null; // { door, age, leaving } the room-intro window, or null
+    this._roomIntroQueue   = [];   // doors opened together, waiting their turn in the window
+    this._revealedDoors    = {};   // door id → true once shown named (and opened, unless pay-to-open)
+    this._paidDoors        = {};   // door id → true once a pay-to-open door is bought open
+    this._upgradeState     = {};   // upgrade id → current tier index
+    this._lifePurchases    = 0;    // extra lives bought this run (raises the price)
+    this._fireTimer        = 999;  // time since last shot; 999 allows immediate first shot
+    this._fireBuffer       = 0;    // s left on a buffered fire tap (BULLET.fireBuffer)
     this._revealDoors(false); // ?level=N: doors unlocked by earlier levels start open
-  }
-
-  _startStation() {
-    stopThrust();
-    stopSalvageHum();
-    playMusic('station');
-    this._wasThrusting    = false;
-    this._stationPhase    = 'docking';
-    this._stationTimer    = 0;
-    this._storyOpen       = !!getLevel(this._level).storytext;
-    this._storyPage       = 0;
-    this._storyPages      = 1;
-    this._doorIndex       = LAUNCH_DOOR;
-    this._doorConfirm     = null;
-    this._doorAnims       = {};
-    this._doorFlickers    = {};
-    this._bayOpenT        = null;
-    this._shopMessage     = null;
-    this._roomIntro       = null;
-    this._roomIntroQueue  = [];
-    this.ship.vel  = { x: 0, y: 0 };
-    this.ship.dead = false;
-    this._state    = 'station';
   }
 
   // Blend a pickup's velocity toward the ship when it is within the magnet's
@@ -552,593 +415,6 @@ export class Game {
     const tier = this._upgradeState[id] ?? 0;
     if (def.type === 'single') return !!this._paidDoors[id]; // owned once bought open
     return def.levels[tier];
-  }
-
-  // ── Station upgrade doors ─────────────────────────────────────────────────
-  // A LAUNCH door over a SHOP.cols × SHOP.rows grid. Each door names its grid `slot`
-  // (upgrades.json); empty slots are ?????? placeholders. See UPGRADE.md.
-  _doorAt(slot) {
-    return UPGRADES.doors.find(d => d.slot === slot) ?? null;
-  }
-
-  // A door becomes available once its unlockLevel is cleared: at the station before the next level.
-  _isDoorAvailable(door) {
-    return !!door && this._level > door.unlockLevel;
-  }
-
-  _isDoorOpen(door) {
-    return !!door && !!this._revealedDoors[door.id] && (!door.unlockCost || !!this._paidDoors[door.id]);
-  }
-
-  // Name every door that has become available. When `animate`, each one powers on with a
-  // halogen flicker (staggered in grid order) and free doors then slide open; otherwise
-  // they simply appear (open if free). Pay-to-open doors show their price.
-  _revealDoors(animate) {
-    let delay = 0;
-    let flickerDelay = 0;
-    const newDoors = UPGRADES.doors
-      .filter(door => !this._revealedDoors[door.id] && this._isDoorAvailable(door))
-      .sort((a, b) => a.slot - b.slot);
-    // The first doors ever: the bay blast door rumbles open, and they light up after it.
-    if (animate && newDoors.length && this._bayClosed()) {
-      this._bayOpenT = 0;
-      flickerDelay = SHOP.bayOpenDuration + SHOP.bayBeat;
-      playBayRumble(SHOP.bayOpenDuration);
-    }
-    for (const door of newDoors) {
-      this._revealedDoors[door.id] = true;
-      if (!animate) continue;
-      this._doorFlickers[door.id] = -flickerDelay;
-      if (!door.unlockCost) {
-        // Panels part once the light is on, and no sooner than the open stagger.
-        this._doorAnims[door.id] = -Math.max(delay, flickerDelay + this._flickerLitTime());
-        delay += SHOP.openStagger;
-        this._queueRoomIntro(door);
-      }
-      flickerDelay += SHOP.flickerStagger;
-    }
-    if (delay > 0) playDoorOpen();
-  }
-
-  // The bay blast door is (at least partly) in the way: no door has been revealed yet,
-  // or it's still sliding open.
-  _bayClosed() {
-    return this._bayOpenT !== null || !UPGRADES.doors.some(d => this._revealedDoors[d.id]);
-  }
-
-  // How far the bay blast door is open, 0–1 (eased), or null once it's out of the way.
-  _bayOpenness() {
-    if (this._bayOpenT === null) return this._bayClosed() ? 0 : null;
-    const k = Math.min(1, this._bayOpenT / SHOP.bayOpenDuration);
-    return k * k * (3 - 2 * k); // smoothstep: heavy to start, heavy to stop
-  }
-
-  // s from the start of a door's flicker until it reaches full glow.
-  _flickerLitTime() {
-    return SHOP.flickerPattern.reduce((sum, [d]) => sum + d, 0) + SHOP.flickerRise;
-  }
-
-  // A door's power-on flicker at this moment: { lit, glow }, or null when it isn't
-  // flickering. lit false: the light is off and the door draws as ??????. glow 0–1 is
-  // the white halo drawn over the door.
-  _doorFlicker(door) {
-    const t = door && this._doorFlickers[door.id];
-    if (t === undefined || t === null) return null;
-    if (t < 0) return { lit: false, glow: 0 };
-    let at = 0;
-    for (const [d, level] of SHOP.flickerPattern) {
-      at += d;
-      if (t < at) return { lit: level > 0, glow: level };
-    }
-    const lastLevel = SHOP.flickerPattern[SHOP.flickerPattern.length - 1][1];
-    if (t < at + SHOP.flickerRise) {
-      const k = (t - at) / SHOP.flickerRise;
-      return { lit: true, glow: lastLevel + (1 - lastLevel) * k };
-    }
-    at += SHOP.flickerRise + SHOP.flickerHold;
-    if (t < at) return { lit: true, glow: 1 };
-    const k = Math.min(1, (t - at) / SHOP.flickerFade);
-    return { lit: true, glow: (1 - k) * (1 - k) }; // eases out
-  }
-
-  // What SPACE on an open door buys, as the door shows it: `level` is where it stands now
-  // (line 2) and `next` what `cost` buys (line 3). next is null when there's nothing left
-  // to buy, and `done` says what line 3 shows instead. The actual stat values stay hidden.
-  _doorOffer(door) {
-    if (door.type === 'life') {
-      const level = `${this._lives} ${this._lives === 1 ? door.item : door.items}`;
-      if (this._lives >= SHOP.maxLives) return { level, next: null, done: `MAX ${door.items.toUpperCase()}` };
-      return { level, next: `+1 ${door.item}`, cost: SHOP.lifeBaseCost + SHOP.lifeCostStep * this._lifePurchases };
-    }
-    const tier = this._upgradeState[door.id] ?? 0;
-    // A single purchase is bought by opening its door, so an open one is always owned.
-    if (door.type === 'single') return { level: SHOP.ownedText, next: null, done: SHOP.ownedLabel };
-    const level = `${SHOP.levelWord} ${tier + 1}`; // tier 0 (the free default) is Level 1
-    if (tier >= door.levels.length - 1) return { level, next: null, done: SHOP.maxLabel };
-    return { level, next: `${SHOP.levelWord} ${tier + 2}`, cost: door.costs[tier + 1] };
-  }
-
-  // Arrow keys move between doors (?????? ones too); up from the top row reaches LAUNCH.
-  _updateDoors(left, right) {
-    const { cols, rows } = SHOP;
-    const up   = this.input.consumeUp();
-    const down = this.input.consumeDown();
-    const fire = this.input.consumeFire();
-    const before = this._doorIndex;
-    if (this._doorIndex === LAUNCH_DOOR) {
-      if (down && !this._bayClosed()) this._doorIndex = this._doorCol; // the sealed bay blocks the grid
-    } else {
-      let r = Math.floor(this._doorIndex / cols);
-      let c = this._doorIndex % cols;
-      if (left)  c = (c - 1 + cols) % cols;
-      if (right) c = (c + 1) % cols;
-      if (down && r < rows - 1) r += 1;
-      if (up) r -= 1;
-      if (r < 0) {
-        this._doorCol   = c;
-        this._doorIndex = LAUNCH_DOOR;
-      } else {
-        this._doorIndex = r * cols + c;
-      }
-    }
-    if (this._doorIndex !== before) {
-      this._doorConfirm = null;
-      playMenuNav();
-    }
-    if (!fire) return;
-    if (this._doorIndex === LAUNCH_DOOR) {
-      playMenuSelect();
-      this._stationPhase   = 'launching';
-      this._stationTimer   = 0;
-      this._roomIntro      = null;
-      this._roomIntroQueue = [];
-      return;
-    }
-    this._selectDoor(this._doorAt(this._doorIndex));
-  }
-
-  _selectDoor(door) {
-    if (!door || !this._revealedDoors[door.id]) {
-      this._setShopMessage(SHOP.notAvailable);
-      playMenuDeny();
-      return;
-    }
-    if (!this._isDoorOpen(door)) {
-      // Pay-to-open: the first SPACE asks, the second buys.
-      if (this._doorConfirm !== door.id) {
-        this._doorConfirm = door.id;
-        this._shopMessage = null;
-        playMenuNav();
-        return;
-      }
-      this._doorConfirm = null;
-      if (this._spend(door.name, door.unlockCost)) {
-        this._paidDoors[door.id] = true;
-        this._doorAnims[door.id] = 0;
-        playDoorOpen();
-        this._showRoomIntro(door);
-      }
-      return;
-    }
-    const offer = this._doorOffer(door);
-    if (offer.next === null) { playMenuDeny(); return; }
-    if (!this._spend(door.name, offer.cost)) return;
-    if (door.type === 'life') {
-      this._lives += 1;
-      this._lifePurchases += 1;
-    } else {
-      this._upgradeState[door.id] = (this._upgradeState[door.id] ?? 0) + 1;
-    }
-  }
-
-  // Pays `cost` if the player can afford it; otherwise shows how much is missing.
-  _spend(name, cost) {
-    if (this._score >= cost) {
-      this._score -= cost;
-      playMenuSelect();
-      return true;
-    }
-    const sym = HUD.scoreSymbol;
-    this._setShopMessage(`${name} COSTS ${sym}${cost}. YOU NEED ${sym}${cost - this._score} MORE.`);
-    playMenuDeny();
-    return false;
-  }
-
-  // ── Room intro window ─────────────────────────────────────────────────────
-  // A door bought open replaces whatever intro is showing; doors that open together on
-  // arrival take turns. See ROOM_INTRO in config.js.
-  _showRoomIntro(door) {
-    if (!door.intro) return;
-    this._roomIntro = { door, age: 0, leaving: 0 };
-  }
-
-  _queueRoomIntro(door) {
-    if (!door.intro) return;
-    if (this._roomIntro) this._roomIntroQueue.push(door);
-    else this._showRoomIntro(door);
-  }
-
-  // Stays while the cursor is on its door and until the reading time is up, then fades out.
-  // Coming back to the door while it fades brings it back.
-  _updateRoomIntro(dt) {
-    const intro = this._roomIntro;
-    if (!intro) return;
-    intro.age += dt;
-    const readFor  = ROOM_INTRO.minTime + intro.door.intro.length * ROOM_INTRO.perChar;
-    const watching = this._doorAt(this._doorIndex) === intro.door;
-    if (intro.age < readFor || watching) { intro.leaving = 0; return; }
-    intro.leaving += dt;
-    if (intro.leaving < ROOM_INTRO.fadeOut) return;
-    this._roomIntro = null;
-    const next = this._roomIntroQueue.shift();
-    if (next) this._showRoomIntro(next);
-  }
-
-  // 0–1: how much of the window is showing (the title block shows through the rest).
-  _roomIntroAlpha() {
-    const intro = this._roomIntro;
-    if (!intro) return 0;
-    return Math.min(1, intro.age / ROOM_INTRO.fadeIn) * (1 - intro.leaving / ROOM_INTRO.fadeOut);
-  }
-
-  _renderRoomIntro(ctx, alpha) {
-    const R = ROOM_INTRO;
-    const { door } = this._roomIntro;
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle   = R.bg;
-    ctx.fillRect(R.x, R.y, R.w, R.h);
-    ctx.strokeStyle = R.border;
-    ctx.lineWidth   = 1.5;
-    ctx.strokeRect(R.x, R.y, R.w, R.h);
-
-    const innerX = R.x + R.pad;
-    const innerW = R.w - R.pad * 2;
-    let   curY   = R.y + R.pad - 4;
-    ctx.textAlign    = 'left';
-    ctx.textBaseline = 'top';
-    ctx.font         = R.headerFont;
-    ctx.fillStyle    = R.headerColor;
-    ctx.fillText(R.header.replace('{name}', door.name), innerX, curY);
-    curY += 20;
-    ctx.strokeStyle = R.ruleColor;
-    ctx.lineWidth   = 1;
-    ctx.beginPath();
-    ctx.moveTo(innerX, curY);
-    ctx.lineTo(innerX + innerW, curY);
-    ctx.stroke();
-    curY += 10;
-
-    // Shrink the font until the text fits, as the story panel does.
-    const bottom = R.y + R.h - R.pad + 4;
-    let size = R.fontSize;
-    let lines, lineHeight;
-    do {
-      ctx.font   = `${size}px "Courier New", monospace`;
-      lineHeight = Math.round(size * R.lineHeight);
-      lines      = wrapText(ctx, door.intro, innerW);
-    } while (curY + lines.length * lineHeight > bottom && --size >= R.fontMin);
-    ctx.fillStyle = R.textColor;
-    for (const line of lines) {
-      ctx.fillText(line, innerX, curY);
-      curY += lineHeight;
-    }
-    ctx.restore();
-  }
-
-  _setShopMessage(text) {
-    this._shopMessage = { text, timer: SHOP.messageDuration };
-  }
-
-  _doorRect(slot) {
-    const { cols, doorW, doorH, gapX, rowPitch, gridY } = SHOP;
-    const x0 = (CANVAS.width - (cols * doorW + (cols - 1) * gapX)) / 2;
-    return {
-      x: x0 + (slot % cols) * (doorW + gapX),
-      y: gridY + Math.floor(slot / cols) * rowPitch,
-      w: doorW,
-      h: doorH,
-    };
-  }
-
-  _renderDoors(ctx) {
-    const docked = this._stationPhase === 'docked';
-    const { cols, rows } = SHOP;
-
-    for (let slot = 0; slot < cols * rows; slot++) {
-      this._drawDoor(ctx, slot, docked && this._doorIndex === slot);
-    }
-
-    const bay = this._bayOpenness();
-    if (bay !== null) this._drawBayDoor(ctx, bay);
-
-    if (docked) this._renderDoorStatus(ctx);
-  }
-
-  _drawDoor(ctx, slot, selected) {
-    const door     = this._doorAt(slot);
-    const flicker  = this._doorFlicker(door);
-    // A door mid-flicker with its light off still looks unavailable.
-    const revealed = !!door && !!this._revealedDoors[door.id] && !(flicker && !flicker.lit);
-    const open     = revealed && this._isDoorOpen(door);
-    const { x, y, w, h } = this._doorRect(slot);
-
-    let openness = 0;
-    if (open) {
-      const t = this._doorAnims[door.id];
-      const k = t === undefined ? 1 : Math.max(0, Math.min(1, t / SHOP.openDuration));
-      openness = k * k * (3 - 2 * k); // smoothstep: panels ease out of and into the frame
-    }
-
-    const color = !revealed ? SHOP.hiddenColor
-      : !open ? SHOP.lockedColor
-      : STATION.borderColor;
-
-    ctx.save();
-    if (open && openness > 0) {
-      // Interior, revealed between the parting panels.
-      const gap = (w / 2) * openness;
-      ctx.beginPath();
-      ctx.rect(x + w / 2 - gap, y, gap * 2, h);
-      ctx.clip();
-      const offer = this._doorOffer(door);
-      const cx = x + w / 2;
-      ctx.textAlign    = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font      = SHOP.doorFont;
-      ctx.fillStyle = SHOP.nameColor;
-      ctx.fillText(door.stat, cx, y + h * 0.2);
-      ctx.font      = SHOP.labelFont;
-      ctx.fillStyle = SHOP.levelColor;
-      ctx.fillText(offer.level, cx, y + h * 0.5);
-      ctx.font = SHOP.costFont;
-      if (offer.next === null) {
-        ctx.fillStyle = SHOP.maxColor;
-        ctx.fillText(offer.done, cx, y + h * 0.8);
-      } else {
-        ctx.fillStyle = this._score >= offer.cost ? COIN.color : SHOP.poorColor;
-        ctx.fillText(`${HUD.scoreSymbol}${offer.cost} → ${offer.next}`, cx, y + h * 0.8);
-      }
-    }
-    ctx.restore();
-
-    this._drawDoorFrame(ctx, x, y, w, h, openness, selected ? SHOP.selectColor : color, selected, !(revealed && !open));
-
-    // Pay-to-open doors: padlock and price on the closed panels.
-    if (revealed && !open) {
-      const cx = x + w / 2;
-      ctx.save();
-      ctx.strokeStyle = SHOP.lockedColor;
-      ctx.fillStyle   = '#000';
-      ctx.lineWidth   = 1.5;
-      const ly = y + h * 0.3; // top of the padlock body
-      ctx.beginPath();
-      ctx.arc(cx, ly, 5, Math.PI, 0);
-      ctx.stroke();
-      ctx.fillRect(cx - 8, ly, 16, 11);
-      ctx.strokeRect(cx - 8, ly, 16, 11);
-      ctx.font         = SHOP.costFont;
-      ctx.textAlign    = 'center';
-      ctx.textBaseline = 'middle';
-      const label = `${HUD.scoreSymbol}${door.unlockCost}`;
-      const tw    = ctx.measureText(label).width;
-      ctx.fillRect(cx - tw / 2 - 3, y + h * 0.75 - 9, tw + 6, 18);
-      ctx.fillStyle = this._score >= door.unlockCost ? SHOP.lockedColor : SHOP.poorColor;
-      ctx.fillText(label, cx, y + h * 0.75);
-      ctx.restore();
-    }
-
-    // Name plate under the door.
-    ctx.save();
-    ctx.font         = SHOP.labelFont;
-    ctx.textAlign    = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle    = selected ? SHOP.selectColor : revealed ? color : SHOP.hiddenColor;
-    ctx.fillText(revealed ? door.name : SHOP.placeholder, x + w / 2, y + h + SHOP.labelGap);
-    ctx.restore();
-
-    if (flicker && flicker.glow > 0) this._drawDoorGlow(ctx, door, x, y, w, h, color, flicker.glow);
-  }
-
-  // The bay blast door over the whole grid, `openness` 0 (sealed) → 1: the top half
-  // slides up and the bottom half down, clipped to the bay so they vanish into its frame.
-  _drawBayDoor(ctx, openness) {
-    const first = this._doorRect(0);
-    const last  = this._doorRect(SHOP.cols * SHOP.rows - 1);
-    const pad = SHOP.bayPad;
-    const X = first.x - pad;
-    const Y = first.y - pad;
-    const W = last.x + last.w + pad - X;
-    const H = last.y + last.h + SHOP.labelGap + pad - Y;
-    const half = H / 2;
-    const slide = half * openness;
-
-    // Shudder while it grinds open, dying away as it slows.
-    let jy = 0;
-    if (this._bayOpenT !== null) {
-      const t = this._bayOpenT;
-      jy = SHOP.bayJitter * (1 - openness) * (Math.sin(t * 73) + Math.sin(t * 41)) / 2;
-    }
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(X, Y, W, H);
-    ctx.clip();
-    this._drawBayHalf(ctx, X, Y - slide + jy, W, half, true);
-    this._drawBayHalf(ctx, X, Y + half + slide + jy, W, half, false);
-    ctx.restore();
-  }
-
-  // One half of the bay blast door. `top`: the hazard band and label sit on its lower
-  // (seam) edge; otherwise on its upper edge.
-  _drawBayHalf(ctx, x, y, w, h, top) {
-    const band = SHOP.bayStripeBand;
-    const seamY = top ? y + h - band : y;  // top edge of the hazard band
-    ctx.save();
-    ctx.fillStyle = SHOP.bayFill;
-    ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = SHOP.bayColor;
-    ctx.lineWidth   = 1.5;
-    ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
-
-    // Panelling: four bays of plating, a rib across the middle of the half.
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    const inner = top ? { y0: y + 8, y1: seamY - 6 } : { y0: seamY + band + 6, y1: y + h - 8 };
-    for (let i = 1; i < 4; i++) {
-      const px = x + (w * i) / 4;
-      ctx.moveTo(px, inner.y0);
-      ctx.lineTo(px, inner.y1);
-    }
-    const midY = (inner.y0 + inner.y1) / 2;
-    ctx.moveTo(x + 8, midY);
-    ctx.lineTo(x + w - 8, midY);
-    ctx.stroke();
-
-    // Rivets along the outer edges.
-    ctx.fillStyle = SHOP.bayColor;
-    for (let rx = x + 14; rx < x + w - 8; rx += 36) {
-      for (const ry of [inner.y0 - 3, inner.y1 + 3]) {
-        ctx.beginPath();
-        ctx.arc(rx, ry, 1.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    // Hazard stripes on the seam edge.
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(x, seamY, w, band);
-    ctx.clip();
-    ctx.strokeStyle = SHOP.bayStripeColor;
-    ctx.lineWidth   = 5;
-    ctx.beginPath();
-    for (let sx = x - band; sx < x + w + band; sx += 14) {
-      ctx.moveTo(sx, seamY + band);
-      ctx.lineTo(sx + band, seamY);
-    }
-    ctx.stroke();
-    ctx.restore();
-    ctx.strokeStyle = SHOP.bayColor;
-    ctx.strokeRect(x, seamY, w, band);
-
-    // Stencilled label: the bay's name above the seam, its status below.
-    ctx.textAlign    = 'center';
-    ctx.textBaseline = 'middle';
-    const cx = x + w / 2;
-    if (top) {
-      ctx.font      = SHOP.bayLabelFont;
-      const ty = (midY + inner.y1) / 2;
-      const tw = ctx.measureText(SHOP.bayLabel).width;
-      ctx.fillStyle = SHOP.bayFill;
-      ctx.fillRect(cx - tw / 2 - 10, ty - 18, tw + 20, 36);
-      ctx.fillStyle = SHOP.bayLabelColor;
-      ctx.fillText(SHOP.bayLabel, cx, ty);
-    } else {
-      ctx.font = SHOP.baySubFont;
-      const ty = (inner.y0 + midY) / 2;
-      const label = `[ ${SHOP.baySubLabel} ]`;
-      const tw = ctx.measureText(label).width;
-      ctx.fillStyle = SHOP.bayFill;
-      ctx.fillRect(cx - tw / 2 - 8, ty - 11, tw + 16, 22);
-      ctx.fillStyle = SHOP.baySubColor;
-      ctx.fillText(label, cx, ty);
-    }
-    ctx.restore();
-  }
-
-  // The power-on glow over a door: a colour wash inside the frame, then the frame and
-  // name plate redrawn white with a halo in the door's own colour, all at `glow` 0–1.
-  _drawDoorGlow(ctx, door, x, y, w, h, color, glow) {
-    ctx.save();
-    ctx.globalAlpha = glow * SHOP.flickerWash;
-    ctx.fillStyle   = color;
-    ctx.fillRect(x, y, w, h);
-    ctx.globalAlpha = glow;
-    ctx.shadowColor = color;
-    ctx.shadowBlur  = SHOP.flickerBlur * glow;
-    ctx.strokeStyle = SHOP.flickerColor;
-    ctx.lineWidth   = 2;
-    ctx.strokeRect(x, y, w, h);
-    ctx.font         = SHOP.labelFont;
-    ctx.textAlign    = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle    = SHOP.flickerColor;
-    ctx.fillText(door.name, x + w / 2, y + h + SHOP.labelGap);
-    ctx.restore();
-  }
-
-  // A cargo door: an outer frame and two panels that slide into the sides as
-  // `openness` goes 0 → 1. The selected door gets a heavier frame and corner brackets.
-  // `chevrons` is off for locked doors, whose padlock sits on the seam.
-  _drawDoorFrame(ctx, x, y, w, h, openness, color, selected, chevrons = true) {
-    ctx.save();
-    ctx.strokeStyle = color;
-    ctx.lineWidth   = selected ? 2 : 1.5;
-    ctx.strokeRect(x, y, w, h);
-
-    const pw = (w / 2) * (1 - openness);
-    if (pw > 0.5) {
-      ctx.strokeStyle = selected ? color : SHOP.panelColor;
-      ctx.lineWidth   = 1;
-      for (const [px, dir] of [[x, 1], [x + w - pw, -1]]) {
-        ctx.strokeRect(px + 2, y + 2, pw - 2, h - 4);
-        // Ribs, and a chevron pointing at the seam.
-        ctx.beginPath();
-        for (const fy of [0.3, 0.7]) {
-          ctx.moveTo(px + 6, y + h * fy);
-          ctx.lineTo(px + pw - 4, y + h * fy);
-        }
-        const tip = dir > 0 ? px + pw - 6 : px + 6;
-        if (chevrons && pw > 14) {
-          ctx.moveTo(tip - dir * 5, y + h / 2 - 5);
-          ctx.lineTo(tip, y + h / 2);
-          ctx.lineTo(tip - dir * 5, y + h / 2 + 5);
-        }
-        ctx.stroke();
-      }
-    }
-
-    if (selected) {
-      const b = 6, o = 4;
-      ctx.strokeStyle = color;
-      ctx.lineWidth   = 2;
-      ctx.beginPath();
-      for (const [cx, cy, sx, sy] of [[x - o, y - o, 1, 1], [x + w + o, y - o, -1, 1],
-                                       [x - o, y + h + o, 1, -1], [x + w + o, y + h + o, -1, -1]]) {
-        ctx.moveTo(cx + sx * b, cy);
-        ctx.lineTo(cx, cy);
-        ctx.lineTo(cx, cy + sy * b);
-      }
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  // Bottom line: the pay-to-open prompt, else a message, else the key hint.
-  _renderDoorStatus(ctx) {
-    ctx.save();
-    ctx.textAlign    = 'center';
-    ctx.textBaseline = 'bottom';
-    const confirm = this._doorConfirm && UPGRADES.doors.find(d => d.id === this._doorConfirm);
-    if (confirm) {
-      ctx.font      = SHOP.messageFont;
-      ctx.fillStyle = SHOP.lockedColor;
-      const what = confirm.type === 'single' ? `BUY ${confirm.name}` : `UNLOCK ${confirm.name} UPGRADES`;
-      ctx.fillText(`${what} FOR ${HUD.scoreSymbol}${confirm.unlockCost}?  SPACE/ENTER TO CONFIRM - ESC TO CANCEL`,
-        CANVAS.width / 2, SHOP.statusY);
-    } else if (this._shopMessage) {
-      const { timer } = this._shopMessage;
-      ctx.globalAlpha = Math.max(0, Math.min(1, (SHOP.messageDuration - timer) / SHOP.messageFade, timer / SHOP.messageFade));
-      ctx.font      = SHOP.messageFont;
-      ctx.fillStyle = SHOP.messageColor;
-      ctx.fillText(this._shopMessage.text, CANVAS.width / 2, SHOP.statusY);
-    } else {
-      ctx.font      = SHOP.hintFont;
-      ctx.fillStyle = SHOP.hintColor;
-      ctx.fillText(SHOP.hint, CANVAS.width / 2, SHOP.statusY);
-    }
-    ctx.restore();
   }
 
   // ── Pause ──────────────────────────────────────────────────────────────────
@@ -1304,54 +580,7 @@ export class Game {
     this._level++;
     this._fireBuffer = 0;
     this.starfield = new Starfield();
-    this.bullets              = [];
-    this._coins               = [];
-    this._coinParticles       = [];
-    this._platinum            = [];
-    this._platinumParticles   = [];
-    this._dilithium           = [];
-    this._hitParticles        = [];
-    this._fragments           = [];
-    this._particles           = [];
-    this._enemies             = [];
-    this._enemyBullets        = [];
-    this._arrivals            = []; // delayed spawns foreshadowing their arrival (rift / flare)
-    this._drones              = [];
-    this._stealth             = [];
-    this._stealthFragments    = [];
-    this._debris              = []; // hostile death: spinning hull segments
-    this._flashes             = []; // hostile death: brief white flash rings
-    this._bombers             = [];
-    this._missiles            = [];
-    this._bomberFragments     = [];
-    this._doppels             = [];
-    this._bosses              = [];
-    this._bossBar             = null;
-    this._bossMessage         = null;
-    this._slowMo              = 0;
-    this._arena               = null;
-    this._shake               = 0;    // px of rock-break screen shake, decaying (JUICE.shake)
-    this._shakeT              = 0;    // shake clock (freezes while paused)
-    this._hitStop             = 0;    // real s of hit-stop left (JUICE.hitStop)
-    this._coinChain           = 0;    // pickups chained so far (JUICE.coinChain)
-    this._coinChainTimer      = 0;    // s left to extend the chain
-    this.bounds               = { width: CANVAS.width, height: CANVAS.height };
-    this._splinterParticles   = [];
-    this._mines               = [];
-    this._shockwaves          = [];
-    this._comets              = [];
-    this._cometTrail          = [];
-    this._blackholes          = [];
-    this._plasmaClouds        = [];
-    this._inPlasma            = false;
-    this._plasmaExposure      = 0;
-    this._civilians           = [];
-    this._salvage             = [];
-    this._beacons             = [];
-    this._salvageMessage      = null; // { text, timer } data-core banner
-    this._shopMessage         = null; // { text, timer } station 'insufficient funds' banner
-    this._roomIntro           = null; // { door, age, leaving } the room-intro window, or null
-    this._roomIntroQueue      = [];   // doors opened together, waiting their turn in the window
+    this._clearField();
     this.ship.radius = SHIP.size * 0.7;
     this._warpPhase           = 'none';
     this._warpTimer           = 0;
@@ -1649,11 +878,6 @@ export class Game {
 
   _spawnInitialAsteroids(level) {
     const asteroids = [];
-    this._pendingEnemySpawns = [];
-    this._arrivals = [];
-    this._cargos = [];
-    this._salvage = [];
-    this._beacons = [];
     const ship = { x: CANVAS.width / 2, y: CANVAS.height / 2 };
     const canvas = { width: CANVAS.width, height: CANVAS.height };
     const lvl = getLevel(level);
@@ -2158,13 +1382,9 @@ export class Game {
         s.pop(); // also holds a popped shield down while it stays inside
       }
       if (s.blast === 'pop' && s.up) {
-        for (const sw of this._shockwaves) {
-          const d = this._wrappedDelta(sw.pos, o.pos);
-          if (Math.abs(Math.hypot(d.x, d.y) - sw.radius) <= MINE.shockwaveKillBand + o.radius) {
-            s.pop();
-            this._popShieldEffects(o);
-            break;
-          }
+        if (this._shockwaves.some(sw => this._inShockwave(sw, o))) {
+          s.pop();
+          this._popShieldEffects(o);
         }
       }
     }
@@ -2639,47 +1859,6 @@ export class Game {
     this._beacons = this._beacons.filter(b => b.state !== 'done');
   }
 
-  // Hostile death explosion: a fiery particle burst (like the ship's), a white
-  // flash ring, optional hull debris from `segments` (offset pairs from h.pos,
-  // e.g. h.outline()) in `color`, and a boom. Scales with h.radius (see EXPLOSION).
-  _explodeHostile(h, { segments = null, color = CANVAS.stroke, sound = true } = {}) {
-    const E = EXPLOSION;
-    const scale = Math.max(E.minScale, Math.min(E.maxScale, h.radius / E.sizeRef));
-    const vel = h.vel ?? { x: 0, y: 0 };
-    const speedK = Math.sqrt(scale);
-    const count = Math.round(E.particleCount * scale);
-    for (let i = 0; i < count; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = (E.particleMinSpeed + Math.random() * (E.particleMaxSpeed - E.particleMinSpeed)) * speedK;
-      this._hitParticles.push({
-        pos:    { x: h.pos.x, y: h.pos.y },
-        vel:    { x: vel.x * 0.5 + Math.cos(angle) * speed, y: vel.y * 0.5 + Math.sin(angle) * speed },
-        age:    0,
-        maxAge: E.particleMinAge + Math.random() * (E.particleMaxAge - E.particleMinAge),
-        radius: E.particleMinRadius + Math.random() * (E.particleMaxRadius - E.particleMinRadius),
-        color:  E.colors[Math.floor(Math.random() * E.colors.length)],
-      });
-    }
-    this._flashes.push({ pos: { x: h.pos.x, y: h.pos.y }, radius: h.radius * E.flashRadius, age: 0 });
-    for (const [a, b] of segments ?? []) {
-      const cx = (a.x + b.x) / 2;
-      const cy = (a.y + b.y) / 2;
-      const out = Math.atan2(cy, cx) + (Math.random() - 0.5);
-      const speed = E.debrisMinSpeed + Math.random() * (E.debrisMaxSpeed - E.debrisMinSpeed);
-      this._debris.push({
-        pos:    { x: h.pos.x + cx, y: h.pos.y + cy },
-        vel:    { x: vel.x * 0.5 + Math.cos(out) * speed, y: vel.y * 0.5 + Math.sin(out) * speed },
-        a:      { x: a.x - cx, y: a.y - cy },
-        b:      { x: b.x - cx, y: b.y - cy },
-        angle:  0,
-        rotVel: (Math.random() - 0.5) * 2 * E.debrisRotSpeed,
-        age:    0,
-        color,
-      });
-    }
-    if (sound) playEnemyExplosion(scale);
-  }
-
   splitAsteroid(asteroid) {
     playBang(asteroid.bangSize);
     this._addShake(JUICE.shake.rock[asteroid.bangSize] ?? 0);
@@ -2696,66 +1875,6 @@ export class Game {
     }
   }
 
-  // Every rock break: a dust puff from across the rock's body, in its colours.
-  _spawnRockDust(a) {
-    const R = ROCK_BREAK;
-    const colors = a.color ? [a.color, a.color, R.dustColors[1]] : R.dustColors;
-    const count = Math.round(a.radius * R.dustPerRadius);
-    for (let i = 0; i < count; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const r = Math.sqrt(Math.random()) * a.radius * 0.8;
-      const speed = R.dustMinSpeed + Math.random() * (R.dustMaxSpeed - R.dustMinSpeed);
-      this._splinterParticles.push({
-        pos:    { x: a.pos.x + Math.cos(angle) * r, y: a.pos.y + Math.sin(angle) * r },
-        vel:    { x: a.vel.x * R.carry + Math.cos(angle) * speed, y: a.vel.y * R.carry + Math.sin(angle) * speed },
-        age:    0,
-        maxAge: R.dustMinAge + Math.random() * (R.dustMaxAge - R.dustMinAge),
-        radius: R.dustMinRadius + Math.random() * (R.dustMaxRadius - R.dustMinRadius),
-        color:  colors[Math.floor(Math.random() * colors.length)],
-      });
-    }
-  }
-
-  // A final break (no children): bright sparks, and the outline shatters into spinning shards.
-  _spawnRockShatter(a) {
-    const R = ROCK_BREAK;
-    const sparks = Math.max(4, Math.round(R.sparkCount * Math.min(1, a.radius / R.sparkRefRadius)));
-    for (let i = 0; i < sparks; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = R.sparkMinSpeed + Math.random() * (R.sparkMaxSpeed - R.sparkMinSpeed);
-      this._hitParticles.push({
-        pos:    { x: a.pos.x, y: a.pos.y },
-        vel:    { x: a.vel.x * R.carry + Math.cos(angle) * speed, y: a.vel.y * R.carry + Math.sin(angle) * speed },
-        age:    0,
-        maxAge: R.sparkMinAge + Math.random() * (R.sparkMaxAge - R.sparkMinAge),
-        radius: R.sparkMinRadius + Math.random() * (R.sparkMaxRadius - R.sparkMinRadius),
-        color:  R.sparkColors[Math.floor(Math.random() * R.sparkColors.length)],
-      });
-    }
-    const cos = Math.cos(a.angle);
-    const sin = Math.sin(a.angle);
-    const pts = a.shape.map(p => ({ x: p.x * cos - p.y * sin, y: p.x * sin + p.y * cos }));
-    for (let i = 0; i < pts.length; i++) {
-      const p = pts[i];
-      const q = pts[(i + 1) % pts.length];
-      const cx = (p.x + q.x) / 2;
-      const cy = (p.y + q.y) / 2;
-      const out = Math.atan2(cy, cx) + (Math.random() - 0.5) * 0.6;
-      const speed = R.shardMinSpeed + Math.random() * (R.shardMaxSpeed - R.shardMinSpeed);
-      this._debris.push({
-        pos:    { x: a.pos.x + cx, y: a.pos.y + cy },
-        vel:    { x: a.vel.x * R.carry + Math.cos(out) * speed, y: a.vel.y * R.carry + Math.sin(out) * speed },
-        a:      { x: p.x - cx, y: p.y - cy },
-        b:      { x: q.x - cx, y: q.y - cy },
-        angle:  0,
-        rotVel: (Math.random() - 0.5) * 2 * R.shardRotSpeed,
-        age:    0,
-        maxAge: R.shardMaxAge * (0.7 + Math.random() * 0.3),
-        color:  a.color ?? CANVAS.stroke,
-      });
-    }
-  }
-
   _spawnCoins(pos, count = null) {
     count = count ?? (COIN.minCount + Math.floor(Math.random() * (COIN.maxCount - COIN.minCount + 1)));
     for (let i = 0; i < count; i++) {
@@ -2768,21 +1887,6 @@ export class Game {
         rotVel:   COIN.rotSpeed * (Math.random() < 0.5 ? 1 : -1),
         age:      0,
         radius:   COIN.radius,
-      });
-    }
-  }
-
-  _spawnCoinParticles(pos) {
-    for (let i = 0; i < COIN.sparkCount; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = COIN.sparkMinSpeed + Math.random() * (COIN.sparkMaxSpeed - COIN.sparkMinSpeed);
-      this._coinParticles.push({
-        pos:    { x: pos.x, y: pos.y },
-        vel:    { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed },
-        age:    0,
-        maxAge: COIN.sparkMinAge + Math.random() * (COIN.sparkMaxAge - COIN.sparkMinAge),
-        radius: 1 + Math.random() * 1.5,
-        color:  COIN.color,
       });
     }
   }
@@ -2826,209 +1930,6 @@ export class Game {
     }
   }
 
-  _spawnPlatinumParticles(pos) {
-    for (let i = 0; i < PLATINUM.sparkCount; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = PLATINUM.sparkMinSpeed + Math.random() * (PLATINUM.sparkMaxSpeed - PLATINUM.sparkMinSpeed);
-      this._platinumParticles.push({
-        pos:    { x: pos.x, y: pos.y },
-        vel:    { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed },
-        age:    0,
-        maxAge: PLATINUM.sparkMinAge + Math.random() * (PLATINUM.sparkMaxAge - PLATINUM.sparkMinAge),
-        radius: 1 + Math.random() * 1.5,
-        color:  PLATINUM.color,
-      });
-    }
-  }
-
-  _spawnDroneParticles(pos) {
-    for (let i = 0; i < DRONE.sparkCount; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = DRONE.sparkMinSpeed + Math.random() * (DRONE.sparkMaxSpeed - DRONE.sparkMinSpeed);
-      this._hitParticles.push({
-        pos:    { x: pos.x, y: pos.y },
-        vel:    { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed },
-        age:    0,
-        maxAge: DRONE.sparkMinAge + Math.random() * (DRONE.sparkMaxAge - DRONE.sparkMinAge),
-        radius: DRONE.sparkMinRadius + Math.random() * (DRONE.sparkMaxRadius - DRONE.sparkMinRadius),
-        color:  DRONE.sparkColor,
-      });
-    }
-  }
-
-  _spawnStealthFragments(s) {
-    const r   = s.radius;
-    const cos = Math.cos(s.angle);
-    const sin = Math.sin(s.angle);
-    const rot = (x, y) => ({ x: cos * x - sin * y, y: sin * x + cos * y });
-
-    // Elongated diamond vertices in world-offset space (matching draw shape).
-    const verts = [
-      rot( r * 1.4,  0),
-      rot( 0,        r * 0.55),
-      rot(-r * 0.9,  0),
-      rot( 0,       -r * 0.55),
-    ];
-
-    for (let i = 0; i < 4; i++) {
-      const a   = verts[i];
-      const b   = verts[(i + 1) % 4];
-      const mx  = (a.x + b.x) / 2;
-      const my  = (a.y + b.y) / 2;
-      const md  = Math.hypot(mx, my);
-      const outDir = md > 0 ? Math.atan2(my, mx) : i * Math.PI / 2;
-      const speed  = STEALTH.fragMinSpeed + Math.random() * (STEALTH.fragMaxSpeed - STEALTH.fragMinSpeed);
-      this._stealthFragments.push({
-        points: [{ x: a.x - mx, y: a.y - my }, { x: b.x - mx, y: b.y - my }],
-        pos:    { x: s.pos.x + mx, y: s.pos.y + my },
-        vel:    { x: s.vel.x + Math.cos(outDir) * speed, y: s.vel.y + Math.sin(outDir) * speed },
-        angle:  0,
-        rotVel: (Math.random() - 0.5) * 2 * STEALTH.fragRotSpeed,
-        age:    0,
-      });
-    }
-
-    // A few purple sparks to punctuate the break-up.
-    for (let i = 0; i < STEALTH.sparkCount; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = STEALTH.sparkMinSpeed + Math.random() * (STEALTH.sparkMaxSpeed - STEALTH.sparkMinSpeed);
-      this._hitParticles.push({
-        pos:    { x: s.pos.x, y: s.pos.y },
-        vel:    { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed },
-        age:    0,
-        maxAge: STEALTH.sparkMinAge + Math.random() * (STEALTH.sparkMaxAge - STEALTH.sparkMinAge),
-        radius: 1.5 + Math.random() * 2,
-        color:  STEALTH.sparkColor,
-      });
-    }
-  }
-
-  _spawnMissileParticles(pos) {
-    for (let i = 0; i < BOMBER.missile.sparkCount; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = BOMBER.missile.sparkMinSpeed + Math.random() * (BOMBER.missile.sparkMaxSpeed - BOMBER.missile.sparkMinSpeed);
-      this._hitParticles.push({
-        pos:    { x: pos.x, y: pos.y },
-        vel:    { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed },
-        age:    0,
-        maxAge: BOMBER.missile.sparkMinAge + Math.random() * (BOMBER.missile.sparkMaxAge - BOMBER.missile.sparkMinAge),
-        radius: 1 + Math.random() * 1.5,
-        color:  BOMBER.missile.sparkColor,
-      });
-    }
-  }
-
-  _spawnBomberFragments(bm) {
-    const r   = bm.radius;
-    const cos = Math.cos(bm.angle);
-    const sin = Math.sin(bm.angle);
-    const rot = (x, y) => ({ x: cos * x - sin * y, y: sin * x + cos * y });
-
-    const localVerts = [
-      [r,         0        ],
-      [0,         r        ],
-      [-r * 0.5,  r * 0.6  ],
-      [-r * 0.7,  0        ],
-      [-r * 0.5, -r * 0.6  ],
-      [0,        -r        ],
-    ];
-    const verts = localVerts.map(([x, y]) => rot(x, y));
-
-    for (let i = 0; i < 6; i++) {
-      const a  = verts[i];
-      const b  = verts[(i + 1) % 6];
-      const mx = (a.x + b.x) / 2;
-      const my = (a.y + b.y) / 2;
-      const md = Math.hypot(mx, my);
-      const outDir = md > 0 ? Math.atan2(my, mx) : i * Math.PI / 3;
-      const speed  = BOMBER.fragMinSpeed + Math.random() * (BOMBER.fragMaxSpeed - BOMBER.fragMinSpeed);
-      this._bomberFragments.push({
-        points: [{ x: a.x - mx, y: a.y - my }, { x: b.x - mx, y: b.y - my }],
-        pos:    { x: bm.pos.x + mx, y: bm.pos.y + my },
-        vel:    { x: bm.vel.x + Math.cos(outDir) * speed, y: bm.vel.y + Math.sin(outDir) * speed },
-        angle:  0,
-        rotVel: (Math.random() - 0.5) * 2 * BOMBER.fragRotSpeed,
-        age:    0,
-      });
-    }
-
-    for (let i = 0; i < BOMBER.sparkCount; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = BOMBER.sparkMinSpeed + Math.random() * (BOMBER.sparkMaxSpeed - BOMBER.sparkMinSpeed);
-      this._hitParticles.push({
-        pos:    { x: bm.pos.x, y: bm.pos.y },
-        vel:    { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed },
-        age:    0,
-        maxAge: BOMBER.sparkMinAge + Math.random() * (BOMBER.sparkMaxAge - BOMBER.sparkMinAge),
-        radius: 2 + Math.random() * 3,
-        color:  BOMBER.sparkColors[Math.floor(Math.random() * BOMBER.sparkColors.length)],
-      });
-    }
-  }
-
-  // A boss's { type: 'sparks', at, count, angle?, spread?, color? } event: sparks fanned
-  // across `spread` rad around `angle` (all round when no angle is given).
-  _spawnBossSparks({ at, count, angle = 0, spread = Math.PI * 2, color }) {
-    const S = BOSS.sparks;
-    for (let i = 0; i < count; i++) {
-      const a = angle + (Math.random() - 0.5) * spread;
-      const speed = S.minSpeed + Math.random() * (S.maxSpeed - S.minSpeed);
-      this._hitParticles.push({
-        pos:    { x: at.x, y: at.y },
-        vel:    { x: Math.cos(a) * speed, y: Math.sin(a) * speed },
-        age:    0,
-        maxAge: S.minAge + Math.random() * (S.maxAge - S.minAge),
-        radius: S.minRadius + Math.random() * (S.maxRadius - S.minRadius),
-        color:  color ?? S.color,
-      });
-    }
-  }
-
-  _spawnHitParticles(pos) {
-    for (let i = 0; i < HIT_SPARK.count; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = HIT_SPARK.minSpeed + Math.random() * (HIT_SPARK.maxSpeed - HIT_SPARK.minSpeed);
-      this._hitParticles.push({
-        pos:    { x: pos.x, y: pos.y },
-        vel:    { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed },
-        age:    0,
-        maxAge: HIT_SPARK.minAge + Math.random() * (HIT_SPARK.maxAge - HIT_SPARK.minAge),
-        radius: HIT_SPARK.minRadius + Math.random() * (HIT_SPARK.maxRadius - HIT_SPARK.minRadius),
-        color:  HIT_SPARK.color,
-      });
-    }
-  }
-
-  _spawnCivilianExplosion(pos) {
-    for (let i = 0; i < CIVILIAN.sparkCount; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = CIVILIAN.sparkMinSpeed + Math.random() * (CIVILIAN.sparkMaxSpeed - CIVILIAN.sparkMinSpeed);
-      this._hitParticles.push({
-        pos:    { x: pos.x, y: pos.y },
-        vel:    { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed },
-        age:    0,
-        maxAge: CIVILIAN.sparkMinAge + Math.random() * (CIVILIAN.sparkMaxAge - CIVILIAN.sparkMinAge),
-        radius: 1.5 + Math.random() * 2,
-        color:  CIVILIAN.sparkColor,
-      });
-    }
-  }
-
-  _spawnSplinterParticles(pos) {
-    for (let i = 0; i < CARGO.splinterCount; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = CARGO.splinterMinSpeed + Math.random() * (CARGO.splinterMaxSpeed - CARGO.splinterMinSpeed);
-      this._splinterParticles.push({
-        pos:    { x: pos.x, y: pos.y },
-        vel:    { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed },
-        age:    0,
-        maxAge: CARGO.splinterMinAge + Math.random() * (CARGO.splinterMaxAge - CARGO.splinterMinAge),
-        radius: 1 + Math.random() * 2,
-        color:  CARGO.splinterColors[Math.floor(Math.random() * CARGO.splinterColors.length)],
-      });
-    }
-  }
-
   // Shortest toroidal offset from a to b.
   _wrappedDelta(a, b) {
     let x = b.x - a.x;
@@ -3040,95 +1941,62 @@ export class Game {
     return { x, y };
   }
 
-  // Beam endpoints: the ship's nose and the near side of the wreck's hull,
-  // both in the ship's frame (the target may sit across a wrap edge).
-  _salvageBeamEnds(s) {
-    const nose = {
-      x: this.ship.pos.x + Math.cos(this.ship.angle) * SHIP.size,
-      y: this.ship.pos.y + Math.sin(this.ship.angle) * SHIP.size,
-    };
-    const d = this._wrappedDelta(nose, s.pos);
-    const len = Math.hypot(d.x, d.y) || 1;
-    const back = Math.min(len, s.radius * 0.5);
-    return { nose, impact: { x: nose.x + d.x - (d.x / len) * back, y: nose.y + d.y - (d.y / len) * back } };
-  }
+  // --- Collision passes shared by several kinds of thing ------------------------
 
-  _spawnSalvageSparks(s, dt) {
-    const { impact } = this._salvageBeamEnds(s);
-    const count = Math.floor(SALVAGE.sparkRate * dt + Math.random());
-    for (let i = 0; i < count; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = SALVAGE.sparkMinSpeed + Math.random() * (SALVAGE.sparkMaxSpeed - SALVAGE.sparkMinSpeed);
-      this._splinterParticles.push({
-        pos:    { x: impact.x, y: impact.y },
-        vel:    { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed },
-        age:    0,
-        maxAge: SALVAGE.sparkMinAge + Math.random() * (SALVAGE.sparkMaxAge - SALVAGE.sparkMinAge),
-        radius: 0.6 + Math.random() * 1.2,
-        color:  SALVAGE.sparkColors[Math.floor(Math.random() * SALVAGE.sparkColors.length)],
-      });
+  // Player bullets vs a list of plain-hp hostiles: each bullet damages the first it touches.
+  _shootHostiles(list, hitFlashDuration) {
+    for (const b of this.bullets) {
+      if (b.dead) continue;
+      const h = list.find(h => circlesOverlap(b, h, this.bounds));
+      if (!h) continue;
+      b.dead = true;
+      this._damage(h, b.damage, b.pos, hitFlashDuration);
     }
   }
 
-  // Crackling beam from the ship's nose to the wreck: a straight bright core,
-  // a jittered outer arc re-rolled every frame, and a glow at the impact point.
-  _renderSalvageBeam(ctx) {
-    const s = this._salvage.find(w => w.beaming);
-    if (!s || this.ship.dead) return;
-    const { nose, impact } = this._salvageBeamEnds(s);
-    const dx = impact.x - nose.x;
-    const dy = impact.y - nose.y;
-    const len = Math.hypot(dx, dy) || 1;
-    const px = -dy / len;
-    const py =  dx / len;
-    const flicker = 0.65 + 0.35 * Math.abs(Math.sin(performance.now() / 1000 * SALVAGE.beamFlickerHz * Math.PI));
-    drawAtWrappedPositions(nose, len, this.bounds, (x, y) => {
-      ctx.save();
-      ctx.globalAlpha = flicker;
-      ctx.lineWidth   = SALVAGE.beamWidth;
-      ctx.strokeStyle = SALVAGE.beamColor;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      for (let i = 1; i < SALVAGE.beamSegments; i++) {
-        const t = i / SALVAGE.beamSegments;
-        const j = (Math.random() * 2 - 1) * SALVAGE.beamJitter;
-        ctx.lineTo(x + dx * t + px * j, y + dy * t + py * j);
-      }
-      ctx.lineTo(x + dx, y + dy);
-      ctx.stroke();
-      ctx.lineWidth   = 1;
-      ctx.strokeStyle = SALVAGE.beamCoreColor;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + dx, y + dy);
-      ctx.stroke();
-      ctx.fillStyle = SALVAGE.beamCoreColor;
-      ctx.beginPath();
-      ctx.arc(x + dx, y + dy, SALVAGE.beamImpactRadius * flicker, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+  // Remove the dead from this[key], calling onDeath for each. Returns true if that emptied it.
+  _reap(key, onDeath, isDead = (h) => h.hp <= 0) {
+    const before = this[key].length;
+    this[key] = this[key].filter((h) => {
+      if (!isDead(h)) return true;
+      onDeath(h);
+      return false;
     });
+    return before > 0 && this[key].length === 0;
   }
 
-  _spawnCometTrail(comet, dt) {
-    const count = Math.floor(COMET.trailRate * dt + Math.random());
-    for (let i = 0; i < count; i++) {
-      const perp = (Math.random() * 2 - 1) * COMET.trailSpread;
-      this._cometTrail.push({
-        pos: {
-          x: comet.pos.x + (-comet.dir.y) * perp,
-          y: comet.pos.y + ( comet.dir.x) * perp,
-        },
-        vel: {
-          x: -comet.dir.x * COMET.trailSpeed + (Math.random() - 0.5) * 10,
-          y: -comet.dir.y * COMET.trailSpeed + (Math.random() - 0.5) * 10,
-        },
-        age:    0,
-        maxAge: COMET.trailMinAge + Math.random() * (COMET.trailMaxAge - COMET.trailMinAge),
-        radius: COMET.trailRadius,
-        color:  COMET.trailColors[Math.floor(Math.random() * COMET.trailColors.length)],
-      });
+  // Player bullets vs things one hit destroys: removes each from this[key] after onHit.
+  _shootTargets(key, onHit) {
+    const hit = new Set();
+    for (const b of this.bullets) {
+      if (b.dead) continue;
+      const t = this[key].find(t => !hit.has(t) && circlesOverlap(b, t, this.bounds));
+      if (!t) continue;
+      b.dead = true;
+      hit.add(t);
+      onHit(t);
     }
+    if (hit.size > 0) this[key] = this[key].filter(t => !hit.has(t));
+  }
+
+  // Free civilians touched by anything in `list` lose a life: they warp away, or die on the
+  // last one. spend: what hit them is used up (bullets).
+  _strikeCivilians(list, { spend = false, touches = (o, c) => circlesOverlap(o, c, this.bounds) } = {}) {
+    for (const c of this._civilians) {
+      if (c.attached || c.warpPhase !== 'none') continue;
+      const o = list.find(o => !o.dead && touches(o, c));
+      if (!o) continue;
+      if (spend) o.dead = true;
+      if (c.hit()) { this._spawnCivilianExplosion(c.pos); playCivilianDestroy(); }
+      else playCivilianWarp();
+    }
+    this._civilians = this._civilians.filter(c => !c.dead);
+  }
+
+  // True while a mine's shockwave ring is sweeping over `o`.
+  _inShockwave(sw, o) {
+    const d = this._wrappedDelta(sw.pos, o.pos);
+    return Math.abs(Math.hypot(d.x, d.y) - sw.radius) <= MINE.shockwaveKillBand + o.radius;
   }
 
   _triggerMine(mine) {
@@ -3140,353 +2008,6 @@ export class Game {
       dead:        false,
     });
     playBang('large');
-  }
-
-  _updateStation(dt, left, right) {
-    for (const id in this._doorAnims) {
-      this._doorAnims[id] += dt;
-      if (this._doorAnims[id] >= SHOP.openDuration) delete this._doorAnims[id];
-    }
-    if (this._bayOpenT !== null) {
-      this._bayOpenT += dt;
-      if (this._bayOpenT >= SHOP.bayOpenDuration) this._bayOpenT = null;
-    }
-    const flickerEnd = this._flickerLitTime() + SHOP.flickerHold + SHOP.flickerFade;
-    for (const id in this._doorFlickers) {
-      const before = this._doorFlickers[id];
-      this._doorFlickers[id] += dt;
-      // Its stagger wait just ended: the ballast buzz follows the flicker from here.
-      if (before <= 0 && this._doorFlickers[id] > 0) {
-        playDoorBuzz(SHOP.flickerPattern, SHOP.flickerRise, SHOP.flickerHold, SHOP.flickerFade);
-      }
-      if (this._doorFlickers[id] >= flickerEnd) delete this._doorFlickers[id];
-    }
-    if (this._shopMessage) {
-      this._shopMessage.timer -= dt;
-      if (this._shopMessage.timer <= 0) this._shopMessage = null;
-    }
-    this._updateRoomIntro(dt);
-    // The story window is up from arrival; SPACE closes it, even mid-docking.
-    // If docking finishes first, the station waits in 'storytext' until it's closed.
-    if (this._stationPhase === 'docking' || this._stationPhase === 'storytext') {
-      this.input.consumeUp();
-      this.input.consumeDown();
-      if (this.input.consumeFire() && this._storyOpen) {
-        playMenuSelect();
-        // SPACE turns the page; on the last page it closes the window.
-        if (++this._storyPage >= this._storyPages) this._storyOpen = false;
-      }
-      if (this._stationPhase === 'docking') {
-        this._stationTimer += dt;
-        if (this._stationTimer < STATION.dockDuration) return;
-        this._stationTimer = 0;
-        this._stationPhase = 'storytext';
-      }
-      if (!this._storyOpen) {
-        this._stationPhase = 'docked';
-        this._revealDoors(true);
-      }
-      return;
-    }
-
-    if (this._stationPhase === 'docked') {
-      this._updateDoors(left, right);
-      return;
-    }
-
-    if (this._stationPhase === 'launching') {
-      this.input.consumeFire();
-      this.input.consumeUp();
-      this.input.consumeDown();
-      this._stationTimer += dt;
-      if (this._stationTimer >= STATION.launchDuration) {
-        this._startEntering();
-      }
-    }
-  }
-
-  // Returns ship state {x, y, angle, scale} in pane-local coordinates.
-  _getStationShipState() {
-    const { dockX, dockY, entryX, entryY, exitX, exitY, dockDuration } = STATION;
-    const t = this._stationTimer;
-
-    if (this._stationPhase === 'docking') {
-      const p    = Math.min(t / dockDuration, 1);
-      const ease = 1 - (1 - p) ** 2; // ease-out quad
-      return {
-        x: entryX + (dockX - entryX) * ease,
-        y: entryY + (dockY - entryY) * ease,
-        angle: Math.PI,
-        scale: 1,
-      };
-    }
-
-    if (this._stationPhase === 'docked' ||
-        this._stationPhase === 'storytext') {
-      return { x: dockX, y: dockY, angle: Math.PI, scale: 1 };
-    }
-
-    if (this._stationPhase === 'launching') {
-      // Rotate nose from left (π) through up to right (2π≡0) over first 0.4s.
-      const angleT = Math.min(t / 0.4, 1);
-      const angle  = Math.PI + Math.PI * angleT;
-
-      // Move from dock to exit wormhole over [0.3, 1.1].
-      let x = dockX, y = dockY;
-      if (t > 0.3) {
-        const mt   = Math.min((t - 0.3) / 0.8, 1);
-        const ease = mt * mt; // ease-in
-        x = dockX + (exitX - dockX) * ease;
-        y = dockY + (exitY - dockY) * ease;
-      }
-
-      // Shrink into wormhole over [0.9, 1.5].
-      const scale = t > 0.9 ? Math.max(0, 1 - (t - 0.9) / 0.6) : 1;
-
-      return { x, y, angle, scale };
-    }
-
-    return { x: dockX, y: dockY, angle: Math.PI, scale: 0 };
-  }
-
-  _drawPaneWormhole(ctx, cx, cy, openFactor, age) {
-    if (openFactor <= 0) return;
-    const r   = STATION.wormholeR * openFactor;
-    const rot = age * WORMHOLE.rotSpeed;
-
-    ctx.save();
-    ctx.translate(cx, cy);
-
-    for (let i = 0; i < 3; i++) {
-      const a = rot + (i / 3) * Math.PI * 2;
-      ctx.beginPath();
-      ctx.arc(0, 0, r, a, a + Math.PI * 0.55);
-      ctx.strokeStyle = WORMHOLE.outerColor;
-      ctx.lineWidth   = 1.5;
-      ctx.stroke();
-    }
-    for (let i = 0; i < 2; i++) {
-      const a = -rot * 1.4 + i * Math.PI;
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 0.58, a, a + Math.PI * 0.7);
-      ctx.strokeStyle = WORMHOLE.innerColor;
-      ctx.lineWidth   = 1;
-      ctx.stroke();
-    }
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.38, 0, Math.PI * 2);
-    ctx.fillStyle = '#000014';
-    ctx.fill();
-
-    ctx.restore();
-  }
-
-  // Incoming transmission: full width under the dock pane, up from arrival (over the docking animation).
-  // The level title stays in the title block beside the pane.
-  _renderStoryPanel(ctx) {
-    const text   = getLevel(this._level).storytext;
-    const panelX = STATION.storyMargin;
-    const panelY = STATION.storyY;
-    const panelW = CANVAS.width - STATION.storyMargin * 2;
-    const panelH = CANVAS.height - panelY - STATION.storyMargin;
-
-    ctx.save();
-    ctx.fillStyle   = 'rgba(0,8,18,0.92)';
-    ctx.fillRect(panelX, panelY, panelW, panelH);
-    ctx.strokeStyle = STATION.borderColor;
-    ctx.lineWidth   = 1.5;
-    ctx.strokeRect(panelX, panelY, panelW, panelH);
-
-    const innerX = panelX + 22;
-    const innerW = panelW - 44;
-    let   curY   = panelY + 18;
-
-    ctx.textAlign    = 'left';
-    ctx.textBaseline = 'top';
-    ctx.font         = '12px "Courier New", monospace';
-    ctx.fillStyle    = STATION.borderColor;
-    ctx.fillText('INCOMING TRANSMISSION', innerX, curY);
-    curY += 22;
-
-    ctx.strokeStyle = 'rgba(68,170,255,0.25)';
-    ctx.lineWidth   = 1;
-    ctx.beginPath();
-    ctx.moveTo(innerX, curY);
-    ctx.lineTo(panelX + panelW - 22, curY);
-    ctx.stroke();
-    curY += 14;
-
-    // Story text (wrapped, supports \n paragraphs), split into pages that fit above the prompt.
-    const textBottom = panelY + panelH - 40;
-    const size       = STATION.storyFontSize;
-    const lineHeight = Math.round(size * STATION.storyLineHeight);
-    ctx.font = `${size}px "Courier New", monospace`;
-    const pages = paginateLines(wrapText(ctx, text, innerW), Math.floor((textBottom - curY) / lineHeight));
-    this._storyPages = pages.length;
-    const page = Math.min(this._storyPage, pages.length - 1);
-    ctx.fillStyle = 'rgba(255,255,255,0.82)';
-    for (const line of pages[page]) {
-      ctx.fillText(line, innerX, curY);
-      curY += lineHeight;
-    }
-
-    const blink = Math.floor(performance.now() / 500) % 2 === 0;
-    ctx.textAlign    = 'center';
-    ctx.textBaseline = 'bottom';
-    ctx.font         = '14px "Courier New", monospace';
-    ctx.fillStyle    = blink ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.2)';
-    ctx.fillText(dialogPrompt(page, pages.length), panelX + panelW / 2, panelY + panelH - 14);
-    ctx.restore();
-  }
-
-  _renderStation(ctx) {
-    ctx.save();
-
-    ctx.fillStyle = CANVAS.background;
-    ctx.fillRect(0, 0, CANVAS.width, CANVAS.height);
-    this.starfield.draw(ctx);
-
-    const { x: px, y: py, w: pw, h: ph } = STATION.pane;
-
-    // Pane background + border (drawn outside clip so border isn't cropped).
-    ctx.fillStyle = 'rgba(0,8,18,0.92)';
-    ctx.fillRect(px, py, pw, ph);
-    ctx.strokeStyle = STATION.borderColor;
-    ctx.lineWidth   = 1.5;
-    ctx.strokeRect(px, py, pw, ph);
-
-    // --- Pane contents (clipped) ---
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(px, py, pw, ph);
-    ctx.clip();
-
-    ctx.strokeStyle = CANVAS.stroke;
-    ctx.lineWidth   = CANVAS.lineWidth;
-    ctx.lineCap     = 'round';
-    ctx.lineJoin    = 'round';
-
-    // Space station structure
-    const sx = px + STATION.stationX;
-    const sy = py + STATION.stationY;
-    const r  = STATION.hubRadius;
-
-    // Hub hexagon
-    ctx.beginPath();
-    for (let i = 0; i < 6; i++) {
-      const a  = (i / 6) * Math.PI * 2 - Math.PI / 6;
-      const vx = sx + r * Math.cos(a);
-      const vy = sy + r * Math.sin(a);
-      if (i === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
-    }
-    ctx.closePath();
-    ctx.stroke();
-
-    // Left solar panel arm + panel
-    ctx.beginPath();
-    ctx.moveTo(sx - r, sy);
-    ctx.lineTo(sx - r - STATION.panelLen, sy);
-    ctx.stroke();
-    const lpx = sx - r - STATION.panelLen;
-    ctx.beginPath();
-    ctx.moveTo(lpx, sy - STATION.panelW);
-    ctx.lineTo(lpx, sy + STATION.panelW);
-    ctx.stroke();
-
-    // Right dock arm
-    const armTipX = px + STATION.dockX - 14;
-    ctx.beginPath();
-    ctx.moveTo(sx + r, sy);
-    ctx.lineTo(armTipX, sy);
-    ctx.stroke();
-
-    // Dock bracket (opens right, toward ship)
-    ctx.beginPath();
-    ctx.moveTo(armTipX, sy - 8);
-    ctx.lineTo(armTipX, sy + 8);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(armTipX, sy - 8);
-    ctx.lineTo(armTipX + 6, sy - 8);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(armTipX, sy + 8);
-    ctx.lineTo(armTipX + 6, sy + 8);
-    ctx.stroke();
-
-    // Wormholes
-    const t = this._stationTimer;
-    if (this._stationPhase === 'docking') {
-      this._drawPaneWormhole(ctx, px + STATION.entryX, py + STATION.entryY, Math.min(t / 0.3, 1), t);
-    } else if (this._stationPhase === 'launching') {
-      this._drawPaneWormhole(ctx, px + STATION.exitX, py + STATION.exitY, Math.min(t / 0.35, 1), t);
-    }
-
-    // Ship
-    const { x: shipPX, y: shipPY, angle: shipAngle, scale: shipScale } = this._getStationShipState();
-    if (shipScale > 0.01) {
-      const cx = px + shipPX;
-      const cy = py + shipPY;
-      ctx.save();
-      ctx.strokeStyle = CANVAS.stroke;
-      ctx.lineWidth   = CANVAS.lineWidth;
-      ctx.lineCap     = 'round';
-      ctx.lineJoin    = 'round';
-      ctx.translate(cx, cy);
-      ctx.scale(shipScale, shipScale);
-      ctx.translate(-cx, -cy);
-      Ship.drawAt(ctx, cx, cy, shipAngle);
-      ctx.restore();
-    }
-
-    ctx.restore(); // end pane clip
-
-    // The pane is the LAUNCH button: highlighted while selected, LAUNCH greys out otherwise.
-    if (this._stationPhase === 'docked' || this._stationPhase === 'launching') {
-      const launchSel = this._doorIndex === LAUNCH_DOOR;
-      if (launchSel) this._drawDoorFrame(ctx, px, py, pw, ph, 1, SHOP.selectColor, true);
-      ctx.save();
-      ctx.font         = SHOP.launchFont;
-      ctx.textAlign    = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle    = launchSel ? SHOP.selectColor : SHOP.launchDim;
-      ctx.fillText('LAUNCH', px + pw / 2, py + ph - SHOP.launchY);
-      ctx.restore();
-    }
-
-    if (this._storyOpen) this._renderStoryPanel(ctx);
-
-    const introAlpha = this._roomIntroAlpha();
-    if (introAlpha < 1) {
-      const titleX = (px + pw + CANVAS.width) / 2;
-      const titleY = py + ph / 2;
-      ctx.save();
-      ctx.globalAlpha  = 1 - introAlpha;
-      ctx.textAlign    = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font         = STATION.headingFont;
-      ctx.fillStyle    = STATION.borderColor;
-      ctx.fillText('SPACE STATION', titleX, titleY + STATION.headingY);
-      ctx.font      = STATION.levelFont;
-      ctx.fillStyle = STATION.levelColor;
-      ctx.fillText(`LEVEL ${this._level}`, titleX, titleY + STATION.levelY);
-      // Level name: the headline. Shrink the font until it fits beside the pane.
-      const name = getLevel(this._level).title.replace(/^Level \d+:\s*/, '');
-      let size = STATION.levelNameSize;
-      do {
-        ctx.font = STATION.levelNameFont.replace('{size}', size);
-      } while (ctx.measureText(name).width > STATION.levelNameMaxWidth && --size > STATION.levelNameMin);
-      ctx.fillStyle = STATION.levelNameColor;
-      ctx.fillText(name, titleX, titleY + STATION.levelNameY);
-      ctx.restore();
-    }
-    if (introAlpha > 0) this._renderRoomIntro(ctx, introAlpha);
-
-    // Upgrade doors (hidden behind the story panel)
-    if (!this._storyOpen) this._renderDoors(ctx);
-
-    this._renderHUD(ctx);
-    ctx.restore();
   }
 
   _updateDevTools() {
@@ -3632,12 +2153,7 @@ export class Game {
       c.update(dt, this.bounds);
       this._spawnCometTrail(c, dt);
     }
-    for (const p of this._cometTrail) {
-      p.pos.x += p.vel.x * dt;
-      p.pos.y += p.vel.y * dt;
-      p.age   += dt;
-    }
-    this._cometTrail = this._cometTrail.filter(p => p.age < p.maxAge);
+    this._ageParticles('_cometTrail', dt);
 
     // Plasma clouds drift and morph; indestructible. While the ship is inside
     // one its weapons are offline, and continuous exposure past killTime
@@ -3736,15 +2252,7 @@ export class Game {
       if (shot) { this._enemyBullets.push(shot); playStealthFire(); }
     }
 
-    // Stealth death fragments: drift, spin, age out.
-    for (const f of this._stealthFragments) {
-      f.pos.x += f.vel.x * dt;
-      f.pos.y += f.vel.y * dt;
-      f.angle += f.rotVel * dt;
-      f.age   += dt;
-      wrap(f.pos, this.bounds.width, this.bounds.height);
-    }
-    this._stealthFragments = this._stealthFragments.filter(f => f.age < STEALTH.fragMaxAge);
+    this._ageDebris('_stealthFragments', STEALTH.fragMaxAge, dt);
 
     // Bombers: update + fire missiles.
     for (const bm of this._bombers) {
@@ -3848,15 +2356,7 @@ export class Game {
     }
     this._missiles = this._missiles.filter(m => !m.dead);
 
-    // Bomber death fragments: drift, spin, age out.
-    for (const f of this._bomberFragments) {
-      f.pos.x += f.vel.x * dt;
-      f.pos.y += f.vel.y * dt;
-      f.angle += f.rotVel * dt;
-      f.age   += dt;
-      wrap(f.pos, this.bounds.width, this.bounds.height);
-    }
-    this._bomberFragments = this._bomberFragments.filter(f => f.age < BOMBER.fragMaxAge);
+    this._ageDebris('_bomberFragments', BOMBER.fragMaxAge, dt);
 
     // Update enemy bullets.
     for (const b of this._enemyBullets) {
@@ -3872,20 +2372,8 @@ export class Game {
     this._enemyBullets = this._enemyBullets.filter(b => !b.dead);
 
     // Enemy bullets vs free civilians.
-    for (const b of this._enemyBullets) {
-      if (b.dead) continue;
-      for (const c of this._civilians) {
-        if (c.attached || c.warpPhase !== 'none') continue;
-        if (circlesOverlap(b, c, this.bounds)) {
-          b.dead = true;
-          if (c.hit()) { this._spawnCivilianExplosion(c.pos); playCivilianDestroy(); }
-          else playCivilianWarp();
-          break;
-        }
-      }
-    }
+    this._strikeCivilians(this._enemyBullets, { spend: true });
     this._enemyBullets = this._enemyBullets.filter(b => !b.dead);
-    this._civilians    = this._civilians.filter(c => !c.dead);
 
     // Shields: tick, get stripped by clouds and blasts, then catch bullets at their rim.
     const shieldOwners = this._shieldOwners();
@@ -3932,19 +2420,7 @@ export class Game {
     }
 
     // Player bullets vs free civilians.
-    for (const b of this.bullets) {
-      if (b.dead) continue;
-      for (const c of this._civilians) {
-        if (c.attached || c.warpPhase !== 'none') continue;
-        if (circlesOverlap(b, c, this.bounds)) {
-          b.dead = true;
-          if (c.hit()) { this._spawnCivilianExplosion(c.pos); playCivilianDestroy(); }
-          else playCivilianWarp();
-          break;
-        }
-      }
-    }
-    this._civilians = this._civilians.filter(c => !c.dead);
+    this._strikeCivilians(this.bullets, { spend: true });
 
     // Tiny asteroids that reached their natural lifespan expire and drop a coin.
     const agedOut = this.asteroids.filter(a => a.maxAge !== null && a.age >= a.maxAge);
@@ -3953,102 +2429,36 @@ export class Game {
       this._spawnResources(a.pos, a);
     }
 
-    // Player bullets vs enemies.
-    for (const b of this.bullets) {
-      if (b.dead) continue;
-      for (const e of this._enemies) {
-        if (circlesOverlap(b, e, this.bounds)) {
-          b.dead = true;
-          this._damage(e, b.damage, b.pos, ENEMY.hitFlashDuration);
-          break;
-        }
-      }
-    }
-    // Remove killed enemies and drop coins.
-    const enemyCountBefore = this._enemies.length;
-    this._enemies = this._enemies.filter(e => {
-      if (e.hp <= 0) {
-        this._explodeHostile(e, { segments: e.outline(), color: ENEMY.color });
-        this._spawnResources(e.pos, e);
-        return false;
-      }
-      return true;
+    // Player bullets vs plain-hp hostiles: hit them, then blow up the dead ones and drop their
+    // loot. Each is true when its kind has just been wiped out (for the music, below). Stealth
+    // ships can be hit while cloaked; the flash reveals them.
+    this._shootHostiles(this._enemies, ENEMY.hitFlashDuration);
+    const enemiesGone = this._reap('_enemies', (e) => {
+      this._explodeHostile(e, { segments: e.outline(), color: ENEMY.color });
+      this._spawnResources(e.pos, e);
     });
-    const enemiesGone = enemyCountBefore > 0 && this._enemies.length === 0;
-
-    // Player bullets vs drones.
-    for (const b of this.bullets) {
-      if (b.dead) continue;
-      for (const d of this._drones) {
-        if (circlesOverlap(b, d, this.bounds)) {
-          b.dead = true;
-          this._damage(d, b.damage, b.pos, DRONE.hitFlashDuration);
-          break;
-        }
-      }
-    }
-    // Remove killed drones, spawn destruction effect, and drop loot.
-    const droneCountBefore = this._drones.length;
-    this._drones = this._drones.filter(d => {
-      if (d.hp <= 0) {
-        this._spawnDroneParticles(d.pos);
-        this._explodeHostile(d);
-        this._spawnResources(d.pos, d);
-        playDroneDestroy();
-        return false;
-      }
-      return true;
+    this._shootHostiles(this._drones, DRONE.hitFlashDuration);
+    const dronesGone = this._reap('_drones', (d) => {
+      this._spawnDroneParticles(d.pos);
+      this._explodeHostile(d);
+      this._spawnResources(d.pos, d);
+      playDroneDestroy();
     });
-    const dronesGone = droneCountBefore > 0 && this._drones.length === 0;
-
-    // Player bullets vs stealth (hit while cloaked counts; flash reveals them).
-    for (const b of this.bullets) {
-      if (b.dead) continue;
-      for (const s of this._stealth) {
-        if (circlesOverlap(b, s, this.bounds)) {
-          b.dead = true;
-          this._damage(s, b.damage, b.pos, STEALTH.hitFlashDuration);
-          break;
-        }
-      }
-    }
-    const stealthCountBefore = this._stealth.length;
-    this._stealth = this._stealth.filter(s => {
-      if (s.hp <= 0) {
-        this._spawnStealthFragments(s);
-        this._explodeHostile(s);
-        this._spawnResources(s.pos, s);
-        playStealthDestroy();
-        return false;
-      }
-      return true;
+    this._shootHostiles(this._stealth, STEALTH.hitFlashDuration);
+    const stealthGone = this._reap('_stealth', (s) => {
+      this._spawnStealthFragments(s);
+      this._explodeHostile(s);
+      this._spawnResources(s.pos, s);
+      playStealthDestroy();
     });
-    const stealthGone = stealthCountBefore > 0 && this._stealth.length === 0;
-
-    // Player bullets vs bombers.
-    for (const b of this.bullets) {
-      if (b.dead) continue;
-      for (const bm of this._bombers) {
-        if (circlesOverlap(b, bm, this.bounds)) {
-          b.dead = true;
-          this._damage(bm, b.damage, b.pos, BOMBER.hitFlashDuration);
-          break;
-        }
-      }
-    }
-    const bomberCountBefore = this._bombers.length;
-    this._bombers = this._bombers.filter(bm => {
-      if (bm.hp <= 0) {
-        this._missiles = this._missiles.filter(m => m.bomberId !== bm.id);
-        this._spawnBomberFragments(bm);
-        this._explodeHostile(bm, { sound: false }); // playBomberDestroy is already a big boom
-        this._spawnResources(bm.pos, bm);
-        playBomberDestroy();
-        return false;
-      }
-      return true;
+    this._shootHostiles(this._bombers, BOMBER.hitFlashDuration);
+    const bomberGone = this._reap('_bombers', (bm) => {
+      this._missiles = this._missiles.filter(m => m.bomberId !== bm.id);
+      this._spawnBomberFragments(bm);
+      this._explodeHostile(bm, { sound: false }); // playBomberDestroy is already a big boom
+      this._spawnResources(bm.pos, bm);
+      playBomberDestroy();
     });
-    const bomberGone = bomberCountBefore > 0 && this._bombers.length === 0;
 
     // Player bullets vs doppels (immune only while materialising).
     for (const b of this.bullets) {
@@ -4073,18 +2483,12 @@ export class Game {
         }
       }
     }
-    const doppelCountBefore = this._doppels.length;
-    this._doppels = this._doppels.filter(d => {
-      if (d.hp <= 0) {
-        // It explodes the same way you would.
-        this._explodeHostile(d, { segments: d.outline(), color: d.boss ? DOPPEL.boss.color : DOPPEL.color, sound: false });
-        this._spawnResources(d.pos, d);
-        playExplosion();
-        return false;
-      }
-      return true;
+    const doppelGone = this._reap('_doppels', (d) => {
+      // It explodes the same way you would.
+      this._explodeHostile(d, { segments: d.outline(), color: d.boss ? DOPPEL.boss.color : DOPPEL.color, sound: false });
+      this._spawnResources(d.pos, d);
+      playExplosion();
     });
-    const doppelGone = doppelCountBefore > 0 && this._doppels.length === 0;
 
     // Player bullets vs bosses: sub-parts first (they sit on the hull), then the body.
     for (const b of this.bullets) {
@@ -4100,9 +2504,7 @@ export class Game {
       for (const ev of boss.takeEvents()) this._onBossEvent(boss, ev);
     }
     // A boss whose death sequence has run: final explosion, slow-mo beat, loot burst.
-    const bossCountBefore = this._bosses.length;
-    this._bosses = this._bosses.filter(boss => {
-      if (!boss.finished) return true;
+    const bossGone = this._reap('_bosses', (boss) => {
       this._explodeHostile(boss, { segments: boss.outline(), color: boss.color, sound: false });
       playExplosion();
       this._spawnResources(boss.pos, boss);
@@ -4110,25 +2512,13 @@ export class Game {
         this._salvage.push(new Salvage(boss.pos.x, boss.pos.y));
       }
       this._slowMo = BOSS.death.slowMoDuration;
-      return false;
-    });
-    const bossGone = bossCountBefore > 0 && this._bosses.length === 0;
+    }, (boss) => boss.finished);
 
     // Player bullets vs missiles.
-    const deadMissiles = new Set();
-    for (const b of this.bullets) {
-      if (b.dead) continue;
-      for (const m of this._missiles) {
-        if (!deadMissiles.has(m) && circlesOverlap(b, m, this.bounds)) {
-          b.dead = true;
-          deadMissiles.add(m);
-          this._spawnMissileParticles(m.pos);
-          playMissileExplode();
-          break;
-        }
-      }
-    }
-    this._missiles = this._missiles.filter(m => !deadMissiles.has(m));
+    this._shootTargets('_missiles', (m) => {
+      this._spawnMissileParticles(m.pos);
+      playMissileExplode();
+    });
 
     if ((enemiesGone || dronesGone || stealthGone || bomberGone || doppelGone || bossGone) &&
         this._hostileCount() === 0) playMusic('playing');
@@ -4146,67 +2536,31 @@ export class Game {
       }
     }
 
-    // Coins: move, spin, wrap, age.
-    for (const c of this._coins) {
-      c.pos.x    += c.vel.x * dt;
-      c.pos.y    += c.vel.y * dt;
-      c.rotAngle += c.rotVel * dt;
-      c.age      += dt;
-      wrap(c.pos, this.bounds.width, this.bounds.height);
-    }
-
-    // Platinum: move, spin, wrap, age.
-    for (const p of this._platinum) {
-      p.pos.x    += p.vel.x * dt;
-      p.pos.y    += p.vel.y * dt;
-      p.rotAngle += p.rotVel * dt;
-      p.age      += dt;
-      wrap(p.pos, this.bounds.width, this.bounds.height);
-    }
-
-    // Dilithium: move, spin, wrap, age.
-    for (const d of this._dilithium) {
-      d.pos.x    += d.vel.x * dt;
-      d.pos.y    += d.vel.y * dt;
-      d.rotAngle += d.rotVel * dt;
-      d.age      += dt;
-      wrap(d.pos, this.bounds.width, this.bounds.height);
+    // Pickups: move, spin, wrap, age.
+    for (const list of [this._coins, this._platinum, this._dilithium]) {
+      for (const item of list) {
+        item.pos.x    += item.vel.x * dt;
+        item.pos.y    += item.vel.y * dt;
+        item.rotAngle += item.rotVel * dt;
+        item.age      += dt;
+        wrap(item.pos, this.bounds.width, this.bounds.height);
+      }
     }
 
     // Coins, platinum and dilithium are shot-proof: bullets pass through all pickups.
     // Bullets vs cargo: destroys the crate and drops loot; bullet is spent.
-    const deadCargos = new Set();
-    for (const b of this.bullets) {
-      if (b.dead) continue;
-      for (const cargo of this._cargos) {
-        if (!deadCargos.has(cargo) && circlesOverlap(b, cargo, this.bounds)) {
-          b.dead = true;
-          deadCargos.add(cargo);
-          this._spawnSplinterParticles(cargo.pos);
-          this._spawnResources(cargo.pos, cargo);
-          playCargoDestroy();
-          break;
-        }
-      }
-    }
-    this._cargos = this._cargos.filter(c => !deadCargos.has(c));
+    this._shootTargets('_cargos', (cargo) => {
+      this._spawnSplinterParticles(cargo.pos);
+      this._spawnResources(cargo.pos, cargo);
+      playCargoDestroy();
+    });
 
     // Bullets vs salvage: shooting a wreck scraps it for a few coins; loot and data core are lost.
-    const scrapped = new Set();
-    for (const b of this.bullets) {
-      if (b.dead) continue;
-      for (const s of this._salvage) {
-        if (!scrapped.has(s) && circlesOverlap(b, s, this.bounds)) {
-          b.dead = true;
-          scrapped.add(s);
-          this._spawnSplinterParticles(s.pos);
-          this._spawnResources(s.pos, s.scrap);
-          playCargoDestroy();
-          break;
-        }
-      }
-    }
-    if (scrapped.size > 0) this._salvage = this._salvage.filter(s => !scrapped.has(s));
+    this._shootTargets('_salvage', (s) => {
+      this._spawnSplinterParticles(s.pos);
+      this._spawnResources(s.pos, s.scrap);
+      playCargoDestroy();
+    });
 
     // Salvage beam: once the SALVAGE BEAM door is bought open, the live ship locks onto the
     // nearest wreck within its salvageRadius. That wreck's ring fills and throws sparks;
@@ -4245,229 +2599,63 @@ export class Game {
       if (this._salvageMessage.timer <= 0) this._salvageMessage = null;
     }
 
-    // Bullets vs mines: trigger shockwave, spent bullet.
-    const triggeredMines = new Set();
-    for (const b of this.bullets) {
-      if (b.dead) continue;
-      for (const mine of this._mines) {
-        if (!triggeredMines.has(mine) && circlesOverlap(b, mine, this.bounds)) {
-          b.dead = true;
-          triggeredMines.add(mine);
-          break;
-        }
-      }
-    }
-    for (const mine of triggeredMines) this._triggerMine(mine);
-    this._mines = this._mines.filter(m => !triggeredMines.has(m));
-
-    // Bullets vs comets: destroy comet, no loot, trail persists.
-    const deadComets = new Set();
-    for (const b of this.bullets) {
-      if (b.dead) continue;
-      for (const c of this._comets) {
-        if (!deadComets.has(c) && circlesOverlap(b, c, this.bounds)) {
-          b.dead = true;
-          deadComets.add(c);
-          playBang('small');
-          break;
-        }
-      }
-    }
-    this._comets = this._comets.filter(c => !deadComets.has(c));
+    // Bullets vs mines (each sets off its shockwave) and comets (no loot; the trail persists).
+    this._shootTargets('_mines', (mine) => this._triggerMine(mine));
+    this._shootTargets('_comets', () => playBang('small'));
 
     this.bullets = this.bullets.filter((b) => !b.dead);
 
-    // Expire and collect coins (by the ship, or by the wormhole magnet).
+    // Expire and collect pickups (by the ship, or by the wormhole magnet).
     const banked = (item) => (!this.ship.dead && circlesOverlap(this.ship, item, this.bounds)) ||
       (wormholeMagnet && circlesOverlap(this._exitWormhole, item, this.bounds));
-    this._coins = this._coins.filter((c) => {
-      if (c.age >= COIN.maxAge && !wormholeMagnet) return false;
-      if (banked(c)) {
-        this._score += 1;
+    for (const [key, maxAge, value] of [
+      ['_coins', COIN.maxAge, COIN.value], ['_platinum', PLATINUM.maxAge, PLATINUM.value], ['_dilithium', DILITHIUM.maxAge, DILITHIUM.value],
+    ]) {
+      this[key] = this[key].filter((item) => {
+        if (item.age >= maxAge && !wormholeMagnet) return false;
+        if (!banked(item)) return true;
+        this._score += value;
         this._collectChime();
         return false;
-      }
-      return true;
-    });
-
-    // Expire and collect platinum.
-    this._platinum = this._platinum.filter((p) => {
-      if (p.age >= PLATINUM.maxAge && !wormholeMagnet) return false;
-      if (banked(p)) {
-        this._score += PLATINUM.value;
-        this._collectChime();
-        return false;
-      }
-      return true;
-    });
-
-    // Expire and collect dilithium.
-    this._dilithium = this._dilithium.filter((d) => {
-      if (d.age >= DILITHIUM.maxAge && !wormholeMagnet) return false;
-      if (banked(d)) {
-        this._score += DILITHIUM.value;
-        this._collectChime();
-        return false;
-      }
-      return true;
-    });
-
-    // Coin particles: move and expire.
-    for (const p of this._coinParticles) {
-      p.pos.x += p.vel.x * dt;
-      p.pos.y += p.vel.y * dt;
-      p.age   += dt;
+      });
     }
-    this._coinParticles = this._coinParticles.filter((p) => p.age < p.maxAge);
 
-    // Platinum particles: move and expire.
-    for (const p of this._platinumParticles) {
-      p.pos.x += p.vel.x * dt;
-      p.pos.y += p.vel.y * dt;
-      p.age   += dt;
-    }
-    this._platinumParticles = this._platinumParticles.filter((p) => p.age < p.maxAge);
-
-    // Splinter particles: move and expire.
-    for (const p of this._splinterParticles) {
-      p.pos.x += p.vel.x * dt;
-      p.pos.y += p.vel.y * dt;
-      p.age   += dt;
-    }
-    this._splinterParticles = this._splinterParticles.filter((p) => p.age < p.maxAge);
-
-    // Hit spark particles: move and expire.
-    for (const p of this._hitParticles) {
-      p.pos.x += p.vel.x * dt;
-      p.pos.y += p.vel.y * dt;
-      p.age   += dt;
-    }
-    this._hitParticles = this._hitParticles.filter((p) => p.age < p.maxAge);
+    for (const key of ['_platinumParticles', '_splinterParticles', '_hitParticles']) this._ageParticles(key, dt);
 
     // Hostile death debris and flash rings.
-    for (const d of this._debris) {
-      d.pos.x += d.vel.x * dt;
-      d.pos.y += d.vel.y * dt;
-      d.angle += d.rotVel * dt;
-      d.age   += dt;
-      wrap(d.pos, this.bounds.width, this.bounds.height);
-    }
-    this._debris = this._debris.filter(d => d.age < (d.maxAge ?? EXPLOSION.debrisMaxAge));
+    this._ageDebris('_debris', EXPLOSION.debrisMaxAge, dt);
     for (const f of this._flashes) f.age += dt;
     this._flashes = this._flashes.filter(f => f.age < EXPLOSION.flashDuration);
 
     // Ship vs bouncy shields first, so a bounce keeps the ship off the body.
     this._shipVsShields(this._shieldOwners());
 
-    // Ship vs asteroids: skip while dead or invulnerable.
+    // Ship vs everything solid or shot at it: skip while dead or invulnerable.
+    const touching = (list) => list.find(o => circlesOverlap(this.ship, o, this.bounds));
     if (!this.ship.dead && this._invulnTimer <= 0) {
-      for (const a of this.asteroids) {
-        if (circlesOverlap(this.ship, a, this.bounds)) {
-          this._killShip();
-          break;
-        }
-      }
-      // Ship vs salvage wrecks: the hull is solid; ramming it costs a life. The wreck survives.
-      if (!this.ship.dead) {
-        for (const w of this._salvage) {
-          if (circlesOverlap(this.ship, w, this.bounds)) {
-            this._killShip();
-            break;
-          }
-        }
-      }
-      // Enemy bullets vs ship.
-      if (!this.ship.dead) {
-        for (const b of this._enemyBullets) {
-          if (circlesOverlap(b, this.ship, this.bounds)) {
-            b.dead = true;
-            this._killShip();
-            break;
-          }
-        }
-        this._enemyBullets = this._enemyBullets.filter(b => !b.dead);
-      }
-      // Ship vs enemies.
-      if (!this.ship.dead) {
-        for (const e of this._enemies) {
-          if (circlesOverlap(this.ship, e, this.bounds)) {
-            this._killShip();
-            break;
-          }
-        }
-      }
-      // Ship vs drones: drone rams the ship.
-      if (!this.ship.dead) {
-        for (const d of this._drones) {
-          if (circlesOverlap(this.ship, d, this.bounds)) {
-            this._killShip();
-            break;
-          }
-        }
-      }
-      // Ship vs stealth (collides even while cloaked).
-      if (!this.ship.dead) {
-        for (const s of this._stealth) {
-          if (circlesOverlap(this.ship, s, this.bounds)) {
-            this._killShip();
-            break;
-          }
-        }
-      }
-      // Ship vs missiles.
-      if (!this.ship.dead) {
-        for (const m of this._missiles) {
-          if (circlesOverlap(this.ship, m, this.bounds)) {
-            m.dead = true;
-            this._killShip();
-            break;
-          }
-        }
-        this._missiles = this._missiles.filter(m => !m.dead);
-      }
-      // Ship vs bomber body.
-      if (!this.ship.dead) {
-        for (const bm of this._bombers) {
-          if (circlesOverlap(this.ship, bm, this.bounds)) {
-            this._killShip();
-            break;
-          }
-        }
-      }
-      // Ship vs doppel: a collision with yourself (not while it's still materialising).
-      if (!this.ship.dead) {
-        for (const d of this._doppels) {
-          if (!d.materialising && circlesOverlap(this.ship, d, this.bounds)) {
-            this._killShip();
-            break;
-          }
-        }
-      }
-      // Ship vs boss hull and its sub-parts (not while materialising or dying).
-      if (!this.ship.dead) {
-        for (const boss of this._bosses) {
-          if (!boss.vulnerable) continue;
-          if (boss.overlaps(this.ship, this.bounds) ||
-              boss.parts.some(p => !p.dead && circlesOverlap(this.ship, p, this.bounds))) {
-            this._killShip();
-            break;
-          }
-        }
+      const hit =
+        touching(this.asteroids) ??
+        touching(this._salvage) ?? // a wreck's hull is solid, and survives the ram
+        touching(this._enemyBullets) ??
+        touching(this._enemies) ??
+        touching(this._drones) ??
+        touching(this._stealth) ?? // even while cloaked
+        touching(this._missiles) ??
+        touching(this._bombers) ??
+        touching(this._doppels.filter(d => !d.materialising)) ??
+        // Boss hulls and their sub-parts (not while materialising or dying).
+        this._bosses.find(boss => boss.vulnerable &&
+          (boss.overlaps(this.ship, this.bounds) || touching(boss.parts.filter(p => !p.dead))));
+      if (hit) {
+        // A shot or missile is spent on the ship.
+        this._enemyBullets = this._enemyBullets.filter(b => b !== hit);
+        this._missiles     = this._missiles.filter(m => m !== hit);
+        this._killShip();
       }
     }
 
     // Asteroids vs free civilians.
-    for (const c of this._civilians) {
-      if (c.attached || c.warpPhase !== 'none') continue;
-      for (const a of this.asteroids) {
-        if (circlesOverlap(a, c, this.bounds)) {
-          if (c.hit()) { this._spawnCivilianExplosion(c.pos); playCivilianDestroy(); }
-          else playCivilianWarp();
-          break;
-        }
-      }
-    }
-    this._civilians = this._civilians.filter(c => !c.dead);
+    this._strikeCivilians(this.asteroids);
 
     // Ship vs free civilians: attach on contact (no invuln restriction — rescuing is safe).
     if (!this.ship.dead && this._warpPhase === 'none') {
@@ -4505,71 +2693,18 @@ export class Game {
       this._mines = this._mines.filter(m => !hitMines.has(m));
     }
 
-    // Ship vs comets and comet trail: both lethal.
-    if (!this.ship.dead && this._invulnTimer <= 0) {
-      for (const c of this._comets) {
-        if (circlesOverlap(this.ship, c, this.bounds)) {
-          this._killShip();
-          break;
-        }
-      }
-    }
-    if (!this.ship.dead && this._invulnTimer <= 0) {
-      for (const p of this._cometTrail) {
-        if (circlesOverlap(this.ship, p, this.bounds)) {
-          this._killShip();
-          break;
-        }
-      }
-    }
-
-    // Ship vs shockwaves: killed when the ring front sweeps over the ship.
-    if (!this.ship.dead && this._invulnTimer <= 0) {
-      for (const sw of this._shockwaves) {
-        let dx = Math.abs(sw.pos.x - this.ship.pos.x);
-        let dy = Math.abs(sw.pos.y - this.ship.pos.y);
-        if (dx > this.bounds.width  / 2) dx = this.bounds.width  - dx;
-        if (dy > this.bounds.height / 2) dy = this.bounds.height - dy;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        if (Math.abs(dist - sw.radius) <= MINE.shockwaveKillBand + this.ship.radius) {
-          this._killShip();
-          break;
-        }
-      }
+    // Ship vs comets, their trails, and shockwaves (as the ring front sweeps over it): all lethal.
+    if (!this.ship.dead && this._invulnTimer <= 0 &&
+        (touching(this._comets) || touching(this._cometTrail) ||
+         this._shockwaves.some(sw => this._inShockwave(sw, this.ship)))) {
+      this._killShip();
     }
 
     this._shockwaves = this._shockwaves.filter(sw => !sw.dead);
 
-    // Shockwaves vs free civilians.
-    for (const c of this._civilians) {
-      if (c.attached || c.warpPhase !== 'none') continue;
-      for (const sw of this._shockwaves) {
-        let dx = Math.abs(sw.pos.x - c.pos.x);
-        let dy = Math.abs(sw.pos.y - c.pos.y);
-        if (dx > this.bounds.width  / 2) dx = this.bounds.width  - dx;
-        if (dy > this.bounds.height / 2) dy = this.bounds.height - dy;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        if (Math.abs(dist - sw.radius) <= MINE.shockwaveKillBand + c.radius) {
-          if (c.hit()) { this._spawnCivilianExplosion(c.pos); playCivilianDestroy(); }
-          else playCivilianWarp();
-          break;
-        }
-      }
-    }
-    this._civilians = this._civilians.filter(c => !c.dead);
-
-    // Comets vs free civilians.
-    for (const c of this._civilians) {
-      if (c.attached || c.warpPhase !== 'none') continue;
-      for (const comet of this._comets) {
-        if (circlesOverlap(comet, c, this.bounds)) {
-          if (c.hit()) { this._spawnCivilianExplosion(c.pos); playCivilianDestroy(); }
-          else playCivilianWarp();
-          break;
-        }
-      }
-    }
-    this._civilians = this._civilians.filter(c => !c.dead);
+    // Shockwaves and comets vs free civilians.
+    this._strikeCivilians(this._shockwaves, { touches: (sw, c) => this._inShockwave(sw, c) });
+    this._strikeCivilians(this._comets);
 
     // Level complete: all required asteroids, enemies, drones, stealth, bombers, doppels, bosses (death sequence finished), mines and comets cleared, and every beacon sprung and its wave beaten.
     if (this._state === 'playing' &&
@@ -4896,14 +3031,6 @@ export class Game {
       ctx.arc(0, 0, COIN.radius * 0.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
-    }
-
-    for (const p of this._coinParticles) {
-      ctx.globalAlpha = (1 - p.age / p.maxAge) ** 1.5;
-      ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(p.pos.x, p.pos.y, p.radius, 0, Math.PI * 2);
-      ctx.fill();
     }
 
     // Platinum: silver spinning coin.

@@ -27,8 +27,8 @@ Space bucks (§) are spent at the Space Station between levels. The dock pane is
   | `life` | `3 Lives` (`item` / `items`) | `§cost → +1 Life` | `MAX LIVES` |
   | `single` | `Installed` | n/a | `OWNED` (paying the door open is the purchase) |
 
-  The words are in `SHOP` (`levelWord`, `maxLabel`, `ownedText`, `ownedLabel`); the code is `_doorOffer` in `game.js`.
-- Layout, colours and timings are in `SHOP` in `src/config.js`; the code is the "Station upgrade doors" section of `game.js` (`_updateDoors`, `_selectDoor`, `_renderDoors`).
+  The words are in `SHOP` (`levelWord`, `maxLabel`, `ownedText`, `ownedLabel`); the code is `_doorOffer` in `src/station.js`.
+- Layout, colours and timings are in `SHOP` in `src/config.js`; the code is the "Station upgrade doors" section of `src/station.js` (`_updateDoors`, `_selectDoor`, `_renderDoors`).
 
 ### EXTRA LIFE (`extraLife`, `"type": "life"`)
 

@@ -97,6 +97,7 @@ export const HUD = {
 };
 
 export const COIN = {
+  value:         1,     // §
   minCount:      1,
   maxCount:      3,
   radius:        6,     // px — also used as collision radius
@@ -108,11 +109,6 @@ export const COIN = {
   pulseFast:     13,    // seconds — fast pulse begins
   pulseSlowFreq: 10,    // rad/s oscillation rate (slow)
   pulseFastFreq: 26,    // rad/s oscillation rate (fast)
-  sparkCount:    8,
-  sparkMinSpeed: 40,    // px/s
-  sparkMaxSpeed: 120,   // px/s
-  sparkMinAge:   0.25,  // seconds
-  sparkMaxAge:   0.55,  // seconds
   color:         '#fbb500', // bright gold face
   shine:         '#7a4d00', // darker inner circle
 };
@@ -365,7 +361,6 @@ export const STARS = {
 };
 
 export const INVULN = {
-  respawnDelay:   1.5,  // seconds ship stays dead before reappearing
   invulnDuration: 2.0,  // seconds of invulnerability granted on respawn
   blinkInterval:  0.1,  // seconds per blink toggle while invulnerable
 };
@@ -385,7 +380,6 @@ export const ASTEROID = {
   jaggedness:         0.35,  // ±35% radius jitter per vertex
   rotationMin:        0.3,   // rad/s
   rotationMax:        0.8,   // rad/s
-  spawnCount:         4,     // initial large asteroids
   safeRadius:         150,   // min distance from ship start position
   hitFlashDuration:   0.12,  // seconds the red-hit tint lasts
   dyingPulseFreqStart: 4,    // rad/s — pulse rate at start of dying countdown
@@ -502,7 +496,7 @@ export const HIT_SPARK = {
 };
 
 export const BULLET = {
-  speed: 520,        // px/s added on top of ship velocity
+  speed: 520,        // px/s, whatever the ship's velocity
   maxDistance: 600,  // px before expiry
   maxAge: 1.2,       // seconds before expiry
   radius: 2,         // drawn radius in px
@@ -583,7 +577,6 @@ export const SHIELD = {
     maxAge:      0.5,
     radius:      1.5,
   },
-  rippleCount:   3,      // sparks on a hit that doesn't pop it
 };
 
 export const ENEMY = {
@@ -1335,7 +1328,6 @@ export const OFFICER = {
                      // pays back exactly, so debt can't be farmed
   payoutMaxCoins: 40, // a payout or spill above this many § comes partly as platinum
   // Look.
-  hullColor:   '#fd4',
   windowColor: '#ffe9a0',
   flameColor:  '#f84',   // the logo (a handshake on fire) and the engines
   armourColor: '#a83',   // dish while rebooting
@@ -1631,7 +1623,6 @@ export const SHOP = {
   baySubColor:     'rgba(255,180,0,0.6)',
   placeholder: '??????',
   // Colours
-  frameColor:    'rgba(255,255,255,0.35)',
   panelColor:    'rgba(255,255,255,0.18)',  // seams and ribs on closed panels
   hiddenColor:   'rgba(255,255,255,0.18)',  // ?????? doors
   lockedColor:   '#fb0',                    // pay-to-open doors (amber)

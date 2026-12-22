@@ -89,6 +89,10 @@ Platinum (₧) and dilithium (♦) follow the same pattern. The score shows top-
 
 ## Entities
 
+**Where the code lives.** `Game` (`game.js`) is built from two mixins: `withStation` (`station.js`) and `withEffects` (`effects.js`). Their methods run on the same object and share its state; the split only keeps the files readable.
+
+**Resetting.** `_clearField()` is the one place per-level state is initialised. `_resetGame` (which the constructor also uses), `_advanceLevel` and GAME OVER all call it; GAME OVER passes `keepBackdrop` so the rocks, black holes and clouds keep drifting behind the text.
+
 Class instances, managed in arrays in `game.js`: ship, asteroids, enemies, drones, stealth, bombers, doppels, bosses, cargo, mines, comets, blackholes, plasma clouds, civilians, wormholes.
 
 Plain objects, integrated directly in `game.js`: particles, fragments, coins and other pickups, sparks, missiles, shockwaves, comet trail.
