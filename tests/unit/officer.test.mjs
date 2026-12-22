@@ -88,6 +88,7 @@ test('Officer: death pays back what it owes with interest, and debt exactly', ()
   const w = world();
   w.boss.owed = 10;
   w.boss.debt = 7;
+  w.boss.onHit = () => {}; // no random coin leak from the killing shot
   w.boss.hit(1000);
   w.drain();
   assert.equal(w.boss.dying, true);
