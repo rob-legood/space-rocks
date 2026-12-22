@@ -124,7 +124,7 @@ export const LEVELS = [
   {
     id: 4,
     title: 'Level 4: Welcome Aboard the Rusty Lemon',
-    spawn: [{ type: 'massive', count: 2 }, { type: 'large', count: 2 }],
+    spawn: [{ type: 'massive', count: 2 }, { type: 'large', count: 1 }, { type: 'large', count: 1, minSpawnTime: 10, maxSpawnTime: 14 }],
     storytext: story`
       Quick note from Engineering: your ship has been officially renamed.
 
@@ -154,7 +154,8 @@ export const LEVELS = [
     id: 6,
     title: 'Level 6: Salvage Rights',
     spawn: [
-      { type: 'large', count: 3 },
+      { type: 'large', count: 2 },
+      { type: 'large', count: 1, minSpawnTime: 12, maxSpawnTime: 18 }, // rifts in
       { type: 'salvage', count: 4, message: 'Wrangler audio log: "Hold position. New orders follow." Voice match to Rusty Lemon captain: 97%. Probably a glitch.' },
     ],
     storytext: story`
@@ -207,7 +208,8 @@ export const LEVELS = [
     title: 'Level 9: Pretty in Purple',
     spawn: [
       { type: 'large', count: 2 },
-      { type: 'fragile', count: 3 },
+      { type: 'fragile', count: 2 },
+      { type: 'fragile', count: 1, minSpawnTime: 8, maxSpawnTime: 12 }, // rifts in
     ],
     storytext: story`
       Suit Man sent me a calendar invite for "your demise." It's set as recurring. Delete, delete, delete.
@@ -243,6 +245,7 @@ export const LEVELS = [
     title: 'Level 11: Suspiciously Quiet',
     spawn: [
       { type: 'large', count: 2 },
+      { type: 'large', count: 1, minSpawnTime: 15, maxSpawnTime: 20 }, // rifts in
       { type: 'cargo', count: 3 },
     ],
     storytext: story`
@@ -261,7 +264,8 @@ export const LEVELS = [
     title: 'Level 12: Red Light, Red Right',
     spawn: [
       { type: 'large', count: 3 },
-      { type: 'dangerous', count: 2 },
+      { type: 'dangerous', count: 1 },
+      { type: 'dangerous', count: 1, minSpawnTime: 10, maxSpawnTime: 15 }, // rifts in
     ],
     storytext: story`
       The quiet brought teeth.
@@ -298,7 +302,8 @@ export const LEVELS = [
     id: 14,
     title: 'Level 14: Static Cling',
     spawn: [
-      { type: 'large', count: 2 },
+      { type: 'large', count: 1 },
+      { type: 'large', count: 1, minSpawnTime: 8, maxSpawnTime: 12 }, // rifts in
       { type: 'dangerous', count: 2 },
       { type: 'fragile', count: 1 },
       { type: 'blackhole', count: 1 },
@@ -356,7 +361,8 @@ export const LEVELS = [
     title: 'Level 17: Escort Service',
     spawn: [
       { type: 'civilian', count: 2, reward: 75 },
-      { type: 'large', count: 2 },
+      { type: 'large', count: 1 },
+      { type: 'large', count: 1, minSpawnTime: 12, maxSpawnTime: 18 }, // rifts in
       { type: 'fragile', count: 1 },
       { type: 'enemy', count: 3, speed: 70, shotInterval: 1.0, minSpawnTime: 5, maxSpawnTime: 10, hp: 1 },
     ],
@@ -417,6 +423,8 @@ export const LEVELS = [
 
       Turns out he's the CEO. Of Bex's company. And he came in a YACHT, Captain. A literal yacht. With guns. It has a name: "The Acquisitions Officer." There's a logo on the side. The logo is a handshake on fire.
 
+      We've also heard rumors that The Suit really hates it when you run out of money.  Be careful out there.
+
       This is the company that's been chewing up warp tunnels for raw materials. They tried to buy Space Command. Command said no. They're trying again with fewer steps. Make them say no harder.
     `,
   },
@@ -427,8 +435,10 @@ export const LEVELS = [
     id: 21,
     title: 'Level 21: Stand Down',
     spawn: [
-      { type: 'large', count: 3 },
-      { type: 'fragile', count: 2 },
+      { type: 'large', count: 2 },
+      { type: 'large', count: 1, minSpawnTime: 6, maxSpawnTime: 10 }, // rifts in
+      { type: 'fragile', count: 1 },
+      { type: 'fragile', count: 1, minSpawnTime: 14, maxSpawnTime: 20 }, // rifts in
     ],
     storytext: story`
       The yacht is wreckage. We pulled a LOT of dilithium out of it. ♦♦♦ The CEO's last words, per the black box, were "I have a non-compete with God." So that was a thing. Also in the galley: our coffee maker. Price tag still on it. Bex sold it to him. It still doesn't work. It's back in its spot.
@@ -446,7 +456,8 @@ export const LEVELS = [
     title: 'Level 22: Stand Up',
     spawn: [
       { type: 'large', count: 3 },
-      { type: 'dangerous', count: 2 },
+      { type: 'dangerous', count: 1 },
+      { type: 'dangerous', count: 1, minSpawnTime: 10, maxSpawnTime: 16 }, // rifts in
       { type: 'enemy', count: 3, speed: 70, shotInterval: 1.0, minSpawnTime: 6, maxSpawnTime: 12, hp: 2 },
     ],
     storytext: story`
@@ -513,7 +524,8 @@ export const LEVELS = [
     id: 26,
     title: 'Level 26: Wanted',
     spawn: [
-      { type: 'large', count: 3 },
+      { type: 'large', count: 2 },
+      { type: 'large', count: 1, minSpawnTime: 12, maxSpawnTime: 18 }, // rifts in
       { type: 'enemy', count: 4, speed: 80, shotInterval: 0.9, minSpawnTime: 4, maxSpawnTime: 10, hp: 2 },
     ],
     storytext: story`
@@ -547,7 +559,8 @@ export const LEVELS = [
     id: 28,
     title: 'Level 28: Off the Grid',
     spawn: [
-      { type: 'large', count: 3 },
+      { type: 'large', count: 2 },
+      { type: 'large', count: 1, minSpawnTime: 10, maxSpawnTime: 16 }, // rifts in
       { type: 'dangerous', count: 2 },
       { type: 'mine', count: 4 },
     ],
@@ -565,7 +578,7 @@ export const LEVELS = [
     title: 'Level 29: The Setup',
     spawn: [
       { type: 'large', count: 3 },
-      { type: 'fragile', count: 2 },
+      { type: 'fragile', count: 2, minSpawnTime: 6, maxSpawnTime: 10 }, // rifts in
       { type: 'bomber', count: 1 },
       { type: 'enemy', count: 4, speed: 80, shotInterval: 0.9, minSpawnTime: 4, maxSpawnTime: 10, hp: 2 },
     ],
@@ -603,7 +616,8 @@ export const LEVELS = [
     id: 31,
     title: 'Level 31: Beyond the Map',
     spawn: [
-      { type: 'large', count: 3 },
+      { type: 'large', count: 2 },
+      { type: 'large', count: 1, minSpawnTime: 10, maxSpawnTime: 16 }, // rifts in
       { type: 'comet', count: 2 },
     ],
     storytext: story`
@@ -638,7 +652,8 @@ export const LEVELS = [
     title: 'Level 33: Weird Tech',
     spawn: [
       { type: 'large', count: 2 },
-      { type: 'shielded', count: 2 },
+      { type: 'shielded', count: 1 },
+      { type: 'shielded', count: 1, minSpawnTime: 10, maxSpawnTime: 16 }, // rifts in
       { type: 'drone', count: 6 },
     ],
     storytext: story`
@@ -694,7 +709,8 @@ export const LEVELS = [
     id: 36,
     title: 'Level 36: The Recording',
     spawn: [
-      { type: 'large', count: 3 },
+      { type: 'large', count: 2 },
+      { type: 'large', count: 1, minSpawnTime: 12, maxSpawnTime: 18 }, // rifts in
       { type: 'salvage', count: 3, message: 'Recording 4,112 of 9,880: "Seal the tunnel behind them. Nobody needs to know." Speaker: you. Date: before you were born.' },
     ],
     storytext: story`
@@ -748,7 +764,8 @@ export const LEVELS = [
     title: 'Level 39: The Door',
     spawn: [
       { type: 'large', count: 2 },
-      { type: 'shielded', count: 2 },
+      { type: 'shielded', count: 1 },
+      { type: 'shielded', count: 1, minSpawnTime: 8, maxSpawnTime: 14 }, // rifts in
       { type: 'doppel', count: 1 },
       { type: 'plasmacloud', count: 2 },
     ],
@@ -784,7 +801,8 @@ export const LEVELS = [
     id: 41,
     title: 'Level 41: After the Funeral',
     spawn: [
-      { type: 'large', count: 3 },
+      { type: 'large', count: 2 },
+      { type: 'large', count: 1, minSpawnTime: 10, maxSpawnTime: 16 }, // rifts in
       { type: 'comet', count: 2 },
       { type: 'salvage', count: 2, message: 'Personal log, unsent: "If you are reading this, you are me. Sorry about the ship. Look after the cat."' },
     ],
@@ -804,7 +822,8 @@ export const LEVELS = [
     title: 'Level 42: The Last Captain Standing',
     spawn: [
       { type: 'large', count: 3 },
-      { type: 'fragile', count: 2 },
+      { type: 'fragile', count: 1 },
+      { type: 'fragile', count: 1, minSpawnTime: 8, maxSpawnTime: 14 }, // rifts in
       { type: 'enemy', count: 5, speed: 85, shotInterval: 0.8, minSpawnTime: 4, maxSpawnTime: 10, hp: 2 },
     ],
     storytext: story`
@@ -837,7 +856,8 @@ export const LEVELS = [
     title: 'Level 44: The Edge of Forever',
     spawn: [
       { type: 'large', count: 3 },
-      { type: 'dangerous', count: 2 },
+      { type: 'dangerous', count: 1 },
+      { type: 'dangerous', count: 1, minSpawnTime: 10, maxSpawnTime: 15 }, // rifts in
       { type: 'fragile', count: 1 },
       { type: 'bomber', count: 2 },
       { type: 'enemy', count: 5, speed: 90, shotInterval: 0.8, minSpawnTime: 4, maxSpawnTime: 10, hp: 2 },
@@ -892,9 +912,11 @@ export const LEVELS = [
     id: 47,
     title: 'Level 47: Burn the Maps',
     spawn: [
-      { type: 'large', count: 3 },
+      { type: 'large', count: 2 },
+      { type: 'large', count: 1, minSpawnTime: 8, maxSpawnTime: 12 }, // rifts in
       { type: 'fragile', count: 2 },
-      { type: 'dangerous', count: 2 },
+      { type: 'dangerous', count: 1 },
+      { type: 'dangerous', count: 1, minSpawnTime: 14, maxSpawnTime: 20 }, // rifts in
       { type: 'mine', count: 4 },
     ],
     storytext: story`
@@ -928,7 +950,8 @@ export const LEVELS = [
     id: 49,
     title: 'Level 49: The Long Approach',
     spawn: [
-      { type: 'large', count: 3 },
+      { type: 'large', count: 2 },
+      { type: 'large', count: 1, minSpawnTime: 10, maxSpawnTime: 16 }, // rifts in
       { type: 'doppel', count: 2 },
       { type: 'shielded', count: 2 },
       { type: 'drone', count: 6 },

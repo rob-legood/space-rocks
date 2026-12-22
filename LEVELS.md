@@ -273,17 +273,18 @@ A scratch level for testing new entities and combinations. Its contents change o
 | 1     | First Contact                   | 1 massive                                                                           |
 | 2     | Of Coins and Concerns           | 1 massive · 1 large (rifts in at 8–12 s)                                            |
 | 3     | The Paperwork                   | 2 massive · 1 large                                                                 |
-| 4     | Welcome Aboard the Rusty Lemon  | 2 massive · 2 large                                                                 |
+| 4     | Welcome Aboard the Rusty Lemon  | 2 massive · 2 large (1 rifts in at 10–14 s)                                         |
 | 5     | The Wrangler                    | 4 small · **Wrangler** with a herd of 3 large (hp 50, size 60, spawns 3–5 s, drops 25–35 coins + 2–4 ₧) |
-| 6     | Salvage Rights                  | 3 large · 4 salvage                                                                 |
+| 6     | Salvage Rights                  | 3 large (1 rifts in at 12–18 s) · 4 salvage                                         |
 | 7     | Distress Becomes You            | 1 beacon (wave: 3 enemies, hp 1) · 2 large                                          |
 | 8     | The Suit From Sector 12         | 2 large · 5 enemies (hp 1, spawns 4–10 s)                                          |
-| 9     | Pretty in Purple                | 2 large · 3 fragile                                                                 |
+| 9     | Pretty in Purple                | 2 large · 3 fragile (1 rifts in at 8–12 s)                                          |
 | 10    | The Hollow                      | 2 fragile · 2 large · **Hollow** (hp 40, size 100, spawns 5–8 s, drops 30–40 coins + 4–8 ₧ + 1–2 ♦) |
 
 **Notes:**
 - L1–L4 open on massive asteroids (5 hits → 2 large): one on L1–L2, two on L3–L4.
 - L2 introduces delayed arrivals: its large rock tears in through a rift partway through. L3's story text reacts to it ("Space tore open like a cheap zipper and threw it at you").
+- From L4 on, rifts keep coming: about one level in two (boss levels aside) has a rock or two that tear in partway through, usually one of the level's own rocks held back rather than an extra. The exceptions add to the field: L11's quiet breaks with a third large rock at 15–20 s, and both of L29's fragile rocks rift in early, as part of the setup.
 - L5 introduces the first named boss — The Wrangler, who tethers the three large rocks and whips small ones at the ship. It leaves one salvage wreck when it dies (`BOSS.roster.wrangler.salvage`); there's no beam yet, so it can only be shot.
 - L6 introduces salvage: its story text announces the SALVAGE BEAM prototype (door opens at this station, §10); fly close to a derelict and the beam cuts it open. Each salvage level (6, 27, 36, 41) carries one data-core message.
 - L7 introduces the beacon: a fake distress call that springs an ambush of 3 enemies, with a draining jackpot for a fast clear.
@@ -296,13 +297,13 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 | Level | Title                   | Spawn                                                                                    |
 |-------|-------------------------|------------------------------------------------------------------------------------------|
-| 11    | Suspiciously Quiet      | 2 large · 3 cargo                                                                        |
-| 12    | Red Light, Red Right    | 3 large · 2 dangerous                                                                   |
+| 11    | Suspiciously Quiet      | 3 large (1 rifts in at 15–20 s) · 3 cargo                                                |
+| 12    | Red Light, Red Right    | 3 large · 2 dangerous (1 rifts in at 10–15 s)                                           |
 | 13    | Crossfire               | 3 large · 1 fragile · 4 enemies (hp 1, spawns 5–12 s) · 1 blackhole                    |
-| 14    | Static Cling            | 2 large · 2 dangerous · 1 fragile · 1 blackhole                                         |
+| 14    | Static Cling            | 2 large (1 rifts in at 8–12 s) · 2 dangerous · 1 fragile · 1 blackhole                  |
 | 15    | The Tug                 | 2 large · 2 fragile · **Tug** (hp 35, size 90, spawns 4–8 s) · 1 blackhole (towed by the Tug) |
 | 16    | A Merchant Arrives      | 1 civilian · 2 large · 2 enemies (hp 1, spawns 6–12 s)                                 |
-| 17    | Escort Service          | 2 civilian · 2 large · 1 fragile · 3 enemies (hp 1, spawns 5–10 s)                     |
+| 17    | Escort Service          | 2 civilian · 2 large (1 rifts in at 12–18 s) · 1 fragile · 3 enemies (hp 1, spawns 5–10 s) |
 | 18    | Trust Issues            | 3 large · 1 dangerous · 4 enemies (hp 1, spawns 4–10 s)                                |
 | 19    | Corporate Synergy       | 2 large · 2 bomber · 4 enemies (hp 2, spawns 4–12 s)                                   |
 | 20    | The Acquisitions Officer| 1 bomber (warps in 1–2 s) · 2 large · **Officer** (hp 50, size 115, spawns 3–6 s; buys its own enemies and bombers) |
@@ -323,15 +324,15 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 | Level | Title              | Spawn                                                                                       |
 |-------|--------------------|---------------------------------------------------------------------------------------------|
-| 21    | Stand Down         | 3 large · 2 fragile                                                                         |
-| 22    | Stand Up           | 3 large · 2 dangerous · 3 enemies (hp 2, spawns 6–12 s)                                   |
+| 21    | Stand Down         | 3 large (1 rifts in at 6–10 s) · 2 fragile (1 rifts in at 14–20 s)                          |
+| 22    | Stand Up           | 3 large · 2 dangerous (1 rifts in at 10–16 s) · 3 enemies (hp 2, spawns 6–12 s)           |
 | 23    | Marshals           | 2 large · 2 stealth · 3 enemies (hp 2, spawns 6–12 s)                                     |
 | 24    | The Vanguard       | 2 large · 2 stealth · 1 bomber · 4 enemies (hp 2, spawns 5–10 s)                          |
 | 25    | The Inquisitor     | 2 stealth · 2 bomber · 2 large · **boss** (hp 75, spawns 3–6 s, drops 50–80 coins + 12–18 ₧)|
-| 26    | Wanted             | 3 large · 4 enemies (hp 2, spawns 4–10 s)                                                  |
+| 26    | Wanted             | 3 large (1 rifts in at 12–18 s) · 4 enemies (hp 2, spawns 4–10 s)                          |
 | 27    | The Underground    | 2 large · 2 salvage · 1 civilian · 1 stealth                                               |
-| 28    | Off the Grid       | 3 large · 2 dangerous · 4 mine                                                             |
-| 29    | The Setup          | 3 large · 2 fragile · 1 bomber · 4 enemies (hp 2, spawns 4–10 s)                          |
+| 28    | Off the Grid       | 3 large (1 rifts in at 10–16 s) · 2 dangerous · 4 mine                                     |
+| 29    | The Setup          | 3 large · 2 fragile (both rift in at 6–10 s) · 1 bomber · 4 enemies (hp 2, spawns 4–10 s) |
 | 30    | Admiral Maxim      | 2 bomber · 2 stealth · 2 large · **boss** (hp 110, spawns 3–5 s) · 4 enemies (spawns 10–18 s)|
 
 **Notes:**
@@ -346,15 +347,15 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 | Level | Title                              | Spawn                                                                                    |
 |-------|------------------------------------|------------------------------------------------------------------------------------------|
-| 31    | Beyond the Map                     | 3 large · 2 comet                                                                        |
+| 31    | Beyond the Map                     | 3 large (1 rifts in at 10–16 s) · 2 comet                                                |
 | 32    | First Contact (For Real This Time) | 2 large · 8 drone                                                                        |
-| 33    | Weird Tech                         | 2 large · 2 shielded · 6 drone                                                           |
+| 33    | Weird Tech                         | 2 large · 2 shielded (1 rifts in at 10–16 s) · 6 drone                                   |
 | 34    | The Whisper Network                | 2 large · 3 plasmacloud · 6 drone                                                        |
 | 35    | The Queen                          | 10 drone · 2 shielded · 2 plasmacloud · 1 mothership · **boss** (hp 150, spawns 3–5 s) |
-| 36    | The Recording                      | 3 large · 3 salvage                                                                      |
+| 36    | The Recording                      | 3 large (1 rifts in at 12–18 s) · 3 salvage                                              |
 | 37    | Lookalike                          | 2 large · 1 doppel                                                                       |
 | 38    | Stockpile                          | 2 large · 2 doppel · 4 drone                                                             |
-| 39    | The Door                           | 2 large · 2 shielded · 1 doppel · 2 plasmacloud                                         |
+| 39    | The Door                           | 2 large · 2 shielded (1 rifts in at 8–14 s) · 1 doppel · 2 plasmacloud                  |
 | 40    | Yourself                           | 2 large · **doppel boss** (hp 200) · 6 drone                                            |
 
 **Notes:**
@@ -372,15 +373,15 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 | Level | Title                | Spawn                                                                                                    |
 |-------|----------------------|----------------------------------------------------------------------------------------------------------|
-| 41    | After the Funeral    | 3 large · 2 comet · 2 salvage                                                                            |
-| 42    | The Last Captain Standing | 3 large · 2 fragile · 5 enemies (hp 2, spawns 4–10 s)                                            |
+| 41    | After the Funeral    | 3 large (1 rifts in at 10–16 s) · 2 comet · 2 salvage                                                    |
+| 42    | The Last Captain Standing | 3 large · 2 fragile (1 rifts in at 8–14 s) · 5 enemies (hp 2, spawns 4–10 s)                     |
 | 43    | Operation: Bad Idea  | 2 large · 3 bomber · 2 stealth · 4 enemies (hp 2, spawns 5–12 s)                                       |
-| 44    | The Edge of Forever  | 3 large · 2 dangerous · 1 fragile · 2 bomber · 5 enemies (hp 2, spawns 4–10 s)                         |
+| 44    | The Edge of Forever  | 3 large · 2 dangerous (1 rifts in at 10–15 s) · 1 fragile · 2 bomber · 5 enemies (hp 2, spawns 4–10 s) |
 | 45    | The Architect        | 2 large · 2 shielded · 1 doppel · **mothership** (hp 250) · **boss** (hp 180, spawns 4–7 s)            |
 | 46    | Empty Stars          | 2 large · 3 comet                                                                                        |
-| 47    | Burn the Maps        | 3 large · 2 fragile · 2 dangerous · 4 mine                                                              |
+| 47    | Burn the Maps        | 3 large (1 rifts in at 8–12 s) · 2 fragile · 2 dangerous (1 rifts in at 14–20 s) · 4 mine               |
 | 48    | Bring Everything     | 3 large · 3 bomber · 2 stealth · 6 enemies (hp 2, spawns 3–8 s)                                        |
-| 49    | The Long Approach    | 3 large · 2 doppel · 2 shielded · 6 drone                                                               |
+| 49    | The Long Approach    | 3 large (1 rifts in at 10–16 s) · 2 doppel · 2 shielded · 6 drone                                       |
 | 50    | The Truth            | 3 large · 2 shielded · 2 doppel · 2 bomber · 8 drone · **mothership** (hp 350) · **boss** (hp 300)     |
 
 **Notes:**

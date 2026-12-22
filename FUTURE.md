@@ -132,7 +132,7 @@ It's different from `civilian`, which is an escort that attaches to the ship. A 
 
 ### Delayed-arrival follow-ups (the rift and the shared warp flare shipped)
 - **Per-type entrances.** Everything except rocks and bosses uses the shared cyan flare. Some ideas: drones drop out of a swarm streak; a stealth arrives already cloaked, so only a shimmer shows; a mine is towed in by a tiny tug, which leaves; a comet's tail shows up first from off-screen; a black hole starts as a point that pulls in the starfield; a plasma cloud seeps in from a haze; a cargo pod falls out of a passing freighter's warp; a civilian makes a panicked, wobbly warp-in. Add a kind to `_startArrival` / `_renderArrivals`.
-- **Use it in levels.** L2 is the only level with a delayed rock so far. Candidates: reinforcement rocks mid-level in Act I to keep the "someone is sending them" thread going; a late comet; a beacon that appears only once the field is half clear.
+- **More delayed arrivals in levels.** Rift rocks are now spread through about half the non-boss levels (LEVELS.md). Still unused: a late comet, or a beacon that appears only once the field is half clear. The story could also comment on the rifts again after L3, since they now run through the whole campaign.
 - **Arrival triggers other than time,** e.g. `arriveWhen: 'cleared'` (the field is empty, so the player thinks it's over) or `arriveWhen: { remaining: 2 }`.
 - **The sender's signature:** rifts could change colour or shape over the campaign as the being behind them gets closer, or aim rocks at the ship in later acts ("Almost like they were aimed").
 
