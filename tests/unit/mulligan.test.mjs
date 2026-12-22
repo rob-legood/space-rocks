@@ -86,7 +86,12 @@ test('Mulligan: burns out after its charges, and stays open', () => {
   for (let i = 0; i < 4; i++) w.rocks.push(rock(300 + i * 60, 200, 'small'));
   w.until('spent', 60);
   assert.equal(w.rocks.filter(r => r.size === 'large').length, 2);
+  assert.equal(w.events.filter(e => e === 'burnout').length, 1);
+  assert.ok(Math.abs(Math.hypot(w.m.vel.x, w.m.vel.y) - M.spentSpeed) < 1e-9, 'the burst kicks it off at speed');
+  w.m.vel = { x: 0, y: 0 }; // hold it near the rocks: it heads off in a random direction
   w.step(10);
+  assert.ok(w.events.includes('fizzle'), 'it tries the beam again');
+  assert.equal(w.rocks.filter(r => r.size === 'large').length, 2, 'and nothing regrows');
   assert.equal(w.m.state, 'spent');
   assert.equal(w.m.armoured, false);
 });

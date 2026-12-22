@@ -196,7 +196,7 @@ Its yellow bullets kill the ship. Touching it costs a life. Asteroids bump it aw
 - **Beam**: time runs backwards for the rock, which grows back into a full large one (`growTime`: 3 s from small, 1.8 s from medium). Neither the rock nor the Mulligan can be hurt, and the beam can't be interrupted.
 - **Recharge** (5 s, armour open, drawn in gold): the time to shoot it.
 
-After `charges` regrowths it is burnt out and stays open for good. It also hangs open whenever there is nothing left to regrow, so a level can always be finished. **Mulligans block level completion.** Give the level some small and medium rocks for it to work on. Defaults live in `MULLIGAN` in `src/config.js`.
+After `charges` regrowths it burns out for good: the armour blows off, the glass cracks and the sand leaks away, leaving a grey husk that can always be hurt. The burst also kicks it off across the field at `spentSpeed` (75 px/s), tumbling, so it is still a threat. Now and then the husk tries its beam on a rock in range; it fizzles and does nothing. The Mulligan also hangs open whenever there is nothing left to regrow, so a level can always be finished. **Mulligans block level completion.** Give the level some small and medium rocks for it to work on. Defaults live in `MULLIGAN` in `src/config.js`.
 
 | Mulligan option  | Type    | Default        | Description                                              |
 |------------------|---------|----------------|----------------------------------------------------------|

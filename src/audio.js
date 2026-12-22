@@ -920,6 +920,19 @@ export function playMulliganOpen() {
   noiseBurst(1400, 2, 0.4, 0.14);
 }
 
+export function playMulliganBurnout() {
+  // Its last go: a crack, the plates clanging off, and a long wind-down.
+  noiseBurst(2600, 1.2, 0.15, 0.4);
+  sweep('square', 260, 110, 0.2, 0.14);
+  sweep('sawtooth', 700, 45, 1.3, 0.12);
+}
+
+export function playMulliganFizzle() {
+  // The beam tries to catch, and doesn't.
+  sweep('triangle', 260, 420, 0.12, 0.10);
+  noiseBurst(2200, 2, 0.35, 0.10);
+}
+
 export function playMulliganDestroy() {
   // Glass, and a great deal of sand.
   sweep('triangle', 2600, 900, 0.25, 0.18);

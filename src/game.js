@@ -38,6 +38,7 @@ import {
   playMenuSelect, playArenaExpand, playSparkCrackle, playShellBreak, playBeamCharge, playBeamLock, playKaching,
   playCoinDrain, playDebtStamp, playDebtTick, startThrust, stopThrust,
   playRewindLock, playRewindTick, playRegrown, playMulliganOpen, playMulliganDestroy,
+  playMulliganBurnout, playMulliganFizzle,
 } from './audio.js';
 import { playMusic, stopMusic, setMusicLevel, hasTrack } from './music.js';
 import { withStation, LAUNCH_DOOR } from './station.js';
@@ -1989,6 +1990,14 @@ export class Game extends withStation(withRewind(withEffects(class {}))) {
     }
   }
 
+  // Its last regrowth: the armour blows off and the sand bursts out, leaving a husk.
+  _burnOutMulligan(m) {
+    this._spawnDebris(m, m.plates(), MULLIGAN.armourColor);
+    this._spawnBossSparks({ at: m.pos, count: MULLIGAN.burstSparks, color: MULLIGAN.sandColor });
+    this._flashes.push({ pos: { ...m.pos }, radius: m.radius * EXPLOSION.flashRadius, age: 0 });
+    playMulliganBurnout();
+  }
+
   // A shot glancing off something that can't be hurt.
   _clink(at) {
     this._spawnHitParticles(at);
@@ -2305,6 +2314,12 @@ export class Game extends withStation(withRewind(withEffects(class {}))) {
         else if (ev === 'tick') playRewindTick(m.progress);
         else if (ev === 'grown') playRegrown();
         else if (ev === 'open') playMulliganOpen();
+        else if (ev === 'burnout') this._burnOutMulligan(m);
+        else if (ev === 'leak') this._spawnBossSparks({ at: m.pos, count: 1, color: MULLIGAN.sandColor });
+        else if (ev === 'fizzle') {
+          this._spawnBossSparks({ at: m.pos, count: MULLIGAN.fizzleSparks, color: MULLIGAN.beamColor });
+          playMulliganFizzle();
+        }
       }
     }
 

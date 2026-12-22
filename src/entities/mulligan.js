@@ -7,9 +7,11 @@ import { drawAtWrappedPositions, wrap } from '../utils/canvas.js';
 //   beam      time runs backwards for the rock: it grows back into a large one. Neither the
 //             rock nor the Mulligan can be hurt.
 //   recharge  the sand runs back down with its armour open: the time to shoot it.
-//   spent     after `charges` regrowths it is burnt out, and stays open.
+//   spent     after `charges` regrowths it burns out: no armour, cracked glass, no sand. It
+//             still tries the beam now and then, which fizzles and does nothing.
 // With nothing left to regrow it also hangs open, so the level can always be finished.
-// The game drains takeEvents(): 'lock' | 'tick' | 'grown' | 'open'.
+// The game drains takeEvents(): 'lock' | 'tick' | 'grown' | 'open' |
+// 'burnout' | 'leak' | 'fizzle'.
 export class Mulligan {
   constructor(x, y, {
     hp = MULLIGAN.hp, speed = MULLIGAN.speed, charges = MULLIGAN.charges,
@@ -29,6 +31,8 @@ export class Mulligan {
     this.aimT     = MULLIGAN.lockDelay; // s until it locks onto `aim`
     this.aim      = null; // rock in its sights while hunting
     this.rock     = null; // rock being regrown
+    this.fizzle   = null; // { rock, t } while a burnt-out one tries its beam
+    this.fizzleT  = 0;    // s until it next tries
     this.openness = 0;    // armour: 0 shut … 1 open
     this._tickT   = 0;
     this._clock   = 0;
@@ -49,7 +53,7 @@ export class Mulligan {
 
   update(dt, bounds, asteroids) {
     this._clock += dt;
-    this.angle  += MULLIGAN.spin * dt;
+    this.angle  += (this.state === 'spent' ? MULLIGAN.spentSpin : MULLIGAN.spin) * dt;
     if (this.hitFlash > 0) this.hitFlash = Math.max(0, this.hitFlash - dt);
 
     const targets = asteroids.filter(a => a.canRegrow);
@@ -58,6 +62,7 @@ export class Mulligan {
     this.openness = Math.max(0, Math.min(1, this.openness + (wantOpen ? step : -step)));
 
     if (this.state === 'hunt') this._hunt(dt, bounds, targets);
+    else if (this.state === 'spent') this._spent(dt, bounds, targets);
     else if (this.state === 'beam') this._beam(dt, asteroids);
     else if (this.state === 'recharge') {
       this.t += dt;
@@ -70,18 +75,42 @@ export class Mulligan {
     wrap(this.pos, bounds.width, bounds.height);
   }
 
+  _nearest(list, bounds) {
+    let best = null, bestD = Infinity;
+    for (const a of list) {
+      const d = delta(this.pos, a.pos, bounds);
+      const len = Math.hypot(d.x, d.y);
+      if (len < bestD) { best = a; bestD = len; }
+    }
+    return { rock: best, dist: bestD };
+  }
+
+  _spent(dt, bounds, targets) {
+    const before = this.t;
+    this.t += dt;
+    if (before < MULLIGAN.drainTime) { // leaking
+      this._tickT -= dt;
+      if (this._tickT <= 0) { this._tickT += MULLIGAN.leakTime; this._events.push('leak'); }
+      this.fizzleT = MULLIGAN.fizzleEvery / 2;
+      return;
+    }
+    if (this.fizzle) {
+      this.fizzle.t += dt;
+      if (this.fizzle.t >= MULLIGAN.fizzleTime) this.fizzle = null;
+      return;
+    }
+    this.fizzleT -= dt;
+    if (this.fizzleT > 0) return;
+    this.fizzleT = MULLIGAN.fizzleEvery;
+    const { rock, dist } = this._nearest(targets, bounds);
+    if (dist > MULLIGAN.range) return;
+    this.fizzle = { rock, t: 0 };
+    this._events.push('fizzle');
+  }
+
   _hunt(dt, bounds, targets) {
-    const near = (list) => {
-      let best = null, bestD = Infinity;
-      for (const a of list) {
-        const d = delta(this.pos, a.pos, bounds);
-        const len = Math.hypot(d.x, d.y);
-        if (len < bestD) { best = a; bestD = len; }
-      }
-      return { rock: best, dist: bestD };
-    };
-    const small = near(targets.filter(a => a.size === 'small'));
-    const any   = near(targets);
+    const small = this._nearest(targets.filter(a => a.size === 'small'), bounds);
+    const any   = this._nearest(targets, bounds);
     const pick  = small.dist <= MULLIGAN.range ? small : any;
     if (pick.rock) { // drift that way
       const d = delta(this.pos, pick.rock.pos, bounds);
@@ -120,8 +149,17 @@ export class Mulligan {
   _endBeam() {
     this.rock  = null;
     this.t     = 0;
-    this.state = this.charges > 0 ? 'recharge' : 'spent';
-    this._events.push('open');
+    if (this.charges > 0) {
+      this.state = 'recharge';
+      this._events.push('open');
+    } else {
+      this.state    = 'spent';
+      this.openness = 1; // the armour is gone
+      const way = this.vel.x || this.vel.y ? Math.atan2(this.vel.y, this.vel.x) : this.angle;
+      this.vel = { x: Math.cos(way) * MULLIGAN.spentSpeed, y: Math.sin(way) * MULLIGAN.spentSpeed };
+      this._tickT   = 0;
+      this._events.push('burnout');
+    }
   }
 
   // Share of the sand in the top bulb: it runs up while time runs backwards, then back down.
@@ -129,6 +167,20 @@ export class Mulligan {
     if (this.state === 'beam')     return this.progress;
     if (this.state === 'recharge') return 1 - this.t / MULLIGAN.rechargeTime;
     return 0;
+  }
+
+  // Share of its sand that hasn't leaked away.
+  get _sandLeft() {
+    return this.state === 'spent' ? Math.max(0, 1 - this.t / MULLIGAN.drainTime) : 1;
+  }
+
+  // Armour plates as segments offset from pos, for the burnout's debris.
+  plates() {
+    const c = Math.cos(this.angle), s = Math.sin(this.angle);
+    return [-1, 1].flatMap((side) => {
+      const pts = plate(side, 0.72).map(([x, y]) => ({ x: (x * c - y * s) * this.radius, y: (x * s + y * c) * this.radius }));
+      return pts.slice(1).map((p, i) => [pts[i], p]);
+    });
   }
 
   // Outline segments as offsets from pos, for the death explosion's debris.
@@ -141,7 +193,8 @@ export class Mulligan {
   draw(ctx, bounds) {
     const M = MULLIGAN;
     const r = this.radius;
-    const color = this.hitFlash > 0 ? M.hitColor : this.openness >= 0.5 ? M.openColor : M.color;
+    const spent = this.state === 'spent';
+    const color = this.hitFlash > 0 ? M.hitColor : spent ? M.spentColor : this.openness >= 0.5 ? M.openColor : M.color;
     ctx.save();
     this._drawBeam(ctx, bounds);
     drawAtWrappedPositions(this.pos, r * 1.6, bounds, (x, y) => {
@@ -149,21 +202,41 @@ export class Mulligan {
       ctx.translate(x, y);
       ctx.rotate(this.angle);
       if (this.state === 'beam') { ctx.shadowColor = M.beamColor; ctx.shadowBlur = 14; }
-      drawHourglass(ctx, r, { color, sandColor: this.state === 'spent' ? M.spentColor : M.sandColor, up: this._sandUp });
+      drawHourglass(ctx, r, { color, sandColor: M.sandColor, up: this._sandUp, fill: this._sandLeft, cracked: spent });
+      if (spent) { ctx.restore(); return; } // no armour left
       // Armour: a plate on each side, shut against the glass, sliding out and fading as it opens.
       ctx.strokeStyle = M.armourColor;
       ctx.lineWidth   = 3;
       ctx.globalAlpha = 1 - this.openness * 0.75;
       for (const side of [-1, 1]) {
-        const px = side * r * (0.72 + this.openness * 0.45);
         ctx.beginPath();
-        ctx.moveTo(px - side * r * 0.22, -r * 0.82);
-        ctx.lineTo(px, -r * 0.5);
-        ctx.lineTo(px, r * 0.5);
-        ctx.lineTo(px - side * r * 0.22, r * 0.82);
+        plate(side, 0.72 + this.openness * 0.45).forEach(([px, py], i) => (i ? ctx.lineTo(px * r, py * r) : ctx.moveTo(px * r, py * r)));
         ctx.stroke();
       }
       ctx.restore();
+    });
+    ctx.restore();
+  }
+
+  // Burnt out: a jagged stutter of beam that falls well short of the rock.
+  _drawFizzle(ctx, bounds) {
+    const M = MULLIGAN;
+    const { rock, t } = this.fizzle;
+    if (Math.random() < 0.35) return; // flicker
+    const d = delta(this.pos, rock.pos, bounds);
+    const len = Math.hypot(d.x, d.y) || 1;
+    const reach = M.fizzleReach * (1 - t / M.fizzleTime);
+    const pts = Array.from({ length: 7 }, (_, i) => {
+      const f = reach * i / 6, w = i ? (Math.random() * 2 - 1) * M.beamWidth : 0;
+      return [d.x * f - d.y / len * w, d.y * f + d.x / len * w];
+    });
+    ctx.save();
+    ctx.strokeStyle = M.beamColor;
+    ctx.globalAlpha = 0.7;
+    drawAtWrappedPositions(this.pos, len * reach + M.beamWidth, bounds, (x, y) => {
+      ctx.beginPath();
+      pts.forEach(([px, py], i) => (i ? ctx.lineTo(x + px, y + py) : ctx.moveTo(x, y)));
+      ctx.stroke();
     });
     ctx.restore();
   }
@@ -172,6 +245,7 @@ export class Mulligan {
   // the rock with its hands running backwards.
   _drawBeam(ctx, bounds) {
     const M = MULLIGAN;
+    if (this.fizzle) this._drawFizzle(ctx, bounds);
     const rock = this.rock ?? this.aim;
     if (!rock) return;
     const d = delta(this.pos, rock.pos, bounds);
@@ -222,6 +296,18 @@ export class Mulligan {
   }
 }
 
+// One side's armour plate (side -1 or 1) in units of the radius, `out` from the middle.
+function plate(side, out) {
+  const x = side * out, lip = side * (out - 0.22);
+  return [[lip, -0.82], [x, -0.5], [x, 0.5], [lip, 0.82]];
+}
+
+// Cracks in a burnt-out one's glass, one in each bulb, in units of the radius.
+const CRACKS = [
+  [[-0.6, -0.75], [-0.25, -0.6], [-0.32, -0.42], [0.1, -0.35], [0.22, -0.18]],
+  [[0.57, 0.6], [0.2, 0.5], [0.25, 0.7], [-0.15, 0.62], [-0.3, 0.9]],
+];
+
 // Glass outline in units of the radius: two bulbs meeting at a narrow neck.
 const GLASS = [
   [-0.62, -0.9], [0.62, -0.9], [0.55, -0.45], [0.08, 0], [0.55, 0.45],
@@ -229,11 +315,11 @@ const GLASS = [
 ];
 
 // An hourglass centred on the origin, `r` px from its middle to its caps. up: the share of
-// the sand in the top bulb. Also the HUD's "rewind ready" icon.
-export function drawHourglass(ctx, r, { color, sandColor, up = 0, lineWidth = 1.5 }) {
+// the sand in the top bulb. fill: how much sand is left in all. Also the HUD's "rewind ready" icon.
+export function drawHourglass(ctx, r, { color, sandColor, up = 0, fill = 1, cracked = false, lineWidth = 1.5 }) {
   ctx.save();
   ctx.fillStyle = sandColor;
-  for (const [dir, share] of [[-1, up], [1, 1 - up]]) {
+  for (const [dir, share] of [[-1, up * fill], [1, (1 - up) * fill]]) {
     if (share <= 0.02) continue;
     // Top sand rests on the neck; bottom sand rests on the cap.
     const h  = 0.8 * share;
@@ -259,6 +345,7 @@ export function drawHourglass(ctx, r, { color, sandColor, up = 0, lineWidth = 1.
     ctx.moveTo(-0.78 * r, y * r);
     ctx.lineTo(0.78 * r, y * r);
   }
+  if (cracked) for (const line of CRACKS) line.forEach(([x, y], i) => (i ? ctx.lineTo(x * r, y * r) : ctx.moveTo(x * r, y * r)));
   ctx.stroke();
   ctx.restore();
 }

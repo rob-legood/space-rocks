@@ -328,7 +328,18 @@ export const MULLIGAN = {
   hitColor:     '#f66',
   armourColor:  '#7c93a8',
   sandColor:    '#fc6',
-  spentColor:   '#665c4a',
+  // Burnt out: the armour blows off, the glass cracks, the sand runs out, and it tumbles on
+  // as a grey husk that now and then tries the beam and fails.
+  spentColor:   '#8a8f96',
+  spentSpin:    1.1,   // rad/s
+  spentSpeed:   75,    // px/s: the burst kicks it off across the field, still deadly to touch
+  burstSparks:  50,    // sand thrown out as it goes
+  drainTime:    2.5,   // s for the rest of the sand to leak away
+  leakTime:     0.05,  // s between leaked grains
+  fizzleEvery:  3.5,   // s between failed tries at the beam
+  fizzleTime:   0.6,   // s each lasts
+  fizzleReach:  0.4,   // share of the way to the rock it gets
+  fizzleSparks: 8,
   beamColor:    '#7fe',
   beamWidth:    7,     // px the beam ripples either side
   beamWaves:    3,

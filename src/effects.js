@@ -45,7 +45,15 @@ export const withEffects = (Base) => class extends Base {
       });
     }
     this._flashes.push({ pos: { x: h.pos.x, y: h.pos.y }, radius: h.radius * E.flashRadius, age: 0 });
-    for (const [a, b] of segments ?? []) {
+    if (segments) this._spawnDebris(h, segments, color);
+    if (sound) playEnemyExplosion(scale);
+  }
+
+  // Outline segments (offsets from h.pos) breaking off and tumbling away.
+  _spawnDebris(h, segments, color) {
+    const E = EXPLOSION;
+    const vel = h.vel ?? { x: 0, y: 0 };
+    for (const [a, b] of segments) {
       const cx = (a.x + b.x) / 2;
       const cy = (a.y + b.y) / 2;
       const out = Math.atan2(cy, cx) + (Math.random() - 0.5);
@@ -61,7 +69,6 @@ export const withEffects = (Base) => class extends Base {
         color,
       });
     }
-    if (sound) playEnemyExplosion(scale);
   }
 
   // Every rock break: a dust puff from across the rock's body, in its colours.
