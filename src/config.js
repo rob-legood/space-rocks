@@ -462,7 +462,7 @@ export const ASTEROID = {
     small:     { radius: 12, speedMin: 70,  speedMax: 130, hp: 1, childType: null,     childCount: 0,  minCoins: 1, maxCoins: 3, minPlatinum: 0, maxPlatinum: 0, minDilithium: 0, maxDilithium: 0 },
     fragile:   { radius: 38, speedMin: 45,  speedMax: 85,  hp: 1, childType: 'small',  childCount: 10, minCoins: 0, maxCoins: 0, minPlatinum: 0, maxPlatinum: 0, minDilithium: 0, maxDilithium: 0, color: '#c8a0f0', bangSize: 'large' },
     dangerous: { radius: 14, speedMin: 70,  speedMax: 130, hp: 1, childType: 'tiny',   childCount: 12, minCoins: 0, maxCoins: 0, minPlatinum: 0, maxPlatinum: 0, minDilithium: 0, maxDilithium: 0, color: '#f33',    bangSize: 'large', optional: true, dyingDuration: 2.0 },
-    tiny:      { radius: 5,  speedMin: 200, speedMax: 340, hp: 1, childType: null,     childCount: 0,  minCoins: 1, maxCoins: 1, minPlatinum: 0, maxPlatinum: 0, minDilithium: 0, maxDilithium: 0, maxAge: 5.0, bangSize: 'small' },
+    tiny:      { radius: 5,  speedMin: 200, speedMax: 340, hp: 1, childType: null,     childCount: 0,  minCoins: 1, maxCoins: 1, minPlatinum: 0, maxPlatinum: 0, minDilithium: 0, maxDilithium: 0, color: '#f33',    maxAge: 5.0, fuseTime: 2.0, bangSize: 'small' },
   },
   minVertices:        8,
   maxVertices:        12,
@@ -471,8 +471,15 @@ export const ASTEROID = {
   rotationMax:        0.8,   // rad/s
   safeRadius:         150,   // min distance from ship start position
   hitFlashDuration:   0.12,  // seconds the red-hit tint lasts
-  dyingPulseFreqStart: 4,    // rad/s — pulse rate at start of dying countdown
-  dyingPulseFreqEnd:   22,   // rad/s — pulse rate just before explosion
+  // The countdown before a rock blows itself up: a shot dangerous rock (dyingDuration) and the
+  // end of a tiny's life (fuseTime). It blinks between lit and unlit, faster and faster.
+  fuse: {
+    rateStart: 1.5,          // blinks per second as it starts
+    rateEnd:   10,           // … and just before it blows
+    litColor:  '#ff5050',
+    litFill:   'rgba(255,30,30,0.75)',
+    dimColor:  '#7a1818',
+  },
 };
 
 // Delayed arrivals: any spawn entry with minSpawnTime/maxSpawnTime waits that long, then

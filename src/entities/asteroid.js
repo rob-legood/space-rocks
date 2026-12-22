@@ -53,6 +53,7 @@ export class Asteroid {
     this.optional = cfg.optional ?? false;
     this.dyingDuration = cfg.dyingDuration ?? 0;
     this.maxAge = cfg.maxAge ?? null;
+    this.fuseTime = cfg.fuseTime ?? 0;
     this.minCoins     = cfg.minCoins     ?? 0;
     this.maxCoins     = cfg.maxCoins     ?? 0;
     this.minPlatinum  = cfg.minPlatinum  ?? 0;
@@ -120,23 +121,39 @@ export class Asteroid {
     wrap(this.pos, bounds.width, bounds.height);
   }
 
+  // Counting down to blowing itself up: { elapsed, duration } in seconds, or null.
+  get fuse() {
+    if (this.dying) return { elapsed: this.dyingDuration - this.dyingTimer, duration: this.dyingDuration };
+    if (this.maxAge === null || !this.fuseTime) return null;
+    const elapsed = this.age - (this.maxAge - this.fuseTime);
+    return elapsed >= 0 ? { elapsed, duration: this.fuseTime } : null;
+  }
+
+  // Whether a burning fuse is in the lit half of a blink. The blink rate climbs steadily, so
+  // the blinks so far are its integral.
+  get fuseLit() {
+    const fuse = this.fuse;
+    if (!fuse) return false;
+    const { rateStart, rateEnd } = ASTEROID.fuse;
+    const { elapsed, duration } = fuse;
+    const blinks = rateStart * elapsed + (rateEnd - rateStart) * elapsed * elapsed / (2 * duration);
+    return blinks % 1 < 0.5;
+  }
+
   draw(ctx, bounds) {
     const wrapRadius = this.radius * (1 + ASTEROID.jaggedness);
-    const needsSave = this.hitFlash > 0 || this.dying || this.regrowing || this.color;
+    const fuse = this.fuse;
+    const lit = this.fuseLit;
+    const needsSave = this.hitFlash > 0 || fuse || this.regrowing || this.color;
     if (needsSave) {
       ctx.save();
       if (this.color) ctx.strokeStyle = this.color;
       if (this.regrowing) ctx.strokeStyle = MULLIGAN.beamColor;
-      if (this.dying) {
-        const elapsed = this.dyingDuration - this.dyingTimer;
-        const t = elapsed / this.dyingDuration;
-        const freq = ASTEROID.dyingPulseFreqStart + t * (ASTEROID.dyingPulseFreqEnd - ASTEROID.dyingPulseFreqStart);
-        ctx.strokeStyle = Math.sin(elapsed * freq) > 0 ? '#ff2222' : (this.color || '#fff');
-      }
+      if (fuse) ctx.strokeStyle = lit ? ASTEROID.fuse.litColor : ASTEROID.fuse.dimColor;
       if (this.hitFlash > 0) ctx.strokeStyle = '#f66';
     }
     drawAtWrappedPositions(this.pos, wrapRadius, bounds, (x, y) => {
-      drawPolygon(ctx, this.shape, { x, y, angle: this.angle });
+      drawPolygon(ctx, this.shape, { x, y, angle: this.angle, fill: lit ? ASTEROID.fuse.litFill : null });
     });
     if (needsSave) ctx.restore();
   }

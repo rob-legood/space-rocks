@@ -4,7 +4,7 @@
 
 import { DIALOG } from '../config.js';
 
-export function drawPolygon(ctx, points, { x, y, angle = 0, scale = 1 } = {}) {
+export function drawPolygon(ctx, points, { x, y, angle = 0, scale = 1, fill = null } = {}) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle);
@@ -17,6 +17,10 @@ export function drawPolygon(ctx, points, { x, y, angle = 0, scale = 1 } = {}) {
     else ctx.lineTo(p.x, p.y);
   }
   ctx.closePath();
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
   ctx.stroke();
 
   ctx.restore();

@@ -2521,12 +2521,16 @@ export class Game extends withStation(withRewind(withSave(withEffects(class {}))
     // Player bullets vs free civilians.
     this._strikeCivilians(this.bullets, { spend: true });
 
-    // Tiny asteroids that reached their natural lifespan expire and drop a coin.
+    // Tiny asteroids at the end of their fuse burst and drop a coin. A whole cluster goes in the
+    // same frame, so they share one bang.
     const agedOut = this.asteroids.filter(a => a.maxAge !== null && a.age >= a.maxAge);
     for (const a of agedOut) {
       this.asteroids = this.asteroids.filter(x => x !== a);
+      this._spawnRockDust(a);
+      this._spawnRockShatter(a);
       this._spawnResources(a.pos, a);
     }
+    if (agedOut.length) playBang(agedOut[0].bangSize);
 
     // Player bullets vs plain-hp hostiles: hit them, then blow up the dead ones and drop their
     // loot. Each is true when its kind has just been wiped out (for the music, below). Stealth
