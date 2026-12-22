@@ -223,6 +223,119 @@ try {
     else console.log('ok    boss: arrival, music, armour, phases, death sequence, loot, level complete; doppel bar');
   }
 
+  // --- 1f. Regressions: black-hole respawns, lost focus, low frame rates, loop errors
+  {
+    const check = async (name, fn) => {
+      const error = await fn().catch((e) => e.stack || String(e));
+      const async = errors.splice(0).join('\n');
+      if (error || async) failures.push(`${name}: ${error || async}`);
+      else console.log(`ok    ${name}`);
+    };
+
+    await check('black hole: respawns land clear of it, and invulnerability holds inside it', () => page.evaluate(async () => {
+      const g = window.__game;
+      const { Blackhole } = await import('/src/entities/blackhole.js');
+      const { WARP } = await import('/src/config.js');
+      g._resetGame(1);
+      g._state = 'playing';
+      g._pendingEnemySpawns = [];
+      g.asteroids = g.asteroids.slice(0, 1);
+      g.asteroids[0].pos = { x: 50, y: 50 };
+      g.asteroids[0].vel = { x: 0, y: 0 };
+      const hole = new Blackhole(400, 300);
+      g._blackholes = [hole];
+      for (let i = 0; i < 2000; i++) {
+        const p = g._randomRespawnPos();
+        const d = Math.hypot(p.x - 400, p.y - 300);
+        if (!(d >= WARP.holeClearance)) return `respawned ${d.toFixed(0)} px from the hole`;
+      }
+      const lives = g._lives;
+      g.ship.pos = { x: 403, y: 300 };
+      g.ship.vel = { x: 0, y: 0 };
+      g._invulnTimer = 1;
+      for (let i = 0; i < 30; i++) g.update(1 / 60);
+      if (g._lives !== lives) return 'killed while invulnerable';
+      for (let i = 0; i < 60; i++) g.update(1 / 60);
+      if (g._lives !== lives - 1) return 'not killed once invulnerability ran out';
+      return null;
+    }));
+
+    await check('focus: losing it releases held keys and pauses', async () => {
+      await page.evaluate(() => { const g = window.__game; g._resetGame(1); g._state = 'playing'; });
+      await page.keyboard.down('ArrowUp');
+      const r = await page.evaluate(() => {
+        const g = window.__game;
+        const before = g.input.thrust;
+        window.dispatchEvent(new Event('blur'));
+        return { before, after: g.input.thrust, paused: g._paused };
+      });
+      await page.keyboard.up('ArrowUp');
+      if (!r.before) return 'ArrowUp was not held to begin with';
+      if (r.after) return 'thrust stayed on';
+      if (!r.paused) return 'the game did not pause';
+      return null;
+    });
+
+    // The next two drive _loop by hand. Its requestAnimationFrame calls are swallowed
+    // meanwhile, so the page's own loop isn't duplicated.
+    await check('low frame rate: head-on shots hit tiny rocks at 30 fps', () => page.evaluate(async () => {
+      const g = window.__game;
+      const { Asteroid } = await import('/src/entities/asteroid.js');
+      const { Bullet } = await import('/src/entities/bullet.js');
+      const raf = window.requestAnimationFrame;
+      window.requestAnimationFrame = () => 0;
+      try {
+        let missed = 0;
+        const shots = 200;
+        for (let i = 0; i < shots; i++) {
+          g._resetGame(1);
+          g._state = 'playing';
+          g._pendingEnemySpawns = [];
+          g.ship.pos = { x: 400, y: 550 };
+          const rock = new Asteroid(400 + (i / shots) * 60, 300, 'tiny');
+          rock.vel = { x: -340, y: 0 }; // its top speed
+          g.asteroids = [rock];
+          g.bullets = [new Bullet({ pos: { x: 100, y: 300 }, angle: 0 })];
+          let t = 1000;
+          g.lastTime = t;
+          for (let f = 0; f < 20 && g.asteroids.includes(rock); f++) g._loop(t += 1000 / 30);
+          if (g.asteroids.includes(rock)) missed++;
+        }
+        return missed ? `${missed} of ${shots} shots passed through` : null;
+      } finally {
+        window.requestAnimationFrame = raf;
+        g.lastTime = performance.now();
+      }
+    }));
+
+    await check('loop: survives an error in a frame, logging it once', async () => {
+      const error = await page.evaluate(() => {
+        const g = window.__game;
+        g._resetGame(1);
+        g._state = 'splash';
+        const raf = window.requestAnimationFrame;
+        let queued = 0;
+        window.requestAnimationFrame = () => ++queued;
+        g.update = () => { throw new Error('smoke: deliberate update error'); };
+        try {
+          g._loop(performance.now());
+          g._loop(performance.now());
+          return queued === 2 ? null : `queued ${queued} of 2 frames`;
+        } catch (e) {
+          return `the error escaped the loop: ${e.message}`;
+        } finally {
+          delete g.update; // back to the class method
+          window.requestAnimationFrame = raf;
+          g.lastTime = performance.now();
+        }
+      });
+      const logged = errors.filter((e) => e.includes('deliberate update error')).length;
+      for (let i = errors.length - 1; i >= 0; i--) if (errors[i].includes('deliberate update error')) errors.splice(i, 1);
+      return error ?? (logged === 1 ? null : `logged ${logged} times, expected 1`);
+    });
+    await page.evaluate(() => { window.__game._resetGame(); window.__game._state = 'splash'; });
+  }
+
   // --- 2. Level sweep ----------------------------------------------------
   for (let n = 0; n <= levelCount + 1; n++) {
     const result = await page.evaluate((n) => {

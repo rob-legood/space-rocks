@@ -311,7 +311,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 **Notes:**
 - L11 introduces cargo crates alongside standard rocks.
 - L12 introduces dangerous asteroids (red; 1 shot → 12 tiny fast shards, `dyingDuration` countdown).
-- L13 introduces the blackhole environmental hazard (DONE — gravity well; pulls ship toward center, instant kill at event horizon; indestructible). L14 has another; the story reveals at L15 where they come from.
+- L13 introduces the blackhole environmental hazard (DONE — gravity well; pulls ship toward center, instant kill at event horizon; no effect on an invulnerable ship; indestructible). L14 has another; the story reveals at L15 where they come from.
 - L15 introduces the boss The Tug, which tows a black hole, cuts it loose at 66% and takes it down with it when it dies.
 - `plasmacloud` (DONE) — drifting, shape-shifting, indestructible cloud. Optional per-spawn `size` (px radius) and `speed` (px/s drift). Inside it the ship cannot fire; after 1 s a warning flashes, and 3 s of continuous exposure destroys the ship (timers in `PLASMACLOUD` config).
 - L16–L17 introduce civilian ships. L16's story text also introduces the WORMHOLE MAGNET upgrade (UPGRADE.md), unlocked after L15.

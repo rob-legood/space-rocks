@@ -22,6 +22,8 @@ export class Input {
 
     window.addEventListener('keydown', (e) => { if (!e.repeat) this.#set(e.code, true); });
     window.addEventListener('keyup', (e) => this.#set(e.code, false));
+    // The keyup of a key held while the window loses focus never arrives, so let go of them all.
+    window.addEventListener('blur', () => this.#releaseAll());
   }
 
   consumeFire() {
@@ -100,6 +102,15 @@ export class Input {
     const pressed = this._devBucksPressed;
     this._devBucksPressed = false;
     return pressed;
+  }
+
+  #releaseAll() {
+    this.left   = false;
+    this.right  = false;
+    this.thrust = false;
+    this.fire   = false;
+    this.shift  = false;
+    this._fireKeys.clear();
   }
 
   #set(code, value) {

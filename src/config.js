@@ -8,6 +8,12 @@ export const CANVAS = {
   lineWidth: 1.5,
 };
 
+export const LOOP = {
+  maxFrame: 1 / 30, // s: a longer frame (a tab-out, a hitch) is cut to this, so nothing teleports
+  maxStep:  1 / 90, // s: a frame is split into updates no longer than this. At 1/90 the fastest closing
+                    // pair (a bullet meeting a tiny rock, 860 px/s) moves < 10 px, less than their 14 px overlap
+};
+
 export const WORMHOLE = {
   radius:          30,   // collision and visual radius in px
   enterDuration:   1.0,  // seconds for the entry animation
@@ -34,6 +40,8 @@ export const WARP = {
   ringMaxRadius:  60,     // px — ring expands to this radius
   color:          '#4cf', // bright cyan
   inMargin:       100,    // min px from each canvas edge for random arrival
+  holeClearance:  180,    // min px from a black hole for the ship's arrival (base thrust can't escape within ~70)
+  placeTries:     40,     // random spots tried before settling for the one furthest from a hole
 };
 
 export const FRAGMENT = {

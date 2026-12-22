@@ -17,7 +17,7 @@ npm run build          # production bundle to dist/
 
 ## Rules
 - **Every tunable lives in `src/config.js`.** Entity files import their config block; they never hard-code speeds, sizes, timers or colours.
-- **Frame-rate independence:** scale motion by `dt` (capped at 1/30 s). Use `Math.pow(x, dt)` for decay.
+- **Frame-rate independence:** scale motion by `dt` (at most 1/90 s; a frame may run several updates, see `LOOP`). Use `Math.pow(x, dt)` for decay.
 - **Toroidal world:** wrap with `wrap()`, draw with `drawAtWrappedPositions()`, and collide with `circlesOverlap(a, b, this.bounds)`.
 - **Input:** consume one-shot keys every frame in every state, even ones the state ignores, so presses don't replay later.
 - **Canvas state:** wrap any style change (stroke colour, alpha, font) in `ctx.save()` / `ctx.restore()`.

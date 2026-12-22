@@ -4,7 +4,11 @@ Detailed notes on *why* the code is shaped the way it is. CLAUDE.md links here; 
 
 ## Game loop & timing
 
-**Frame-rate independent updates.** `dt = Math.min((time - lastTime) / 1000, 1/30)`. The 1/30 cap stops entities teleporting after a tab-restore pause. Ship friction uses `Math.pow(SHIP.friction, dt)` for correct exponential decay at any frame rate.
+**Frame-rate independent updates.** `dt = Math.min((time - lastTime) / 1000, LOOP.maxFrame)`. The 1/30 s cap stops entities teleporting after a tab-restore pause. Ship friction uses `Math.pow(SHIP.friction, dt)` for correct exponential decay at any frame rate.
+
+**Sub-steps.** `_loop` splits each frame into updates of at most `LOOP.maxStep` (1/90 s), so `update()` can run several times per render. Collisions only test where things are at the end of an update; at 30 fps a bullet used to pass straight through a tiny rock. Raise the top speed or shrink the smallest radius of anything and check that a closing pair still can't cross in one step.
+
+**Errors don't stop the loop.** `_loop` requests the next frame first, then runs update and render each inside `_guard()`, which logs a distinct error once and resets the canvas context. The smoke test still fails on it, because it collects console errors.
 
 **State machine.** `Game._state` is one of `'splash' | 'intro' | 'station' | 'entering' | 'playing' | 'levelcomplete' | 'exiting' | 'gameover'`. `update` and `render` branch on it at the top and return early.
 
@@ -13,10 +17,12 @@ Detailed notes on *why* the code is shaped the way it is. CLAUDE.md links here; 
 - **Station sub-phases** (`_stationPhase`): `'docking'` → `'storytext'` (waits while the story window is still open) → `'docked'` → `'launching'`. The story window (`_storyOpen`) spans the width under the pane and opens on arrival, over the docking animation; Space closes it at any point. Once docked, the pane is the LAUNCH button over a 5×4 grid of upgrade doors (`_doorIndex`: `-1` = pane/LAUNCH, else the grid slot). Doors are revealed on entering `'docked'` (`_revealDoors`); see `UPGRADE.md` for the shop.
 - **Spawning:** `_advanceLevel` (and `_resetGame`) spawns the next level's entities up front; they stay frozen until `'playing'`. `_spawnInitialAsteroids` splits each entry into single instances (`_splitEntry`) and builds each with `_placeEntry(entry, x, y)`, which returns a rock without adding it to the field so its caller decides where it goes.
 - **Delayed arrivals:** an entry with `minSpawnTime`/`maxSpawnTime` (and every `enemy`/`boss`, plus any untimed `WARP_IN_TYPES` hostile, which gets `ARRIVAL.startMinTime`–`startMaxTime`) waits in `_pendingEnemySpawns`. `_arrivalLead(p)` s before its timer runs out, `_startArrival` moves it to `_arrivals`, which `_updateArrivals` runs in every state. A rock goes through a **rift**, which owns the rock until it has cleared the tear, so the collision passes, bosses and bullets never see it: it's harmless by construction, not by a flag. The rift draws only the part of the rock that is in front of the tear (a clip). Once clear, the rock joins `this.asteroids` at the throw speed, and `Asteroid.cruise` eases it down to its own speed. Any other type gets a **flare**, which calls `_placeEntry` when it ends. Bosses skip both and keep the arena pull-back. While the camera is mid pull-back, other arrivals are held until it lands: their spot is picked in the grown world, which the camera may not show yet. The level-complete check waits until every arrival has `landed`. A rift's seal animation doesn't hold up completion.
-- **Pause** is an overlay flag, not a state: `_paused` freezes whichever of `PAUSE.states` is underneath (playing, levelcomplete, entering, exiting, station). `update()` consumes the Esc/P press every frame; while paused it runs only `_updatePause` (RESUME / QUIT TO TITLE), and `render()` draws the frozen scene via `_renderScene()` then `_renderPause`. Pausing stops the thrust and salvage hums and turns the music down with `setMusicLevel(PAUSE.musicLevel)` rather than stopping the sequencer. A hidden browser tab (`visibilitychange`) pauses too. QUIT TO TITLE goes through `_resetGame()`, like dismissing GAME OVER.
+- **Pause** is an overlay flag, not a state: `_paused` freezes whichever of `PAUSE.states` is underneath (playing, levelcomplete, entering, exiting, station). `update()` consumes the Esc/P press every frame; while paused it runs only `_updatePause` (RESUME / QUIT TO TITLE), and `render()` draws the frozen scene via `_renderScene()` then `_renderPause`. Pausing stops the thrust and salvage hums and turns the music down with `setMusicLevel(PAUSE.musicLevel)` rather than stopping the sequencer. A hidden browser tab (`visibilitychange`) or a window losing focus (`blur`) pauses too. QUIT TO TITLE goes through `_resetGame()`, like dismissing GAME OVER.
 - **Render isolation:** each `_render*` helper wraps its body in `ctx.save()` / `ctx.restore()`, so `textAlign`, `font` and similar state can't leak into the game render.
 
 ## Input
+
+**Lost focus.** The browser never sends the keyup for a key held as the window loses focus, so `Input` releases every held key on `blur`.
 
 **Edge-triggered input.** `Input` suppresses OS key-repeat (`if (!e.repeat)`) on keydown. The `consume*()` methods (`consumeFire`, `consumeUp`, `consumeDown`, `consumePause`, and the dev-key ones) each return and clear a one-shot flag.
 
@@ -55,8 +61,8 @@ While a shield is up, `absorb()` eats the whole hit, with no spill-over into hp.
 **Invuln blink phase.** The blink comes from *elapsed* invuln time: `Math.floor((INVULN.invulnDuration - invulnTimer) / INVULN.blinkInterval) % 2`. That guarantees the ship is visible at the moment of respawn; counting down instead hit a floating-point quirk that started the ship hidden. The first life also starts with full invuln, to match every later respawn.
 
 **Warp respawn.** On a non-final death, `_killShip` sets `ship.dead = true` and `_warpPhase = 'out'`.
-- At `WARP.outDuration` the ship teleports to a random position and the phase becomes `'in'`.
-- At `WARP.inDuration` the ship comes back to life with full invuln.
+- At `WARP.outDuration` the ship teleports to a random position, at least `WARP.holeClearance` from any black hole, and the phase becomes `'in'`.
+- At `WARP.inDuration` the ship comes back to life with full invuln. Black holes neither pull nor kill an invulnerable ship.
 - Rendering scales the hull around its centre (1→0 on the way out, 0→1 on the way in) and draws two expanding cyan rings.
 - The HUD shows `_lives + (warpPhase === 'out' ? 1 : 0)`, so the life icon drops when the ship visually vanishes rather than at impact.
 

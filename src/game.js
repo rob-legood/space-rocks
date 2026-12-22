@@ -1,4 +1,4 @@
-import { CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, PAUSE, TITLE_MENU, EXPLOSION, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, DOPPEL, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON, SHIELD, ROOM_INTRO, BOSS, ARENA, DEV_JUMP, JUICE, ROCK_BREAK, ARRIVAL } from './config.js';
+import { LOOP, CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, PARTICLE, WARP, WORMHOLE, STATION, SHOP, PAUSE, TITLE_MENU, EXPLOSION, SHIP, BULLET, MAGNET, HIT_SPARK, ENEMY, STEALTH, BOMBER, DRONE, DOPPEL, CARGO, MINE, COMET, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON, SHIELD, ROOM_INTRO, BOSS, ARENA, DEV_JUMP, JUICE, ROCK_BREAK, ARRIVAL } from './config.js';
 import UPGRADES from './upgrades.json';
 import { version } from '../package.json'; // shown on the title screen; Vite inlines only this field
 import { getLevel, LEVELS } from './levels.js';
@@ -85,9 +85,9 @@ export class Game {
     this.bounds = { width: CANVAS.width, height: CANVAS.height };
     this.starfield = new Starfield();
     this.input = new Input();
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden && !this._paused && PAUSE.states.includes(this._state)) this._pause();
-    });
+    const pauseAway = () => { if (!this._paused && PAUSE.states.includes(this._state)) this._pause(); };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) pauseAway(); });
+    window.addEventListener('blur', pauseAway);
     this.ship = new Ship(CANVAS.width / 2, CANVAS.height / 2);
     this.bullets = [];
     this._fragments = [];
@@ -180,6 +180,7 @@ export class Game {
     this._jumpPicker = null; // Shift+J dev picker: { level, keepRun } while open
 
     this.lastTime = 0;
+    this._loggedErrors = new Set(); // messages _guard has already logged
     this._loop = this._loop.bind(this);
   }
 
@@ -191,14 +192,30 @@ export class Game {
   }
 
   _loop(time) {
+    requestAnimationFrame(this._loop); // first, so an error below can't stop the loop
+
     // Clamp dt so a tab-out doesn't teleport entities across the screen.
-    const dt = Math.min((time - this.lastTime) / 1000, 1 / 30);
+    const dt = Math.min((time - this.lastTime) / 1000, LOOP.maxFrame);
     this.lastTime = time;
 
-    this.update(dt);
-    this.render();
+    // Split a long frame into short updates, so fast things can't pass through each other.
+    const steps = Math.max(1, Math.ceil(dt / LOOP.maxStep));
+    this._guard(() => { for (let i = 0; i < steps; i++) this.update(dt / steps); });
+    this._guard(() => this.render());
+  }
 
-    requestAnimationFrame(this._loop);
+  // Run part of a frame. An error costs that part of the frame, not the game; each
+  // distinct one is logged once, so a repeating error doesn't flood the console.
+  _guard(fn) {
+    try {
+      fn();
+    } catch (e) {
+      this.canvas.width = CANVAS.width; // resets the context: drops any unmatched ctx.save()
+      const key = String(e);
+      if (this._loggedErrors.has(key)) return;
+      this._loggedErrors.add(key);
+      console.error(e);
+    }
   }
 
   _selectMenuItem() {
@@ -359,12 +376,24 @@ export class Game {
     }
   }
 
+  // A random spot at least WARP.holeClearance from every black hole, or the furthest
+  // from one of those tried if holes crowd the field.
   _randomRespawnPos() {
     const m = WARP.inMargin;
-    return {
-      x: m + Math.random() * (this.bounds.width  - 2 * m),
-      y: m + Math.random() * (this.bounds.height - 2 * m),
-    };
+    let best = null;
+    let bestDist = -1;
+    for (let i = 0; i < WARP.placeTries && bestDist < WARP.holeClearance; i++) {
+      const p = {
+        x: m + Math.random() * (this.bounds.width  - 2 * m),
+        y: m + Math.random() * (this.bounds.height - 2 * m),
+      };
+      const dist = Math.min(Infinity, ...this._blackholes.map((bh) => {
+        const d = this._wrappedDelta(p, bh.pos);
+        return Math.hypot(d.x, d.y);
+      }));
+      if (dist > bestDist) { best = p; bestDist = dist; }
+    }
+    return best;
   }
 
   // level: where the new game starts. Defaults to 1 (or ?level=N in dev);
@@ -3628,10 +3657,11 @@ export class Game {
       this._plasmaExposure = 0;
     }
 
-    // Update black holes and apply gravity pull to the ship.
+    // Update black holes and apply gravity pull to the ship. An invulnerable ship feels
+    // neither the pull nor the kill, so it can fly clear of a hole that drifts onto it.
     for (const bh of this._blackholes) {
       bh.update(dt);
-      if (!this.ship.dead && !bh.inert && this._state === 'playing') {
+      if (!this.ship.dead && this._invulnTimer <= 0 && !bh.inert && this._state === 'playing') {
         let dx = bh.pos.x - this.ship.pos.x;
         let dy = bh.pos.y - this.ship.pos.y;
         if (dx >  this.bounds.width  / 2) dx -= this.bounds.width;
