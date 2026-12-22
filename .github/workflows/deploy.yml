@@ -25,8 +25,24 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # The smoke test's browser, kept between runs until Playwright's version changes.
+      - name: Find Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright Chromium
+        id: browser
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-shell-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      # No --with-deps: the runner already has every library Chromium needs. All it adds is
+      # fonts we don't use, from an Ubuntu mirror that once stalled a deploy for 4 minutes.
+      # If the browser ever fails to start over a missing library, put --with-deps back.
       - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+        if: steps.browser.outputs.cache-hit != 'true'
+        run: npx playwright install --only-shell chromium
 
       # Gate the deploy: unit tests, level-data check, browser smoke test.
       # If any of these fail, the deploy step won't run.
