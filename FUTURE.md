@@ -219,11 +219,10 @@ A second mode alongside the campaign. **ENDLESS MODE** is already on the title s
 ---
 
 ## Meta
-- **Save a game in progress:** let the player stop and pick up a run later.
-  - **What to save:** level, score, lives, upgrade tiers (`_upgradeState`), revealed and paid-open doors (`_revealedDoors`, `_paidDoors`) and life purchases.
-  - **When:** save at the station (between levels), not mid-level. That avoids serialising every entity array.
-  - **Where:** `localStorage`, versioned (`{ v: 1, ... }`) so a format change can discard old saves safely.
-  - **UI:** a CONTINUE item on the title screen when a save exists. Clear the save on GAME OVER. QUIT TO TITLE on the pause menu could say "progress saved at the last station".
+- **Carry-over between playthroughs (ideas):** if the campaign proves too hard to finish, prefer these and the ship shield (see Shield follow-ups) to a more generous save.
+  - **Black-box salvage:** your lost ship drifts in the level where the last run ended; cut it open for a share of the § it carried.
+  - **Dr. Penn's archive:** beating a boss for the first time permanently opens one station door, or knocks something off its price, in later runs.
+  - **Veteran start:** begin at the start of any act already reached, with a fixed kit.
 - **High scores:** keep and display them (localStorage), and show the final score on the game-over screen.
 
 ---
@@ -247,7 +246,6 @@ Steam ships downloadable builds, not URLs, so the Vite build needs a desktop she
 - **Resolution:** the canvas is a fixed 800×600. Add fullscreen with scaling or letterboxing for widescreen.
 - **Settings menu:** music and sound-effect volume, fullscreen toggle, ideally key rebinding.
 - **Controller support:** close to expected, and needed for a Steam Deck "Verified" badge. The plan is under *Controls*, above.
-- **Save and continue:** see *Meta* below; important for a 50-level campaign.
 - **Quit to desktop**, and the dev keys (F2 cheats, Shift+0 sandbox, `?level=N`) stripped from release builds.
 - Optional Steam features: achievements (e.g. one per boss) and cloud saves.
 

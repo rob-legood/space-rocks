@@ -44,6 +44,7 @@ import { playMusic, stopMusic, setMusicLevel, hasTrack } from './music.js';
 import { withStation, LAUNCH_DOOR } from './station.js';
 import { withEffects } from './effects.js';
 import { withRewind } from './rewind.js';
+import { withSave } from './save.js';
 
 // Sounds a boss can ask for with an { type: 'sfx', name, args? } event.
 const BOSS_SOUNDS = {
@@ -73,7 +74,7 @@ const BOSS_SOUNDS = {
 const WARP_IN_TYPES = ['stealth', 'drone', 'bomber', 'doppel', 'mulligan'];
 const PLACED_TYPES = ['cargo', 'salvage', 'mine', 'comet', 'blackhole', 'plasmacloud', 'beacon', 'civilian', 'stealth', 'drone', 'bomber', 'doppel', 'mulligan'];
 
-export class Game extends withStation(withRewind(withEffects(class {}))) {
+export class Game extends withStation(withRewind(withSave(withEffects(class {})))) {
   // opts.startLevel: begin every new game on this level (dev/testing; see main.js).
   constructor(canvas, { startLevel } = {}) {
     super();
@@ -88,6 +89,7 @@ export class Game extends withStation(withRewind(withEffects(class {}))) {
     const pauseAway = () => { if (!this._paused && PAUSE.states.includes(this._state)) this._pause(); };
     document.addEventListener('visibilitychange', () => { if (document.hidden) pauseAway(); });
     window.addEventListener('blur', pauseAway);
+    this._loadSlot(); // _saved: the run CONTINUE would load, or null (src/save.js)
     this._menuIndex = 0;
 
     this._resetGame(); // every other per-run field gets its first value there
@@ -136,8 +138,10 @@ export class Game extends withStation(withRewind(withEffects(class {}))) {
   }
 
   _selectMenuItem() {
-    const item = TITLE_MENU.items[this._menuIndex];
-    if (item.action === 'campaign') {
+    const item = this._titleItems()[this._menuIndex];
+    if (item.action === 'continue') {
+      this._continueRun();
+    } else if (item.action === 'campaign') {
       this._resetGame();
       // The intro plays when the campaign starts on level 1 (not for ?level=N in dev).
       if (this._level === 1) this._startIntro();
@@ -149,7 +153,7 @@ export class Game extends withStation(withRewind(withEffects(class {}))) {
 
   // Step the title menu selection by dir (±1), skipping disabled items.
   _stepMenu(dir) {
-    const items = TITLE_MENU.items;
+    const items = this._titleItems();
     let i = this._menuIndex;
     do {
       i = (i + dir + items.length) % items.length;
@@ -206,7 +210,7 @@ export class Game extends withStation(withRewind(withEffects(class {}))) {
 
     ctx.font = TITLE_MENU.itemFont;
 
-    TITLE_MENU.items.forEach(({ label, disabled }, i) => {
+    this._titleItems().forEach(({ label, disabled, action }, i) => {
       const y = cy + TITLE_MENU.itemY + i * TITLE_MENU.itemSpacing;
       const selected = i === this._menuIndex;
       ctx.fillStyle = disabled ? TITLE_MENU.disabledColor
@@ -215,6 +219,14 @@ export class Game extends withStation(withRewind(withEffects(class {}))) {
       if (selected) {
         const w = ctx.measureText(label).width;
         ctx.fillText('>', cx - w / 2 - 20, y);
+      }
+      if (action === 'continue') {
+        const { level, score, lives } = this._saved;
+        ctx.save();
+        ctx.font = TITLE_MENU.savedFont;
+        ctx.fillStyle = TITLE_MENU.savedColor;
+        ctx.fillText(`LEVEL ${level}  ·  § ${score}  ·  ${lives} ${lives === 1 ? 'LIFE' : 'LIVES'}`, cx, y + TITLE_MENU.savedY);
+        ctx.restore();
       }
     });
 
@@ -346,6 +358,9 @@ export class Game extends withStation(withRewind(withEffects(class {}))) {
     this._clearField();
     this._paused              = false; // pause overlay (see PAUSE); the state underneath is frozen
     this._pauseIndex          = 0;
+    this._saveConfirm         = false; // SAVE & QUIT is asking before replacing another run's save
+    this._saveFailed          = false; // ... or the browser wouldn't store it
+    this._fromSave            = false; // continued from the save, which goes at the next launch
     this._jumpPicker          = null;
     this.ship.radius = SHIP.size * 0.7;
     this._score        = level === 0 ? HUD.sandboxStartBucks : 0;
@@ -432,6 +447,8 @@ export class Game extends withStation(withRewind(withEffects(class {}))) {
   _pause() {
     this._paused     = true;
     this._pauseIndex = 0;
+    this._saveConfirm = false;
+    this._saveFailed  = false;
     stopThrust();
     stopSalvageHum();
     this._wasThrusting = false; // thrust sound restarts on resume if still held
@@ -448,13 +465,20 @@ export class Game extends withStation(withRewind(withEffects(class {}))) {
 
   _updatePause(pausePressed) {
     if (pausePressed) { this._resume(); return; }
-    const n = PAUSE.items.length;
+    const items = this._pauseItems();
+    const n = items.length;
+    const before = this._pauseIndex;
     if (this.input.consumeUp())   { this._pauseIndex = (this._pauseIndex - 1 + n) % n; playMenuNav(); }
     if (this.input.consumeDown()) { this._pauseIndex = (this._pauseIndex + 1) % n;     playMenuNav(); }
+    if (this._pauseIndex !== before) this._saveConfirm = this._saveFailed = false;
     if (!this.input.consumeFire()) return;
-    if (PAUSE.items[this._pauseIndex] === 'RESUME') {
+    if (items[this._pauseIndex] === 'RESUME') {
       this._resume();
     } else {
+      if (items[this._pauseIndex] === 'SAVE & QUIT') {
+        if (!this._saveAndQuit()) return;
+        this._menuIndex = 0; // CONTINUE
+      }
       playMenuSelect();
       setMusicLevel(1);
       this._resetGame();      // clears _paused and stops music
@@ -474,7 +498,8 @@ export class Game extends withStation(withRewind(withEffects(class {}))) {
     ctx.fillStyle = PAUSE.titleColor;
     ctx.fillText('PAUSED', cx, cy + PAUSE.titleY);
     ctx.font = PAUSE.itemFont;
-    PAUSE.items.forEach((label, i) => {
+    const items = this._pauseItems();
+    items.forEach((label, i) => {
       const selected = i === this._pauseIndex;
       ctx.fillStyle = selected ? PAUSE.itemColor : PAUSE.itemDimColor;
       ctx.fillText(selected ? `> ${label} <` : label, cx, cy + PAUSE.itemY + i * PAUSE.itemSpacing);
@@ -482,7 +507,10 @@ export class Game extends withStation(withRewind(withEffects(class {}))) {
     // Hint sits under the menu (the bottom line belongs to the screen underneath).
     ctx.font      = PAUSE.hintFont;
     ctx.fillStyle = PAUSE.hintColor;
-    ctx.fillText(PAUSE.hint, cx, cy + PAUSE.itemY + (PAUSE.items.length - 1) * PAUSE.itemSpacing + PAUSE.hintGap);
+    const lastY = cy + PAUSE.itemY + (items.length - 1) * PAUSE.itemSpacing;
+    ctx.fillText(PAUSE.hint, cx, lastY + PAUSE.hintGap);
+    ctx.fillStyle = PAUSE.noteColor;
+    ctx.fillText(this._pauseNote(), cx, lastY + PAUSE.noteGap);
     ctx.restore();
   }
 
@@ -576,6 +604,7 @@ export class Game extends withStation(withRewind(withEffects(class {}))) {
   _startEntering() {
     stopThrust();
     stopSalvageHum();
+    this._spendSave();
     this._takeSnapshot();
     this._wasThrusting    = false;
     this._enterTimer      = 0;

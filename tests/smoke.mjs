@@ -329,6 +329,55 @@ try {
       return null;
     }));
 
+    await check('save: SAVE & QUIT, then CONTINUE once, erased at launch', async () => {
+      const saved = () => page.evaluate(() => localStorage.getItem('space-rocks.save'));
+      const get = () => page.evaluate(() => { const g = window.__game;
+        return { state: g._state, level: g._level, run: JSON.stringify([g._score, g._lives, ...[g._upgradeState, g._paidDoors, g._revealedDoors].map((o) => Object.entries(o).sort()), g._lifePurchases, g._rewindReady, g._rewindsUsed]) }; });
+      const press = async (...keys) => { for (const k of keys) { await page.keyboard.press(k); await page.waitForTimeout(80); } };
+      const dock = () => page.waitForFunction(() => window.__game._state === 'station', null, { timeout: 5000 });
+      await page.evaluate(() => { const g = window.__game;
+        localStorage.clear(); g._loadSlot(); g._resetGame(14);
+        Object.assign(g, { _score: 230, _lives: 2, _upgradeState: { thrustAccel: 2 }, _lifePurchases: 1, _rewindReady: true, _rewindsUsed: 1 });
+        Object.assign(g._paidDoors, { thrustAccel: true, doOver: true });
+        g._startStation(); });
+      const before = await get();
+      await press('Escape', 'ArrowDown', 'Space');
+      if ((await get()).state !== 'splash' || !(await saved())) return 'SAVE & QUIT did not save and return to the title';
+
+      await page.reload(); // as if the browser had been closed
+      await page.waitForFunction(() => window.__game?._state === 'splash', null, { timeout: 15000 });
+      await press('Space'); // CONTINUE is first
+      await dock();
+      const after = await get();
+      if (after.level !== 14 || after.run !== before.run) return `continued as ${JSON.stringify(after)}, saved ${JSON.stringify(before)}`;
+      if (!(await saved())) return 'the save went before launch';
+      await page.evaluate(() => { const g = window.__game; g._startEntering(); g.update(1 / 60); });
+      if (await saved()) return 'the save outlived the launch';
+      if (await page.evaluate(() => window.__game._titleItems().some((i) => i.action === 'continue'))) return 'CONTINUE is still on the title screen';
+
+      // Another run launching leaves the slot alone, and saving over it asks first.
+      await page.evaluate(() => { const g = window.__game; g._resetGame(9); g._startStation(); g._writeSlot(); g._resetGame(3); g._startEntering(); g._resetGame(4); g._startStation(); });
+      if (JSON.parse(await saved())?.level !== 9) return 'another run launching erased the save';
+      await press('Escape', 'ArrowDown', 'Space');
+      if (JSON.parse(await saved()).level !== 9) return 'it replaced a save without asking';
+      await press('Space');
+      if (JSON.parse(await saved()).level !== 4) return 'confirming did not replace the save';
+
+      // No saving in the middle of a level, or in the sandbox; and a full or blocked store is reported.
+      return page.evaluate(() => { const g = window.__game;
+        localStorage.clear(); g._loadSlot(); g._menuIndex = 0;
+        g._resetGame(2); g._state = 'playing';
+        if (g._pauseItems().includes('SAVE & QUIT')) return 'it offers to save in the middle of a level';
+        g._resetGame(0); g._startStation();
+        if (g._pauseItems().includes('SAVE & QUIT')) return 'it offers to save the sandbox';
+        g._resetGame(2); g._startStation();
+        const set = Storage.prototype.setItem;
+        Storage.prototype.setItem = () => { throw new Error('blocked'); };
+        const ok = g._saveAndQuit();
+        Storage.prototype.setItem = set;
+        return ok || !g._saveFailed ? 'a failed save looked like it worked' : null; });
+    });
+
     await check('DO-OVER: rewinds a lost level once, then costs more', () => page.evaluate(async () => {
       const g = window.__game;
       const { REWIND } = await import('/src/config.js');

@@ -42,6 +42,7 @@ src/
   station.js       Game mixin: the space station (docking, story window, upgrade doors)
   effects.js       Game mixin: particles, debris, explosions, the salvage beam
   rewind.js        Game mixin: the DO-OVER rewind (snapshot, screen recording, playback)
+  save.js          Game mixin: SAVE & QUIT at the station, CONTINUE on the title screen
   intro.js         campaign intro: captain's log text box, scripted cinematic, title card
   config.js        all tunables, one UPPERCASE export per system
   levels.js        INTRO_TEXT, LEVELS[50], REWIND_TEXTS, LEVEL_ZERO dev sandbox (Shift+0 on title screen), getLevel(n), ENDGAME_TEXT
@@ -54,7 +55,7 @@ src/
                    salvage, beacon, shield (a component others wear),
                    boss (shared boss framework), bosses/ (per-boss classes + registry)
   utils/           vector.js, canvas.js (drawPolygon, drawAtWrappedPositions, wrap), collision.js,
-                   story.js (the story`` tag for level text)
+                   save-data.js (checks a stored save), story.js (the story`` tag for level text)
 scripts/           check-levels.mjs, level-data.mjs, screenshot.mjs
 tests/             unit/*.test.mjs (node:test), smoke.mjs, harness.mjs (Playwright + Vite)
 .claude/           settings.json (shared permissions + hook), hooks/, skills/

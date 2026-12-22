@@ -1493,7 +1493,17 @@ export const DIALOG = {
 };
 
 // Title screen menu. Items with disabled: true are drawn greyed out and skipped by navigation.
+// SAVE & QUIT (src/save.js)
+export const SAVE = {
+  key:     'space-rocks.save', // localStorage
+  version: 1,                  // raise it when old saves can't be loaded any more: they are then ignored
+};
+
 export const TITLE_MENU = {
+  continueItem: { label: 'CONTINUE', action: 'continue' }, // first in the list while a run is saved
+  savedFont:     '13px "Courier New", monospace', // the saved run, under CONTINUE
+  savedColor:    'rgba(255,255,255,0.45)',
+  savedY:        24,                        // px below it
   items: [
     { label: 'NEW CAMPAIGN',     action: 'campaign' },
     { label: 'ENDLESS MODE',     action: 'endless', disabled: true }, // not built yet
@@ -1610,6 +1620,14 @@ export const INTRO = {
 export const PAUSE = {
   states:        ['playing', 'levelcomplete', 'entering', 'exiting', 'station'],
   items:         ['RESUME', 'QUIT TO TITLE'],
+  stationItems:  ['RESUME', 'SAVE & QUIT', 'QUIT WITHOUT SAVING'],
+  // The line under the menu
+  noSaveNote:    'YOU CAN SAVE YOUR RUN AT THE STATION',
+  saveNote:      'CONTINUE FROM HERE ANOTHER TIME, ONCE',
+  saveReplace:   'REPLACE YOUR SAVED RUN AT LEVEL {level}?  SPACE/ENTER TO CONFIRM',
+  saveFailed:    "COULDN'T SAVE: THIS BROWSER IS BLOCKING STORAGE",
+  noteColor:     '#fc6',
+  noteGap:       58,                  // px below the last item
   dimColor:      'rgba(0,0,0,0.65)',  // veil over the frozen scene
   musicLevel:    0.25,                // music volume while paused (0..1)
   titleFont:     'bold 40px "Courier New", monospace',
@@ -1734,7 +1752,7 @@ export const SHOP = {
   launchFont:    'bold 18px "Courier New", monospace',
   launchDim:     'rgba(255,255,255,0.3)',   // LAUNCH label when the pane isn't selected
   // Status line at the bottom: hint, or a message / purchase prompt in its place.
-  hint:          '←↑↓→  NAVIGATE     SPACE/ENTER  SELECT',
+  hint:          '←↑↓→  NAVIGATE     SPACE/ENTER  SELECT     ESC  SAVE & QUIT',
   hintColor:     'rgba(255,255,255,0.3)',
   hintFont:      '13px "Courier New", monospace',
   statusY:       588,                       // baseline (bottom) of the status line

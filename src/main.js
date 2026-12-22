@@ -12,4 +12,10 @@ if (import.meta.env.DEV) {
 
 const game = new Game(canvas, opts);
 if (import.meta.env.DEV) window.__game = game;
+
+// Ask before leaving the page mid-run. Not in dev, where it would interrupt every reload.
+if (!import.meta.env.DEV) {
+  window.addEventListener('beforeunload', (e) => { if (game._runAtRisk()) e.preventDefault(); });
+}
+
 game.start();

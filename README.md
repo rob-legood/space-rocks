@@ -30,7 +30,7 @@ Then open the URL Vite prints (usually http://localhost:5173).
 | → / D           | Rotate right             |
 | ↑ / W           | Thrust                   |
 | Space / Enter   | Fire (hold to auto-fire); select and continue in menus |
-| Esc / P         | Pause                    |
+| Esc / P         | Pause; at the station, also SAVE & QUIT |
 
 ## Development
 
