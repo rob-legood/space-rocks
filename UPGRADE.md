@@ -26,6 +26,7 @@ Space bucks (§) are spent at the Space Station between levels. The dock pane is
   | Tiered (default) | `Level N` (tier 0 is Level 1) | `§cost → Level N+1` | `MAX LEVEL` |
   | `life` | `3 Lives` (`item` / `items`) | `§cost → +1 Life` | `MAX LIVES` |
   | `single` | `Installed` | n/a | `OWNED` (paying the door open is the purchase) |
+  | `rewind` | `Charged` / `Used` | `§cost → Recharge` once used | `READY` while charged |
 
   The words are in `SHOP` (`levelWord`, `maxLabel`, `ownedText`, `ownedLabel`); the code is `_doorOffer` in `src/station.js`.
 - Layout, colours and timings are in `SHOP` in `src/config.js`; the code is the "Station upgrade doors" section of `src/station.js` (`_updateDoors`, `_selectDoor`, `_renderDoors`).
@@ -47,9 +48,10 @@ All doors are defined in `src/upgrades.json` under `doors`. Each entry has:
 | `stat`   | string     | Short stat label shown inside the open door              |
 | `unlockLevel` | number | The door becomes available after this level is cleared |
 | `unlockCost`  | number | Optional: the door stays locked until bought open for this many § |
-| `type`   | string     | Optional: `life` for the EXTRA LIFE door, `single` for a one-off purchase (neither has `levels`/`costs`). A unit test checks each door has its type's fields |
+| `type`   | string     | Optional: `life` for the EXTRA LIFE door, `single` for a one-off purchase, `rewind` for the DO-OVER door (none of them has `levels`/`costs`). A unit test checks each door has its type's fields |
 | `item`, `items` | string | `life` only: singular and plural item name (`Life`, `Lives`) for lines 2 and 3 |
 | `unlockCost` on a `single` door | number | The one-off price: paying the door open buys it, and `_getUpgradeValue(id)` then returns `true` |
+| `recharge` | number[] | `rewind` only: price of each recharge in turn |
 | `levels` | number[]   | Value at each tier; `levels[0]` is the default (free)   |
 | `costs`  | number[]   | Space bucks to reach each tier; `costs[0]` is always 0  |
 
@@ -118,6 +120,17 @@ Seconds of beaming to cut a wreck open. Starts slower than the beam used to be a
 | 3    | 2.5s  | §28  |
 | 4    | 1.9s  | §42  |
 | 5    | 1.4s  | §60  |
+
+### DO-OVER (`doOver`, `"type": "rewind"`)
+
+Available after level 11: Dr. Penn studied the wreck of the Mulligan, and L12's story text introduces it. It's a locked door; paying §100 to open it buys the first rewind.
+
+With a rewind charged, losing the last life plays the level backwards instead of ending the game, and puts the player back at the station before that level:
+- § goes back to what the player had at LAUNCH, after shopping. Upgrades can't change during a level, so they are untouched.
+- Lives go back to what the level started with, but at least `REWIND.minLives` (3).
+- The rewind is used up. Recharges cost §150, §250, §400, then `REWIND.priceStep` (§150) more each time. The price depends on the rewinds used this run.
+
+An unused rewind carries over from level to level, and a small hourglass under the life icons shows it's ready. It works on deaths only; it doesn't save the run if the page is closed. Code: `src/rewind.js`; Ensign Dobbs's lines are `REWIND_TEXTS` in `src/levels.js`.
 
 ### WORMHOLE MAGNET (`wormholeMagnet`, `"type": "single"`)
 

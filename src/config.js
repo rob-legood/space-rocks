@@ -305,6 +305,84 @@ export const MINE = {
   shockwaveColor:     '#f84',
 };
 
+// The Mulligan (src/entities/mulligan.js): an armoured hourglass that regrows small and
+// medium rocks into large ones.
+export const MULLIGAN = {
+  radius:       28,    // px, collision; also half the glass's height
+  hp:           10,
+  speed:        22,    // px/s drift, toward the nearest rock it can regrow
+  steer:        0.5,   // per s: how quickly its drift turns
+  spin:         0.35,  // rad/s: a slow tumble
+  range:        280,   // px: how far the beam reaches
+  lockDelay:    0.9,   // s it aims before the beam locks on
+  growTime:     { small: 3.0, medium: 1.8 }, // s in the beam to become a large rock
+  beamDrift:    0.25,  // share of its drift it keeps while beaming
+  rockDrift:    0.4,   // the rock moves backwards along its path at this share of its speed
+  rechargeTime: 5.0,   // s with its armour open
+  armourTime:   0.3,   // s for the armour to open or shut
+  charges:      5,     // regrowths before it burns out (each makes a rock worth ~4× as much)
+  tickTime:     0.25,  // s between the beam's ticks
+  hitFlashDuration: 0.12,
+  color:        '#9fd8e8',
+  openColor:    '#fd8',
+  hitColor:     '#f66',
+  armourColor:  '#7c93a8',
+  sandColor:    '#fc6',
+  spentColor:   '#665c4a',
+  beamColor:    '#7fe',
+  beamWidth:    7,     // px the beam ripples either side
+  beamWaves:    3,
+  beamSegments: 24,
+  beamRipple:   14,    // rad/s
+  clockGap:     10,    // px from the rock to the clock face around it
+  clockSpeed:   9,     // rad/s, the long hand, backwards
+  messagePrefix: 'ENSIGN DOBBS', // banner for the spawn entry's `message`
+};
+
+// The DO-OVER door's rewind (src/rewind.js). Prices are in upgrades.json.
+export const REWIND = {
+  minLives:   3,     // lives after a rewind: what the level started with, but at least this
+  priceStep:  150,   // § added per recharge past the end of the door's price list
+  // Recording: the last `seconds` of play, `fps` small copies of the screen a second.
+  seconds:    8,
+  fps:        12,
+  scale:      0.5,   // of the canvas; the blur suits worn-out tape
+  // Phases, in s
+  overTime:   2.2,   // GAME OVER, up to where the tape starts
+  slamTime:   0.18,  // the text slamming in, from slamScale
+  slamScale:  4,
+  glitchTime: 0.8,   // the end of overTime, coming apart
+  tapeTime:   3.0,   // the recording played backwards
+  suckTime:   0.4,   // the text sucked back into the screen
+  suckTurn:   1.2,   // rad it turns as it goes
+  offTime:    0.5,   // the picture collapsing
+  // Look
+  text:       'GAME OVER',
+  textFont:   'bold 64px "Courier New", monospace',
+  scramble:   0.3,   // chance per letter, at full glitch
+  scrambleChars: '#%&@$?/\\<>=+*',
+  jump:       14,    // px
+  split:      12,    // px between the colour fringes
+  fringeA:    '#f24',
+  fringeB:    '#2df',
+  ghost:      5,     // px
+  tears:      7,     // displaced bands per frame
+  tearHeight: 26,    // px
+  tearShift:  26,    // px
+  barHeight:  46,    // px, the rolling noise bar
+  barSpeed:   520,   // px/s
+  barSpecks:  40,
+  label:      '◄◄ REWIND',
+  labelFont:  'bold 24px "Courier New", monospace',
+  labelColor: '#fff',
+  labelPad:   28,
+  // "Rewind ready" hourglass under the life icons
+  iconSize:   8,
+  iconGap:    28,    // px below the life icons
+  iconColor:  '#9fd8e8',
+  iconSand:   '#fc6',
+};
+
 export const BLACKHOLE = {
   radius:            26,       // visual event-horizon radius px
   killRadius:        10,       // ship destroyed within this px from center
@@ -1635,6 +1713,8 @@ export const SHOP = {
   levelWord:     'Level',
   maxLabel:      'MAX LEVEL',
   // One-off purchases (`"type": "single"` doors, bought by paying the door open).
+  rewindReady:   { level: 'Charged', done: 'READY' },  // DO-OVER door, rewind in hand
+  rewindUsed:    { level: 'Used', next: 'Recharge' },  // ... and after using it
   ownedText:     'Installed',
   ownedLabel:    'OWNED',
   labelFont:     '12px "Courier New", monospace',

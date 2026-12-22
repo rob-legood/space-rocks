@@ -894,6 +894,110 @@ export function playShellBreak() {
   sweep('triangle', 1400, 700, 0.35, 0.08);
 }
 
+// ── The Mulligan and the DO-OVER rewind ───────────────────────────────────────
+
+export function playRewindLock() {
+  // The beam takes hold: everything slides upward, like a sound played backwards.
+  sweep('sine', 180, 980, 0.45, 0.16);
+  sweep('triangle', 90, 520, 0.45, 0.12);
+}
+
+export function playRewindTick(progress = 0) {
+  // A clock tick, climbing as the rock grows.
+  sweep('square', 900 + 900 * progress, 700 + 900 * progress, 0.03, 0.06);
+  noiseBurst(3200, 6, 0.03, 0.10);
+}
+
+export function playRegrown() {
+  // A rock break in reverse: a swell that ends in a thud.
+  sweep('triangle', 40, 170, 0.22, 0.30);
+  noiseBurst(320, 0.8, 0.3, 0.45);
+}
+
+export function playMulliganOpen() {
+  // The armour lets go: a clank and a tired wheeze.
+  sweep('square', 320, 140, 0.12, 0.12);
+  noiseBurst(1400, 2, 0.4, 0.14);
+}
+
+export function playMulliganDestroy() {
+  // Glass, and a great deal of sand.
+  sweep('triangle', 2600, 900, 0.25, 0.18);
+  sweep('sine', 3400, 1700, 0.18, 0.12);
+  noiseBurst(5200, 1.5, 0.9, 0.22);
+}
+
+export function playTapeGlitch(dur) {
+  // The tape starts to catch: stuttering blips that get closer together.
+  const c = ac();
+  const t = c.currentTime;
+  const o = c.createOscillator();
+  const g = c.createGain();
+  o.type = 'square';
+  g.gain.setValueAtTime(0, t);
+  for (let at = 0, gap = 0.16; at < dur; at += gap, gap = Math.max(0.04, gap * 0.8)) {
+    o.frequency.setValueAtTime(120 + Math.random() * 700, t + at);
+    g.gain.setValueAtTime(0.07, t + at);
+    g.gain.setValueAtTime(0, t + at + gap * 0.5);
+  }
+  o.connect(g);
+  g.connect(c.destination);
+  o.start(t);
+  o.stop(t + dur);
+}
+
+export function playTapeRewind(dur) {
+  // Tape squealing back at speed: a warbling chirp and motor whine that wind up, then down.
+  const c = ac();
+  const t = c.currentTime;
+  const out = c.createGain();
+  out.gain.setValueAtTime(0.0001, t);
+  out.gain.exponentialRampToValueAtTime(1, t + 0.15);
+  out.gain.setValueAtTime(1, t + dur - 0.3);
+  out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  out.connect(c.destination);
+  for (const [type, lo, hi, vol, wobble] of [['sawtooth', 220, 1300, 0.045, 160], ['triangle', 500, 2600, 0.07, 420]]) {
+    const o   = c.createOscillator();
+    const lfo = c.createOscillator();
+    const dep = c.createGain();
+    const g   = c.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(lo, t);
+    o.frequency.exponentialRampToValueAtTime(hi, t + dur * 0.5);
+    o.frequency.exponentialRampToValueAtTime(lo, t + dur);
+    lfo.type = 'square';
+    lfo.frequency.value = 17;
+    dep.gain.value = wobble;
+    g.gain.value = vol;
+    lfo.connect(dep);
+    dep.connect(o.frequency);
+    o.connect(g);
+    g.connect(out);
+    for (const n of [o, lfo]) { n.start(t); n.stop(t + dur); }
+  }
+  const hiss = c.createBufferSource();
+  const filt = c.createBiquadFilter();
+  const hg   = c.createGain();
+  hiss.buffer = noise();
+  hiss.loop = true;
+  filt.type = 'bandpass';
+  filt.frequency.setValueAtTime(900, t);
+  filt.frequency.exponentialRampToValueAtTime(4200, t + dur * 0.5);
+  filt.frequency.exponentialRampToValueAtTime(900, t + dur);
+  hg.gain.value = 0.12;
+  hiss.connect(filt);
+  filt.connect(hg);
+  hg.connect(out);
+  hiss.start(t);
+  hiss.stop(t + dur);
+}
+
+export function playTapeOff() {
+  // An old TV switched off: a clunk and a whistle falling away.
+  noiseBurst(240, 1, 0.12, 0.6);
+  sweep('sine', 5200, 140, 0.4, 0.12);
+}
+
 export function playArenaExpand(dur) {
   // The field pulls back before a boss: a sub-bass dive under a rising, swelling roar of
   // noise (the view rushing outward) over `dur` s, then a deep impact as it lands.

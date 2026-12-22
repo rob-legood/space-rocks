@@ -56,6 +56,17 @@
       "unlockCost": 75
     },
     {
+      "id": "doOver",
+      "slot": 3,
+      "name": "DO-OVER",
+      "intro": "Dr. Penn's lab. There's an hourglass bolted to the wall and nobody is allowed to say \"what time is it.\" Lose your last life and it REWINDS you to this station, with the money you launched with. One go per charge. Each recharge costs more. Time is money. She made that joke. Twice. Or once.",
+      "stat": "REWIND",
+      "type": "rewind",
+      "unlockLevel": 11,
+      "unlockCost": 100,
+      "recharge": [150, 250, 400]
+    },
+    {
       "id": "salvageSpeed",
       "slot": 9,
       "name": "SALVAGE BEAM",

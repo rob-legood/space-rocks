@@ -1,4 +1,4 @@
-import { LOOP, CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, WARP, WORMHOLE, PAUSE, TITLE_MENU, EXPLOSION, SHIP, BULLET, MAGNET, ENEMY, STEALTH, BOMBER, DRONE, DOPPEL, MINE, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON, SHIELD, BOSS, ARENA, DEV_JUMP, JUICE, ARRIVAL } from './config.js';
+import { LOOP, CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, WARP, WORMHOLE, PAUSE, TITLE_MENU, EXPLOSION, SHIP, BULLET, MAGNET, ENEMY, STEALTH, BOMBER, DRONE, DOPPEL, MINE, MULLIGAN, REWIND, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON, SHIELD, BOSS, ARENA, DEV_JUMP, JUICE, ARRIVAL } from './config.js';
 import UPGRADES from './upgrades.json';
 import { version } from '../package.json'; // shown on the title screen; Vite inlines only this field
 import { getLevel, LEVELS } from './levels.js';
@@ -8,6 +8,7 @@ import { Bullet } from './entities/bullet.js';
 import { Asteroid } from './entities/asteroid.js';
 import { Enemy } from './entities/enemy.js';
 import { Drone } from './entities/drone.js';
+import { Mulligan, drawHourglass } from './entities/mulligan.js';
 import { Stealth } from './entities/stealth.js';
 import { Doppel } from './entities/doppel.js';
 import { createBoss } from './entities/bosses/index.js';
@@ -36,10 +37,12 @@ import {
   stopSalvageHum, setSalvageHumProgress, playBeaconPing, playBeaconSpring, playBeaconJackpot, playMenuNav,
   playMenuSelect, playArenaExpand, playSparkCrackle, playShellBreak, playBeamCharge, playBeamLock, playKaching,
   playCoinDrain, playDebtStamp, playDebtTick, startThrust, stopThrust,
+  playRewindLock, playRewindTick, playRegrown, playMulliganOpen, playMulliganDestroy,
 } from './audio.js';
 import { playMusic, stopMusic, setMusicLevel, hasTrack } from './music.js';
 import { withStation, LAUNCH_DOOR } from './station.js';
 import { withEffects } from './effects.js';
+import { withRewind } from './rewind.js';
 
 // Sounds a boss can ask for with an { type: 'sfx', name, args? } event.
 const BOSS_SOUNDS = {
@@ -66,10 +69,10 @@ const BOSS_SOUNDS = {
 
 // Spawn types _placeEntry builds besides asteroid sizes (enemy and boss always go through the pending queue).
 // Placed hostiles: with no spawn times they still warp in at the start (ARRIVAL.startMinTime).
-const WARP_IN_TYPES = ['stealth', 'drone', 'bomber', 'doppel'];
-const PLACED_TYPES = ['cargo', 'salvage', 'mine', 'comet', 'blackhole', 'plasmacloud', 'beacon', 'civilian', 'stealth', 'drone', 'bomber', 'doppel'];
+const WARP_IN_TYPES = ['stealth', 'drone', 'bomber', 'doppel', 'mulligan'];
+const PLACED_TYPES = ['cargo', 'salvage', 'mine', 'comet', 'blackhole', 'plasmacloud', 'beacon', 'civilian', 'stealth', 'drone', 'bomber', 'doppel', 'mulligan'];
 
-export class Game extends withStation(withEffects(class {})) {
+export class Game extends withStation(withRewind(withEffects(class {}))) {
   // opts.startLevel: begin every new game on this level (dev/testing; see main.js).
   constructor(canvas, { startLevel } = {}) {
     super();
@@ -239,7 +242,8 @@ export class Game extends withStation(withEffects(class {})) {
       this._particles = this._spawnParticles(this.ship);
       this.ship.radius = SHIP.size * 0.7;
       this.ship.dead = true;
-      this._state = 'gameover';
+      if (this._rewindReady && this._snapshot) this._startRewind(); // the DO-OVER door (src/rewind.js)
+      else this._state = 'gameover';
     } else {
       playWarpOut();
       this.ship.dead = true;
@@ -290,6 +294,7 @@ export class Game extends withStation(withEffects(class {})) {
     this._bombers            = [];
     this._missiles           = [];
     this._doppels            = [];
+    this._mulligans          = [];
     this._bosses             = [];
     this._bossBar            = null; // HP bar state (see _updateBossBar)
     this._bossMessage        = null; // { text, prefix, timer } boss taunt banner
@@ -372,6 +377,11 @@ export class Game extends withStation(withEffects(class {})) {
     this._revealedDoors    = {};   // door id → true once shown named (and opened, unless pay-to-open)
     this._paidDoors        = {};   // door id → true once a pay-to-open door is bought open
     this._upgradeState     = {};   // upgrade id → current tier index
+    this._rewindReady      = false; // DO-OVER: a rewind is charged
+    this._rewindsUsed      = 0;    // rewinds used this run (raises the price)
+    this._snapshot         = null; // { level, score, lives } at launch: where a rewind goes back to
+    this._tape             = null; // the recording a rewind plays back (src/rewind.js)
+    this._rewind           = null; // { phase, t, glitched } while _state === 'rewind'
     this._lifePurchases    = 0;    // extra lives bought this run (raises the price)
     this._fireTimer        = 999;  // time since last shot; 999 allows immediate first shot
     this._fireBuffer       = 0;    // s left on a buffered fire tap (BULLET.fireBuffer)
@@ -565,6 +575,7 @@ export class Game extends withStation(withEffects(class {})) {
   _startEntering() {
     stopThrust();
     stopSalvageHum();
+    this._takeSnapshot();
     this._wasThrusting    = false;
     this._enterTimer      = 0;
     this._enterSoundFired = false;
@@ -576,7 +587,8 @@ export class Game extends withStation(withEffects(class {})) {
     this._state     = 'entering';
   }
 
-  _advanceLevel() {
+  // storytext: shown at the station instead of the level's own (after a rewind).
+  _advanceLevel(storytext) {
     this._level++;
     this._fireBuffer = 0;
     this.starfield = new Starfield();
@@ -586,7 +598,7 @@ export class Game extends withStation(withEffects(class {})) {
     this._warpTimer           = 0;
     this._exitWormhole        = null;
     this.asteroids            = this._spawnInitialAsteroids(this._level);
-    this._startStation();
+    this._startStation(storytext);
   }
 
   _spawnExitWormhole() {
@@ -705,7 +717,8 @@ export class Game extends withStation(withEffects(class {})) {
     this._renderHUD(ctx);
   }
 
-  _updateGameOver(dt) {
+  // The scene behind GAME OVER: rocks drift on, the ship's wreck flies apart.
+  _updateWreck(dt) {
     for (const a of this.asteroids) a.update(dt, this.bounds);
     for (const bh of this._blackholes) bh.update(dt);
     for (const pc of this._plasmaClouds) pc.update(dt, this.bounds);
@@ -725,7 +738,10 @@ export class Game extends withStation(withEffects(class {})) {
       p.age += dt;
     }
     this._particles = this._particles.filter((p) => p.age < p.maxAge);
+  }
 
+  _updateGameOver(dt) {
+    this._updateWreck(dt);
     this.input.consumeUp();
     this.input.consumeDown();
     if (this.input.consumeFire()) {
@@ -734,12 +750,7 @@ export class Game extends withStation(withEffects(class {})) {
     }
   }
 
-  _renderGameOver(ctx) {
-    ctx.save();
-    const cx = CANVAS.width / 2;
-    const cy = CANVAS.height / 2;
-
-    // Live scene
+  _renderWreck(ctx) {
     ctx.fillStyle = CANVAS.background;
     ctx.fillRect(0, 0, CANVAS.width, CANVAS.height);
     ctx.save(); // world camera (boss arena)
@@ -784,6 +795,13 @@ export class Game extends withStation(withEffects(class {})) {
     }
     ctx.globalAlpha = 1;
     ctx.restore(); // world camera
+  }
+
+  _renderGameOver(ctx) {
+    this._renderWreck(ctx);
+    ctx.save();
+    const cx = CANVAS.width / 2;
+    const cy = CANVAS.height / 2;
 
     // Dim overlay so text reads clearly
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
@@ -813,6 +831,13 @@ export class Game extends withStation(withEffects(class {})) {
     for (let i = 0; i < displayLives; i++) {
       const x = CANVAS.width - HUD.iconPadding - i * HUD.iconSpacing;
       Ship.drawIcon(ctx, x, HUD.iconPadding, HUD.iconScale);
+    }
+
+    if (this._rewindReady && this._state !== 'station') { // there, the door says so
+      ctx.save();
+      ctx.translate(CANVAS.width - HUD.iconPadding, HUD.iconPadding + REWIND.iconGap);
+      drawHourglass(ctx, REWIND.iconSize, { color: REWIND.iconColor, sandColor: REWIND.iconSand, lineWidth: 1.2 });
+      ctx.restore();
     }
 
     ctx.textAlign = 'left';
@@ -1015,7 +1040,7 @@ export class Game extends withStation(withEffects(class {})) {
       return c;
     }
     if (entry.type === 'enemy' || entry.type === 'stealth' || entry.type === 'drone' ||
-        entry.type === 'bomber' || entry.type === 'doppel') {
+        entry.type === 'bomber' || entry.type === 'doppel' || entry.type === 'mulligan') {
       return this._spawnHostile(entry.type, x, y, entry);
     }
     console.warn(`Spawn type '${entry.type}' can't be placed; skipping.`);
@@ -1286,6 +1311,12 @@ export class Game extends withStation(withEffects(class {})) {
         this._bombers.push(b);
         return b;
       }
+      case 'mulligan': {
+        const m = new Mulligan(x, y, { hp: entry.hp, speed: entry.speed, charges: entry.charges, ...loot });
+        this._mulligans.push(m);
+        if (entry.message) this._bossMessage = { prefix: MULLIGAN.messagePrefix, text: entry.message, timer: BOSS.banner.messageDuration };
+        return m;
+      }
       case 'doppel': {
         // Copies fly the player's profile: they start facing the way the player faces.
         const d = new Doppel(x, y, {
@@ -1361,7 +1392,7 @@ export class Game extends withStation(withEffects(class {})) {
   // Everything wearing a shield (popped ones included: they still tick toward respawning).
   _shieldOwners() {
     const owners = [];
-    for (const list of [this.asteroids, this._enemies, this._drones, this._stealth, this._bombers, this._doppels]) {
+    for (const list of [this.asteroids, this._enemies, this._drones, this._stealth, this._bombers, this._doppels, this._mulligans]) {
       for (const o of list) if (o.shield) owners.push(o);
     }
     for (const b of this._bosses) {
@@ -1784,13 +1815,15 @@ export class Game extends withStation(withEffects(class {})) {
   _hostileAlive(h) {
     return this._enemies.includes(h) || this._drones.includes(h) ||
            this._stealth.includes(h) || this._bombers.includes(h) ||
-           this._doppels.includes(h) || this._bosses.includes(h);
+           this._doppels.includes(h) || this._mulligans.includes(h) ||
+           this._bosses.includes(h);
   }
 
   // Live hostiles of every kind: drives the 'enemy' / 'playing' music switch.
   _hostileCount() {
     return this._enemies.length + this._drones.length + this._stealth.length +
-           this._bombers.length + this._doppels.length + this._bosses.length;
+           this._bombers.length + this._doppels.length + this._mulligans.length +
+           this._bosses.length;
   }
 
   // Landing points for a beacon's wave: evenly spaced on a ring around it,
@@ -1943,15 +1976,23 @@ export class Game extends withStation(withEffects(class {})) {
 
   // --- Collision passes shared by several kinds of thing ------------------------
 
-  // Player bullets vs a list of plain-hp hostiles: each bullet damages the first it touches.
+  // Player bullets vs a list of plain-hp hostiles: each bullet damages the first it touches,
+  // or glances off while that one is `armoured`.
   _shootHostiles(list, hitFlashDuration) {
     for (const b of this.bullets) {
       if (b.dead) continue;
       const h = list.find(h => circlesOverlap(b, h, this.bounds));
       if (!h) continue;
       b.dead = true;
-      this._damage(h, b.damage, b.pos, hitFlashDuration);
+      if (h.armoured) this._clink(b.pos);
+      else this._damage(h, b.damage, b.pos, hitFlashDuration);
     }
+  }
+
+  // A shot glancing off something that can't be hurt.
+  _clink(at) {
+    this._spawnHitParticles(at);
+    playShieldHit();
   }
 
   // Remove the dead from this[key], calling onDeath for each. Returns true if that emptied it.
@@ -2079,6 +2120,8 @@ export class Game extends withStation(withEffects(class {})) {
     if (this._state === 'station')  { this._updateStation(dt, leftPressed, rightPressed); return; }
     if (this._state === 'entering') { this._updateEntering(dt);  return; }
     if (this._state === 'exiting')  { this._updateExiting(dt);   return; }
+    if (this._state === 'rewind')   { this._updateRewind(dt);    return; }
+    this._tickTape(dt);
 
     // Boss-death slow-mo: the game runs at slowMoScale, easing back to full speed.
     if (this._slowMo > 0) {
@@ -2254,6 +2297,17 @@ export class Game extends withStation(withEffects(class {})) {
 
     this._ageDebris('_stealthFragments', STEALTH.fragMaxAge, dt);
 
+    // Mulligans: hunt, regrow a rock, recharge.
+    for (const m of this._mulligans) {
+      m.update(dt, this.bounds, this.asteroids);
+      for (const ev of m.takeEvents()) {
+        if (ev === 'lock') playRewindLock();
+        else if (ev === 'tick') playRewindTick(m.progress);
+        else if (ev === 'grown') playRegrown();
+        else if (ev === 'open') playMulliganOpen();
+      }
+    }
+
     // Bombers: update + fire missiles.
     for (const bm of this._bombers) {
       bm.update(dt, this.bounds);
@@ -2389,6 +2443,7 @@ export class Game extends withStation(withEffects(class {})) {
         if (a.dying) continue; // immune while death countdown is running
         if (circlesOverlap(b, a, this.bounds)) {
           b.dead = true;
+          if (a.regrowing) { this._clink(b.pos); break; }
           if (!asteroidHits.has(a)) {
             asteroidHits.set(a, { damage: 0, impactPos: { x: b.pos.x, y: b.pos.y } });
           }
@@ -2460,6 +2515,14 @@ export class Game extends withStation(withEffects(class {})) {
       playBomberDestroy();
     });
 
+    this._shootHostiles(this._mulligans, MULLIGAN.hitFlashDuration);
+    const mulliganGone = this._reap('_mulligans', (m) => {
+      this._explodeHostile(m, { segments: m.outline(), color: MULLIGAN.color });
+      this._spawnBossSparks({ at: m.pos, count: 40, color: MULLIGAN.sandColor }); // the sand
+      this._spawnResources(m.pos, m);
+      playMulliganDestroy();
+    });
+
     // Player bullets vs doppels (immune only while materialising).
     for (const b of this.bullets) {
       if (b.dead) continue;
@@ -2520,7 +2583,7 @@ export class Game extends withStation(withEffects(class {})) {
       playMissileExplode();
     });
 
-    if ((enemiesGone || dronesGone || stealthGone || bomberGone || doppelGone || bossGone) &&
+    if ((enemiesGone || dronesGone || stealthGone || bomberGone || mulliganGone || doppelGone || bossGone) &&
         this._hostileCount() === 0) playMusic('playing');
 
     // Pickup magnet: steer nearby coins, platinum and dilithium toward the ship, or, once
@@ -2642,6 +2705,7 @@ export class Game extends withStation(withEffects(class {})) {
         touching(this._stealth) ?? // even while cloaked
         touching(this._missiles) ??
         touching(this._bombers) ??
+        touching(this._mulligans) ??
         touching(this._doppels.filter(d => !d.materialising)) ??
         // Boss hulls and their sub-parts (not while materialising or dying).
         this._bosses.find(boss => boss.vulnerable &&
@@ -2706,7 +2770,7 @@ export class Game extends withStation(withEffects(class {})) {
     this._strikeCivilians(this._shockwaves, { touches: (sw, c) => this._inShockwave(sw, c) });
     this._strikeCivilians(this._comets);
 
-    // Level complete: all required asteroids, enemies, drones, stealth, bombers, doppels, bosses (death sequence finished), mines and comets cleared, and every beacon sprung and its wave beaten.
+    // Level complete: all required asteroids, enemies, drones, stealth, bombers, doppels, Mulligans, bosses (death sequence finished), mines and comets cleared, and every beacon sprung and its wave beaten.
     if (this._state === 'playing' &&
         this.asteroids.filter(a => !a.optional).length === 0 &&
         this._enemies.length === 0 &&
@@ -2716,6 +2780,7 @@ export class Game extends withStation(withEffects(class {})) {
         this._stealth.length === 0 &&
         this._bombers.length === 0 &&
         this._doppels.length === 0 &&
+        this._mulligans.length === 0 &&
         this._bosses.length === 0 &&
         this._missiles.length === 0 &&
         this._mines.length === 0 &&
@@ -2765,6 +2830,7 @@ export class Game extends withStation(withEffects(class {})) {
     if (this._state === 'station')  { this._renderStation(ctx);  return; }
     if (this._state === 'entering') { this._renderEntering(ctx); return; }
     if (this._state === 'exiting')  { this._renderExiting(ctx);  return; }
+    if (this._state === 'rewind')   { this._renderRewind(ctx);   return; }
 
     ctx.fillStyle = CANVAS.background;
     ctx.fillRect(0, 0, CANVAS.width, CANVAS.height);
@@ -2897,6 +2963,7 @@ export class Game extends withStation(withEffects(class {})) {
     for (const d of this._drones) d.draw(ctx, this.bounds);
     for (const s of this._stealth) s.draw(ctx, this.bounds);
     for (const bm of this._bombers) bm.draw(ctx, this.bounds);
+    for (const m of this._mulligans) m.draw(ctx, this.bounds);
     for (const d of this._doppels) d.draw(ctx, this.bounds);
     for (const b of this._bosses) b.draw(ctx, this.bounds);
     this._drawShields(ctx, this._shieldOwners());
@@ -3141,5 +3208,6 @@ export class Game extends withStation(withEffects(class {})) {
 
     ctx.restore(); // world camera
     this._renderHUD(ctx);
+    this._captureTape();
   }
 }

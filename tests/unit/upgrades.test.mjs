@@ -23,6 +23,10 @@ test('upgrade doors: each door has the fields its type needs', () => {
       assert.ok(door.item && door.items, `${door.id}: life doors need item and items (singular and plural)`);
     } else if (door.type === 'single') {
       assert.ok(Number.isInteger(door.unlockCost) && door.unlockCost > 0, `${door.id}: single doors are bought by paying them open, so need an unlockCost`);
+    } else if (door.type === 'rewind') {
+      assert.ok(door.unlockCost > 0, `${door.id}: opening it buys the first rewind, so it needs an unlockCost`);
+      const prices = [door.unlockCost, ...door.recharge];
+      assert.ok(prices.length > 1 && prices.every((p, i) => !i || p > prices[i - 1]), `${door.id}: each rewind must cost more than the last`);
     } else {
       assert.equal(door.type, undefined, `${door.id}: unknown type ${door.type}`);
       assert.ok(Array.isArray(door.levels) && door.levels.length > 1, `${door.id}: needs levels`);

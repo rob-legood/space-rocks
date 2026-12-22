@@ -41,15 +41,16 @@ src/
   game.js          the Game class: state machine, spawning, update/collision passes, render, HUD (~3.1k lines; grep for section comments)
   station.js       Game mixin: the space station (docking, story window, upgrade doors)
   effects.js       Game mixin: particles, debris, explosions, the salvage beam
+  rewind.js        Game mixin: the DO-OVER rewind (snapshot, screen recording, playback)
   intro.js         campaign intro: captain's log text box, scripted cinematic, title card
   config.js        all tunables, one UPPERCASE export per system
-  levels.js        INTRO_TEXT, LEVELS[50], LEVEL_ZERO dev sandbox (Shift+0 on title screen), getLevel(n), ENDGAME_TEXT
+  levels.js        INTRO_TEXT, LEVELS[50], REWIND_TEXTS, LEVEL_ZERO dev sandbox (Shift+0 on title screen), getLevel(n), ENDGAME_TEXT
   upgrades.json    upgrade definitions
   input.js         keyboard state + consume*() one-shot flags
   audio.js         procedural Web Audio sound effects (play*())
   music.js         procedural look-ahead sequencer, TRACKS, playMusic/stopMusic
   entities/        ship, bullet, asteroid, enemy, drone, stealth, bomber, cargo, mine,
-                   comet, blackhole, plasmacloud, civilian, wormhole, starfield, doppel,
+                   comet, blackhole, plasmacloud, civilian, wormhole, starfield, doppel, mulligan,
                    salvage, beacon, shield (a component others wear),
                    boss (shared boss framework), bosses/ (per-boss classes + registry)
   utils/           vector.js, canvas.js (drawPolygon, drawAtWrappedPositions, wrap), collision.js,

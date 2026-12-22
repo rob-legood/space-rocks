@@ -191,6 +191,22 @@ Its yellow bullets kill the ship. Touching it costs a life. Asteroids bump it aw
 | `minDilithium`   | number  | 0              | Min dilithium dropped on death                           |
 | `maxDilithium`   | number  | 0              | Max dilithium dropped on death                           |
 
+**Mulligan entries**: "The Mulligan", an armoured hourglass that tumbles slowly across the field and gives rocks a second chance. It has no guns, but touching it kills the ship. It drifts toward the nearest rock it can regrow (small or medium, unshielded) and works in a cycle:
+- **Hunt** (armour shut, shots glance off): with a rock within `MULLIGAN.range` it aims for `lockDelay` s, taking small rocks in range before medium ones.
+- **Beam**: time runs backwards for the rock, which grows back into a full large one (`growTime`: 3 s from small, 1.8 s from medium). Neither the rock nor the Mulligan can be hurt, and the beam can't be interrupted.
+- **Recharge** (5 s, armour open, drawn in gold): the time to shoot it.
+
+After `charges` regrowths it is burnt out and stays open for good. It also hangs open whenever there is nothing left to regrow, so a level can always be finished. **Mulligans block level completion.** Give the level some small and medium rocks for it to work on. Defaults live in `MULLIGAN` in `src/config.js`.
+
+| Mulligan option  | Type    | Default        | Description                                              |
+|------------------|---------|----------------|----------------------------------------------------------|
+| `count`          | number  | —              | Number of Mulligans to place                             |
+| `hp`             | number  | 10             | Hit points                                               |
+| `speed`          | number  | 22             | Drift in px/s                                            |
+| `charges`        | number  | 5              | Regrowths before it burns out                            |
+| `message`        | string  | none           | Banner from Ensign Dobbs as it arrives                   |
+| `minCoins`, `maxCoins` | number | 0         | Space bucks dropped on death; likewise `minPlatinum`/`maxPlatinum`, `minDilithium`/`maxDilithium` |
+
 ### Shields
 
 Every asteroid size and every hostile (`enemy`, `drone`, `stealth`, `bomber`, `doppel`, including beacon wave members) takes a `shield` option. Other types can't wear one, and `check:levels` reports it as an error. The component is `src/entities/shield.js`; presets and tunables live in `SHIELD` in `src/config.js`.
@@ -297,7 +313,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 | Level | Title                   | Spawn                                                                                    |
 |-------|-------------------------|------------------------------------------------------------------------------------------|
-| 11    | Suspiciously Quiet      | 3 large (1 rifts in at 15–20 s) · 3 cargo                                                |
+| 11    | Suspiciously Quiet      | 3 large (1 rifts in at 15–20 s) · 3 medium · 5 small · 3 cargo · 1 mulligan (warps in 4–6 s) |
 | 12    | Red Light, Red Right    | 3 large · 2 dangerous (1 rifts in at 10–15 s)                                           |
 | 13    | Crossfire               | 3 large · 1 fragile · 4 enemies (hp 1, spawns 5–12 s) · 1 blackhole                    |
 | 14    | Static Cling            | 2 large (1 rifts in at 8–12 s) · 2 dangerous · 1 fragile · 1 blackhole                  |
@@ -309,7 +325,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 | 20    | The Acquisitions Officer| 1 bomber (warps in 1–2 s) · 2 large · **Officer** (hp 50, size 115, spawns 3–6 s; buys its own enemies and bombers) |
 
 **Notes:**
-- L11 introduces cargo crates alongside standard rocks.
+- L11 introduces cargo crates and the Mulligan, with small and medium rocks for it to regrow. L12's story text has Dr. Penn study its wreck, which introduces the DO-OVER door (UPGRADE.md).
 - L12 introduces dangerous asteroids (red; 1 shot → 12 tiny fast shards, `dyingDuration` countdown).
 - L13 introduces the blackhole environmental hazard (DONE — gravity well; pulls ship toward center, instant kill at event horizon; no effect on an invulnerable ship; indestructible). L14 has another; the story reveals at L15 where they come from.
 - L15 introduces the boss The Tug, which tows a black hole, cuts it loose at 66% and takes it down with it when it dies.

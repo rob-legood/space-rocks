@@ -1,4 +1,4 @@
-import { ASTEROID, ARRIVAL } from '../config.js';
+import { ASTEROID, ARRIVAL, MULLIGAN } from '../config.js';
 import { fromAngle } from '../utils/vector.js';
 import { drawPolygon, drawAtWrappedPositions, wrap } from '../utils/canvas.js';
 
@@ -18,10 +18,7 @@ function buildShape(radius) {
 export class Asteroid {
   constructor(x, y, size = 'large') {
     this.pos = { x, y };
-    this.size = size;
-
-    const cfg = ASTEROID.sizes[size];
-    this.radius = cfg.radius;
+    const cfg = this._setSize(size);
 
     const speed = cfg.speedMin + Math.random() * (cfg.speedMax - cfg.speedMin);
     this.vel = fromAngle(Math.random() * Math.PI * 2, speed);
@@ -35,16 +32,26 @@ export class Asteroid {
     this.shape = buildShape(cfg.radius);
     // Furthest vertex: the outline pokes past the collision radius, and a shield must enclose it.
     this.outerRadius = Math.max(...this.shape.map(p => Math.hypot(p.x, p.y)));
-    this.hp = cfg.hp;
     this.hitFlash = 0;
+    this.dying = false;
+    this.dyingTimer = 0;
+    this.age = 0;
+    this.cruise = null; // px/s to settle to, while easing down from a rift throw
+    this.regrowing = null; // { from, unit } while a Mulligan runs its time backwards: can't be hurt
+  }
+
+  // Everything that follows from the size.
+  _setSize(size) {
+    const cfg = ASTEROID.sizes[size];
+    this.size = size;
+    this.radius = cfg.radius;
+    this.hp = cfg.hp;
     this.childType = cfg.childType ?? null;
     this.childCount = cfg.childCount ?? 0;
     this.color = cfg.color ?? null;
     this.bangSize = cfg.bangSize ?? size;
     this.optional = cfg.optional ?? false;
     this.dyingDuration = cfg.dyingDuration ?? 0;
-    this.dying = false;
-    this.dyingTimer = 0;
     this.maxAge = cfg.maxAge ?? null;
     this.minCoins     = cfg.minCoins     ?? 0;
     this.maxCoins     = cfg.maxCoins     ?? 0;
@@ -52,11 +59,51 @@ export class Asteroid {
     this.maxPlatinum  = cfg.maxPlatinum  ?? 0;
     this.minDilithium = cfg.minDilithium ?? 0;
     this.maxDilithium = cfg.maxDilithium ?? 0;
-    this.age = 0;
-    this.cruise = null; // px/s to settle to, while easing down from a rift throw
+    return cfg;
+  }
+
+  // --- regrowing (src/entities/mulligan.js drives it) ---
+
+  get canRegrow() {
+    return (this.size === 'small' || this.size === 'medium') && !this.regrowing && !this.dying && !this.shield;
+  }
+
+  startRegrow() {
+    this.cruise = null;
+    this.regrowing = { from: this.radius, unit: buildShape(1) }; // the large rock it once was
+  }
+
+  // t: 0 … 1 of the way back to a large rock.
+  regrowTo(t) {
+    this.radius = this.regrowing.from + (ASTEROID.sizes.large.radius - this.regrowing.from) * t;
+    this._scaleShape();
+  }
+
+  finishRegrow() {
+    const cfg = this._setSize('large');
+    this._scaleShape();
+    this.regrowing = null;
+    // It keeps going the way it was rewinding, at a large rock's pace.
+    const speed = Math.hypot(this.vel.x, this.vel.y) || 1;
+    const next = Math.max(cfg.speedMin, Math.min(cfg.speedMax, speed));
+    this.vel = { x: -this.vel.x / speed * next, y: -this.vel.y / speed * next };
+    this.rotVel = -this.rotVel;
+  }
+
+  _scaleShape() {
+    this.shape = this.regrowing.unit.map(p => ({ x: p.x * this.radius, y: p.y * this.radius }));
+    this.outerRadius = Math.max(...this.shape.map(p => Math.hypot(p.x, p.y)));
   }
 
   update(dt, bounds) {
+    if (this.regrowing) { // back along its path
+      const k = -MULLIGAN.rockDrift * dt;
+      this.pos.x += this.vel.x * k;
+      this.pos.y += this.vel.y * k;
+      this.angle += this.rotVel * k;
+      wrap(this.pos, bounds.width, bounds.height);
+      return;
+    }
     // A rock thrown out of a rift eases from its emerge speed down to its cruise speed.
     if (this.cruise != null) {
       const speed = Math.hypot(this.vel.x, this.vel.y);
@@ -75,10 +122,11 @@ export class Asteroid {
 
   draw(ctx, bounds) {
     const wrapRadius = this.radius * (1 + ASTEROID.jaggedness);
-    const needsSave = this.hitFlash > 0 || this.dying || this.color;
+    const needsSave = this.hitFlash > 0 || this.dying || this.regrowing || this.color;
     if (needsSave) {
       ctx.save();
       if (this.color) ctx.strokeStyle = this.color;
+      if (this.regrowing) ctx.strokeStyle = MULLIGAN.beamColor;
       if (this.dying) {
         const elapsed = this.dyingDuration - this.dyingTimer;
         const t = elapsed / this.dyingDuration;

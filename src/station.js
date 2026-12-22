@@ -2,7 +2,7 @@
 // room-intro window. A mixin: its methods run as part of Game and share its state (`this`),
 // which Game._resetGame initialises.
 
-import { CANVAS, HUD, COIN, WORMHOLE, STATION, SHOP, ROOM_INTRO } from './config.js';
+import { CANVAS, HUD, COIN, WORMHOLE, STATION, SHOP, ROOM_INTRO, REWIND } from './config.js';
 import UPGRADES from './upgrades.json';
 import { getLevel } from './levels.js';
 import { Ship } from './entities/ship.js';
@@ -13,14 +13,16 @@ import { playMusic } from './music.js';
 export const LAUNCH_DOOR = -1; // _doorIndex when the dock pane (LAUNCH) is selected, above the door grid
 
 export const withStation = (Base) => class extends Base {
-  _startStation() {
+  // storytext: what the transmission window says; the level's own unless a rewind brought us here.
+  _startStation(storytext = getLevel(this._level).storytext) {
     stopThrust();
     stopSalvageHum();
     playMusic('station');
     this._wasThrusting    = false;
     this._stationPhase    = 'docking';
     this._stationTimer    = 0;
-    this._storyOpen       = !!getLevel(this._level).storytext;
+    this._storyText       = storytext;
+    this._storyOpen       = !!storytext;
     this._storyPage       = 0;
     this._storyPages      = 1;
     this._doorIndex       = LAUNCH_DOOR;
@@ -132,6 +134,12 @@ export const withStation = (Base) => class extends Base {
       if (this._lives >= SHOP.maxLives) return { level, next: null, done: `MAX ${door.items.toUpperCase()}` };
       return { level, next: `+1 ${door.item}`, cost: SHOP.lifeBaseCost + SHOP.lifeCostStep * this._lifePurchases };
     }
+    if (door.type === 'rewind') {
+      if (this._rewindReady) return { ...SHOP.rewindReady, next: null };
+      const n    = Math.max(0, this._rewindsUsed - 1);
+      const last = door.recharge.length - 1;
+      return { ...SHOP.rewindUsed, cost: door.recharge[Math.min(n, last)] + REWIND.priceStep * Math.max(0, n - last) };
+    }
     const tier = this._upgradeState[door.id] ?? 0;
     // A single purchase is bought by opening its door, so an open one is always owned.
     if (door.type === 'single') return { level: SHOP.ownedText, next: null, done: SHOP.ownedLabel };
@@ -196,6 +204,7 @@ export const withStation = (Base) => class extends Base {
       this._doorConfirm = null;
       if (this._spend(door.name, door.unlockCost)) {
         this._paidDoors[door.id] = true;
+        if (door.type === 'rewind') this._rewindReady = true; // opening it buys the first one
         this._doorAnims[door.id] = 0;
         playDoorOpen();
         this._showRoomIntro(door);
@@ -208,6 +217,8 @@ export const withStation = (Base) => class extends Base {
     if (door.type === 'life') {
       this._lives += 1;
       this._lifePurchases += 1;
+    } else if (door.type === 'rewind') {
+      this._rewindReady = true;
     } else {
       this._upgradeState[door.id] = (this._upgradeState[door.id] ?? 0) + 1;
     }
@@ -765,7 +776,7 @@ export const withStation = (Base) => class extends Base {
   // Incoming transmission: full width under the dock pane, up from arrival (over the docking animation).
   // The level title stays in the title block beside the pane.
   _renderStoryPanel(ctx) {
-    const text   = getLevel(this._level).storytext;
+    const text   = this._storyText;
     const panelX = STATION.storyMargin;
     const panelY = STATION.storyY;
     const panelW = CANVAS.width - STATION.storyMargin * 2;

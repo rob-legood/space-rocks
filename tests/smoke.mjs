@@ -298,6 +298,78 @@ try {
       return page.evaluate(() => (window.__game._fragments.length || window.__game._lives < 2 ? 'the new game was not reset' : null));
     });
 
+    await check('Mulligan: shots glance off the pair while it beams, and hurt it once it opens', () => page.evaluate(async () => {
+      const g = window.__game;
+      const { Asteroid } = await import('/src/entities/asteroid.js');
+      const { Bullet } = await import('/src/entities/bullet.js');
+      const step = (s) => { for (let i = 0; i < s * 60; i++) { g._invulnTimer = 9; g.update(1 / 60); if (i % 10 === 0) g.render(); } };
+      const shoot = (o) => { const b = new Bullet(g.ship); b.pos = { ...o.pos }; b.vel = { x: 0, y: 0 }; g.bullets = [b]; g._invulnTimer = 9; g.update(1 / 60); return g.bullets.length === 0; };
+      g._resetGame(1);
+      g._state = 'playing';
+      g._pendingEnemySpawns = [];
+      g.ship.pos = { x: 100, y: 100 };
+      const rock = new Asteroid(500, 400, 'small');
+      rock.vel = { x: 0, y: 0 };
+      g.asteroids = [rock];
+      const m = g._spawnHostile('mulligan', 400, 400, { speed: 0, minCoins: 5, maxCoins: 5 });
+      for (let i = 0; i < 300 && m.state !== 'beam'; i++) step(1 / 60);
+      if (m.state !== 'beam') return `never locked on (${m.state})`;
+      step(0.5);
+      const hp = m.hp;
+      if (!shoot(m) || !shoot(rock)) return 'a shot went through';
+      if (m.hp !== hp || !g.asteroids.includes(rock)) return 'something was hurt mid-beam';
+      for (let i = 0; i < 300 && m.state === 'beam'; i++) step(1 / 60);
+      step(0.5);
+      if (rock.size !== 'large') return `the rock ended up ${rock.size}`;
+      shoot(m);
+      if (m.hp !== hp - 1) return 'no damage while it recharges';
+      m.hp = 1;
+      shoot(m);
+      if (g._mulligans.length || !g._coins.length) return 'it did not die and drop its loot';
+      return null;
+    }));
+
+    await check('DO-OVER: rewinds a lost level once, then costs more', () => page.evaluate(async () => {
+      const g = window.__game;
+      const { REWIND } = await import('/src/config.js');
+      const door = (id) => g._doorAt([...Array(20).keys()].find((s) => g._doorAt(s)?.id === id));
+      const run = (until, max = 20) => { for (let i = 0; i < max * 60 && !until(); i++) { g.update(1 / 60); if (i % 3 === 0) g.render(); } return until(); };
+      const die = () => {
+        g._startEntering();
+        if (!run(() => g._state === 'playing')) return 'never launched';
+        const rock = g.asteroids[0];
+        for (let i = 0; i < 60; i++) { g._invulnTimer = 9; g.update(1 / 60); g.render(); }
+        g._score += 77; // earned this level: lost in the rewind
+        g._lives = 1;
+        g._invulnTimer = 0;
+        rock.pos = { ...g.ship.pos };
+        g.update(1 / 60);
+        return null;
+      };
+      g._resetGame(12);
+      g._startStation();
+      g._score = 130;
+      g._selectDoor(door('doOver'));
+      g._selectDoor(door('doOver')); // confirm
+      if (!g._rewindReady || g._score !== 30) return `after buying: ready ${g._rewindReady}, § ${g._score}`;
+      g._lives = 2;
+      let error = die();
+      if (error) return error;
+      if (g._state !== 'rewind') return `state '${g._state}' after the last life, expected 'rewind'`;
+      if (!run(() => g._rewind?.phase === 'tape')) return 'the tape never started';
+      if (g._tape.frames.length < 12) return `only ${g._tape.frames.length} frames on the tape`;
+      if (!run(() => g._state === 'station')) return 'never got back to the station';
+      if (g._level !== 12 || g._score !== 30 || g._lives !== REWIND.minLives) return `back at level ${g._level} with § ${g._score} and ${g._lives} lives`;
+      if (!g._storyOpen || !/conversation/.test(g._storyText)) return 'the rewind message is not showing';
+      if (g._rewindReady) return 'the rewind was not used up';
+      if (g._doorOffer(door('doOver')).cost !== 150) return `recharge costs ${g._doorOffer(door('doOver')).cost}`;
+      const prices = [2, 3, 4, 5].map((n) => { g._rewindsUsed = n; return g._doorOffer(door('doOver')).cost; });
+      if (prices.join() !== '250,400,550,700') return `later recharges cost ${prices}`;
+      error = die();
+      if (error) return error;
+      return g._state === 'gameover' ? null : `state '${g._state}' with no rewind left, expected 'gameover'`;
+    }));
+
     // Every array on the game is per-level state, so a new one must be added to _clearField.
     await check('clear field: empties every array on the game', () => page.evaluate(() => {
       const g = window.__game;

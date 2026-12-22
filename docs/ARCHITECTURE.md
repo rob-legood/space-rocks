@@ -10,7 +10,7 @@ Detailed notes on *why* the code is shaped the way it is. CLAUDE.md links here; 
 
 **Errors don't stop the loop.** `_loop` requests the next frame first, then runs update and render each inside `_guard()`, which logs a distinct error once and resets the canvas context. The smoke test still fails on it, because it collects console errors.
 
-**State machine.** `Game._state` is one of `'splash' | 'intro' | 'station' | 'entering' | 'playing' | 'levelcomplete' | 'exiting' | 'gameover'`. `update` and `render` branch on it at the top and return early.
+**State machine.** `Game._state` is one of `'splash' | 'intro' | 'station' | 'entering' | 'playing' | 'levelcomplete' | 'exiting' | 'gameover' | 'rewind'`. `update` and `render` branch on it at the top and return early.
 
 - **Flow:** splash → (NEW CAMPAIGN) `_resetGame()` (level 1) → `_startIntro` → intro → `_startStation`, or (Shift+0) `_resetGame(0)` for the LEVEL_ZERO sandbox → station → (LAUNCH) `_startEntering` → entering → playing → levelcomplete (exit wormhole appears) → exiting → `_advanceLevel` → station …
 - **Campaign intro** (`src/intro.js`, tunables in `INTRO`): an `Intro` object owned by the game while `_state === 'intro'`, with its own phases `'text'` (the captain's log from `INTRO_TEXT` in `levels.js`; Space continues) → `'cinematic'` → `'title'` (SPACE ROCKS card) → `'done'`, when the game calls `_startStation`. Esc skips it at any point. It only plays when the campaign starts on level 1, so `?level=N` goes straight to the station. The cinematic is scripted, not simulated: the ship's pose and every rock's position are pure functions of cinematic time (`shipPose`, `buildRails`), so it plays the same at any frame rate, and `tests/unit/intro.test.mjs` checks that the clip rock touches the ship, the close calls miss, and no two rocks cross on screen.
@@ -71,6 +71,11 @@ While a shield is up, `absorb()` eats the whole hit, with no spill-over into hp.
 - **Particles:** 55 are spawned in a red→yellow palette, with alpha `(1 - age/maxAge)^1.5` so they stay bright, then snap off. They don't wrap.
 - **Game-over scene:** `_state` becomes `'gameover'` immediately. `_updateGameOver` keeps asteroids, hazards, fragments and particles animating, and `_renderGameOver` draws the live scene, then a dim overlay, then the text.
 
+**DO-OVER rewind (`rewind.js`).** With a rewind charged, `_killShip` calls `_startRewind` on the final death instead of going to `'gameover'`.
+- **Snapshot:** `_takeSnapshot` runs at launch and keeps `{ level, score, lives }`. `_startRewind` restores it at once; everything after that is show.
+- **Tape:** while a rewind is charged, `_captureTape` copies the finished frame to a small canvas `REWIND.fps` times a second, in a ring of the last few seconds (about 60 MB at the default settings). It is a real recording, so new entities need no work to appear in it.
+- **Phases:** `'over'` (GAME OVER, then glitches), `'tape'` (the ring played newest to oldest with worn-video effects), `'off'` (the picture collapses). Then `_advanceLevel` rebuilds the level and docks, with a line from `REWIND_TEXTS` in place of the level's story.
+
 ## Economy
 
 **Coins.** Small asteroids, enemies and cargo drop § coins, plain objects that drift, wrap and spin (`ctx.scale(|cos(rotAngle)|, 1)` fakes the 3D flip).
@@ -89,11 +94,11 @@ Platinum (₧) and dilithium (♦) follow the same pattern. The score shows top-
 
 ## Entities
 
-**Where the code lives.** `Game` (`game.js`) is built from two mixins: `withStation` (`station.js`) and `withEffects` (`effects.js`). Their methods run on the same object and share its state; the split only keeps the files readable.
+**Where the code lives.** `Game` (`game.js`) is built from three mixins: `withStation` (`station.js`), `withRewind` (`rewind.js`) and `withEffects` (`effects.js`). Their methods run on the same object and share its state; the split only keeps the files readable.
 
 **Resetting.** `_clearField()` is the one place per-level state is initialised. `_resetGame` (which the constructor also uses), `_advanceLevel` and GAME OVER all call it; GAME OVER passes `keepBackdrop` so the rocks, black holes and clouds keep drifting behind the text.
 
-Class instances, managed in arrays in `game.js`: ship, asteroids, enemies, drones, stealth, bombers, doppels, bosses, cargo, mines, comets, blackholes, plasma clouds, civilians, wormholes.
+Class instances, managed in arrays in `game.js`: ship, asteroids, enemies, drones, stealth, bombers, doppels, Mulligans, bosses, cargo, mines, comets, blackholes, plasma clouds, civilians, wormholes.
 
 Plain objects, integrated directly in `game.js`: particles, fragments, coins and other pickups, sparks, missiles, shockwaves, comet trail.
 

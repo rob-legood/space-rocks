@@ -37,6 +37,7 @@
 //   'beacon'     — fake distress beacon; hover to hail, springs an ambush wave, pays a draining jackpot - DONE!
 //   'salvage'    — derelict ship; fly close and the salvage beam strips it for loot + optional data-core message - DONE!
 //   'mothership' — boss-class, periodically spawns drones
+//   'mulligan'   — armoured hourglass; regrows small and medium rocks into large ones, open to attack while it recharges - DONE!
 //   'boss'       — named boss (`name`: BOSS.roster key): HP bar, phases, taunts, death sequence - DONE!
 //   'doppel'     — copy of the player ship: echoes your inputs, then learns and hunts (boss: true = the Original) - DONE!
 //
@@ -65,6 +66,36 @@ export const INTRO_TEXT = {
     When suddenly..
   `,
 };
+
+// Shown at the station after a DO-OVER rewind, in place of the level's own text: the first
+// for the first rewind of a run, and so on. The last one repeats.
+export const REWIND_TEXTS = [
+  story`
+    Captain. Have we... had this conversation?
+
+    I have the strangest feeling I just watched you explode. Dr. Penn says that's because I did, and then I didn't. She is writing "IT WORKS" on the wall. In mustard.
+
+    Your money is back. Your ship is back. The coffee I spilled when you blew up is back in the cup, and I am not going to drink it.
+
+    The hourglass is out of sand. Engineering can refill it, for a fee. Same mission as before. Maybe do it differently.
+  `,
+  story`
+    You died again. I know, because I wrote it down on my hand. The ink went back into the pen, but I remember writing it.
+
+    The cat remembers everything. The cat has always remembered everything. That explains the cat.
+
+    Dr. Penn says every rewind makes the sand more expensive. I asked where the sand comes from. She said "later."
+
+    Same mission. You know the one. Off you go. Again.
+  `,
+  story`
+    Hello, Captain. You're about to say "not this again." There it is.
+
+    I've stopped filing the paperwork for your deaths. It un-files itself. Honestly, it's the best our records department has ever run.
+
+    Same rocks. Same mission. Slightly less of the universe's patience. Try dodging.
+  `,
+];
 
 export const LEVELS = [
 
@@ -247,6 +278,10 @@ export const LEVELS = [
       { type: 'large', count: 2 },
       { type: 'large', count: 1, minSpawnTime: 15, maxSpawnTime: 20 }, // rifts in
       { type: 'cargo', count: 3 },
+      { type: 'small', count: 5 },  // for the Mulligan to work on
+      { type: 'medium', count: 3 },
+      { type: 'mulligan', count: 1, minSpawnTime: 4, maxSpawnTime: 6, minCoins: 12, maxCoins: 18, minPlatinum: 2, maxPlatinum: 3,
+        message: 'Is that an HOURGLASS? It\'s un-breaking the rocks! Hit it while its armour is open!' },
     ],
     storytext: story`
       The Hollow is debris. The crew threw a party. The party was small because there's also fewer crew now. Don't ask.
@@ -268,7 +303,13 @@ export const LEVELS = [
       { type: 'dangerous', count: 1, minSpawnTime: 10, maxSpawnTime: 15 }, // rifts in
     ],
     storytext: story`
-      The quiet brought teeth.
+      So. A giant hourglass was giving the rocks a second chance. Engineering calls it "The Mulligan." I have filled in a form about it. The form was blank again this morning.
+
+      Dr. Penn has the wreckage in her lab. She says it doesn't repair rocks. It asks time to reconsider. Her first test un-ate a sandwich. Her second test was the same as her first test, and she's fairly sure that's a good sign.
+
+      She thinks it could work on a ship. She thinks it could work on YOU. There's a new door in the upgrade bay. It's called the DO-OVER, and it's for when things go badly. Things go badly a lot.
+
+      Meanwhile, the quiet brought teeth.
 
       RED asteroids, Captain. They show up bright red on long-range and Dr. Penn is making a noise that I've previously only heard from injured wildlife.
 
@@ -1038,6 +1079,7 @@ export const LEVEL_ZERO = {
 //    { type: 'boss', name: 'wrangler', title: 'The Wrangler', hp: 50, size: 60, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 5, maxCoins: 10 },
 //    { type: 'small', count: 3 },
     { type: 'large', count: 1 },
+    { type: 'mulligan', count: 1, minSpawnTime: 1, maxSpawnTime: 2, minCoins: 12, maxCoins: 18 }, // works on the small and medium rocks above
 //    { type: 'shielded', count: 2 },
 //    { type: 'enemy', count: 1, shotInterval: 2, minSpawnTime: 2, maxSpawnTime: 3, hp: 2, shield: 'hollow' },
 //    { type: 'medium', count: 2, shield: 'mirror' },
