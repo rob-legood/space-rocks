@@ -15,6 +15,7 @@ Task: $ARGUMENTS
 
 ## Rules
 - `id` must equal the 1-based array position.
+- If the text says how many crew are left, or who quit, match it in `DECKS.crewByLevel` (`src/config.js`): the station shows them walking about.
 - Only use supported spawn types. An unknown type is **skipped at runtime with only a console warning**, and `check:levels` reports it as an error. Types listed as planned in the levels.js header (not marked DONE) are skipped until they're built; to build one, use the `add-entity` skill first.
 - A spawn option that isn't listed in LEVELS.md for that type is silently ignored. Check `_spawnInitialAsteroids` if unsure.
 - Story text: match the existing voice (dry, sardonic Commander narrator). Write it as a ``story`...` `` tagged template (see any existing level): plain prose, each paragraph on one line, a blank line between paragraphs, no `\n` or quote escaping. Keep it a similar length to its neighbours.

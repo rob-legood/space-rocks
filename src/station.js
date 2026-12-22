@@ -6,6 +6,7 @@ import { CANVAS, HUD, COIN, WORMHOLE, STATION, SHOP, ROOM_INTRO, REWIND } from '
 import UPGRADES from './upgrades.json';
 import { getLevel } from './levels.js';
 import { Ship } from './entities/ship.js';
+import { StationScene, doorRect, hullRect, drawDockBackdrop, drawDockStation } from './station-scene.js';
 import { dialogPrompt, paginateLines, wrapText } from './utils/canvas.js';
 import { stopSalvageHum, playMenuNav, playMenuSelect, playMenuDeny, playDoorOpen, playDoorBuzz, playBayRumble, stopThrust } from './audio.js';
 import { playMusic } from './music.js';
@@ -33,6 +34,7 @@ export const withStation = (Base) => class extends Base {
     this._shopMessage     = null;
     this._roomIntro       = null;
     this._roomIntroQueue  = [];
+    this._scene           = new StationScene(this._level);
     this.ship.vel  = { x: 0, y: 0 };
     this.ship.dead = false;
     this._state    = 'station';
@@ -323,24 +325,16 @@ export const withStation = (Base) => class extends Base {
     this._shopMessage = { text, timer: SHOP.messageDuration };
   }
 
-  _doorRect(slot) {
-    const { cols, doorW, doorH, gapX, rowPitch, gridY } = SHOP;
-    const x0 = (CANVAS.width - (cols * doorW + (cols - 1) * gapX)) / 2;
-    return {
-      x: x0 + (slot % cols) * (doorW + gapX),
-      y: gridY + Math.floor(slot / cols) * rowPitch,
-      w: doorW,
-      h: doorH,
-    };
-  }
-
   _renderDoors(ctx) {
     const docked = this._stationPhase === 'docked';
     const { cols, rows } = SHOP;
 
+    this._scene.drawInterior(ctx);
     for (let slot = 0; slot < cols * rows; slot++) {
       this._drawDoor(ctx, slot, docked && this._doorIndex === slot);
     }
+
+    this._scene.drawCrew(ctx);
 
     const bay = this._bayOpenness();
     if (bay !== null) this._drawBayDoor(ctx, bay);
@@ -354,7 +348,7 @@ export const withStation = (Base) => class extends Base {
     // A door mid-flicker with its light off still looks unavailable.
     const revealed = !!door && !!this._revealedDoors[door.id] && !(flicker && !flicker.lit);
     const open     = revealed && this._isDoorOpen(door);
-    const { x, y, w, h } = this._doorRect(slot);
+    const { x, y, w, h } = doorRect(slot);
 
     let openness = 0;
     if (open) {
@@ -368,12 +362,15 @@ export const withStation = (Base) => class extends Base {
       : STATION.borderColor;
 
     ctx.save();
+    ctx.fillStyle = revealed && !open ? SHOP.lockedFill : SHOP.hiddenFill;
+    ctx.fillRect(x, y, w, h);
     if (open && openness > 0) {
       // Interior, revealed between the parting panels.
       const gap = (w / 2) * openness;
       ctx.beginPath();
       ctx.rect(x + w / 2 - gap, y, gap * 2, h);
       ctx.clip();
+      this._scene.drawRoom(ctx, door, { x, y, w, h });
       const offer = this._doorOffer(door);
       const cx = x + w / 2;
       ctx.textAlign    = 'center';
@@ -402,7 +399,7 @@ export const withStation = (Base) => class extends Base {
       const cx = x + w / 2;
       ctx.save();
       ctx.strokeStyle = SHOP.lockedColor;
-      ctx.fillStyle   = '#000';
+      ctx.fillStyle   = SHOP.lockedFill;
       ctx.lineWidth   = 1.5;
       const ly = y + h * 0.3; // top of the padlock body
       ctx.beginPath();
@@ -433,16 +430,10 @@ export const withStation = (Base) => class extends Base {
     if (flicker && flicker.glow > 0) this._drawDoorGlow(ctx, door, x, y, w, h, color, flicker.glow);
   }
 
-  // The bay blast door over the whole grid, `openness` 0 (sealed) → 1: the top half
+  // The bay blast door over the whole interior, `openness` 0 (sealed) → 1: the top half
   // slides up and the bottom half down, clipped to the bay so they vanish into its frame.
   _drawBayDoor(ctx, openness) {
-    const first = this._doorRect(0);
-    const last  = this._doorRect(SHOP.cols * SHOP.rows - 1);
-    const pad = SHOP.bayPad;
-    const X = first.x - pad;
-    const Y = first.y - pad;
-    const W = last.x + last.w + pad - X;
-    const H = last.y + last.h + SHOP.labelGap + pad - Y;
+    const { x: X, y: Y, w: W, h: H } = hullRect();
     const half = H / 2;
     const slide = half * openness;
 
@@ -635,6 +626,7 @@ export const withStation = (Base) => class extends Base {
   }
 
   _updateStation(dt, left, right) {
+    this._scene.update(dt);
     for (const id in this._doorAnims) {
       this._doorAnims[id] += dt;
       if (this._doorAnims[id] >= SHOP.openDuration) delete this._doorAnims[id];
@@ -840,9 +832,7 @@ export const withStation = (Base) => class extends Base {
 
     const { x: px, y: py, w: pw, h: ph } = STATION.pane;
 
-    // Pane background + border (drawn outside clip so border isn't cropped).
-    ctx.fillStyle = 'rgba(0,8,18,0.92)';
-    ctx.fillRect(px, py, pw, ph);
+    // Pane border (drawn outside clip so border isn't cropped).
     ctx.strokeStyle = STATION.borderColor;
     ctx.lineWidth   = 1.5;
     ctx.strokeRect(px, py, pw, ph);
@@ -853,58 +843,8 @@ export const withStation = (Base) => class extends Base {
     ctx.rect(px, py, pw, ph);
     ctx.clip();
 
-    ctx.strokeStyle = CANVAS.stroke;
-    ctx.lineWidth   = CANVAS.lineWidth;
-    ctx.lineCap     = 'round';
-    ctx.lineJoin    = 'round';
-
-    // Space station structure
-    const sx = px + STATION.stationX;
-    const sy = py + STATION.stationY;
-    const r  = STATION.hubRadius;
-
-    // Hub hexagon
-    ctx.beginPath();
-    for (let i = 0; i < 6; i++) {
-      const a  = (i / 6) * Math.PI * 2 - Math.PI / 6;
-      const vx = sx + r * Math.cos(a);
-      const vy = sy + r * Math.sin(a);
-      if (i === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
-    }
-    ctx.closePath();
-    ctx.stroke();
-
-    // Left solar panel arm + panel
-    ctx.beginPath();
-    ctx.moveTo(sx - r, sy);
-    ctx.lineTo(sx - r - STATION.panelLen, sy);
-    ctx.stroke();
-    const lpx = sx - r - STATION.panelLen;
-    ctx.beginPath();
-    ctx.moveTo(lpx, sy - STATION.panelW);
-    ctx.lineTo(lpx, sy + STATION.panelW);
-    ctx.stroke();
-
-    // Right dock arm
-    const armTipX = px + STATION.dockX - 14;
-    ctx.beginPath();
-    ctx.moveTo(sx + r, sy);
-    ctx.lineTo(armTipX, sy);
-    ctx.stroke();
-
-    // Dock bracket (opens right, toward ship)
-    ctx.beginPath();
-    ctx.moveTo(armTipX, sy - 8);
-    ctx.lineTo(armTipX, sy + 8);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(armTipX, sy - 8);
-    ctx.lineTo(armTipX + 6, sy - 8);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(armTipX, sy + 8);
-    ctx.lineTo(armTipX + 6, sy + 8);
-    ctx.stroke();
+    drawDockBackdrop(ctx, STATION.pane);
+    drawDockStation(ctx, px + STATION.stationX, py + STATION.stationY, this._scene.t);
 
     // Wormholes
     const t = this._stationTimer;
@@ -942,7 +882,7 @@ export const withStation = (Base) => class extends Base {
       ctx.textAlign    = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle    = launchSel ? SHOP.selectColor : SHOP.launchDim;
-      ctx.fillText('LAUNCH', px + pw / 2, py + ph - SHOP.launchY);
+      ctx.fillText('LAUNCH', px + pw * SHOP.launchX, py + ph - SHOP.launchY);
       ctx.restore();
     }
 

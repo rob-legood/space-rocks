@@ -30,7 +30,7 @@ npm run build          # production bundle to dist/
 |------|-------|
 | New or changed level, spawn list, story text | `add-level` |
 | New enemy / hazard / pickup / spawn type | `add-entity` |
-| New or changed ship upgrade | `add-upgrade` |
+| New or changed ship upgrade (every new door gets its own room art) | `add-upgrade` |
 | New or changed music track | `add-music-track` |
 | Run, screenshot or verify the game | `playtest` |
 
@@ -40,6 +40,7 @@ src/
   main.js          entry. Dev only: ?level=N, window.__game
   game.js          the Game class: state machine, spawning, update/collision passes, render, HUD (~3.1k lines; grep for section comments)
   station.js       Game mixin: the space station (docking, story window, upgrade doors)
+  station-scene.js the station's scenery: dock pane art, decks, crew, the cat, and each door's room (ROOM_PROPS)
   effects.js       Game mixin: particles, debris, explosions, the salvage beam
   rewind.js        Game mixin: the DO-OVER rewind (snapshot, screen recording, playback)
   save.js          Game mixin: SAVE & QUIT at the station, CONTINUE on the title screen

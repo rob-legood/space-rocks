@@ -185,6 +185,12 @@ Absorbs a hit or two, then recharges. Reuse the shield component (`src/entities/
 - **Look and sound:** the shield up, hit, down and back; and whether the HUD shows it.
 - **Save:** any per-run state it adds has to go in SAVE & QUIT (see `docs/ARCHITECTURE.md`).
 
+### Station screen follow-ups (the makeover itself shipped)
+- **Dock backdrop that follows the story:** the pane always shows the same blue planet. Change the view behind the station to match where the story is: wreckage after a boss, the Hollow's leftovers, running dark (L26 on), the edge of known space (L32 on), the Truth Engine looming before L50. `drawDockBackdrop` in `src/station-scene.js` is already separate from the station; it needs the level and a per-level (or per-act) table in config.
+- **Reactions:** a crew member cheers, or runs to the room, when you buy something.
+- **Work in progress:** a welder throws sparks at a `??????` door that's about to unlock.
+- **The cat's medal** (`DECKS.medalLevel`) only shows from level 51, since nothing shows `ENDGAME_TEXT` or an ending scene yet. An ending at the dock could have the whole crew and the cat lined up.
+
 ---
 
 ## Ship abilities

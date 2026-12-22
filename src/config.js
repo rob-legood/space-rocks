@@ -1458,17 +1458,14 @@ export const CIVILIAN = {
 
 export const STATION = {
   pane:      { x: 16, y: 48, w: 240, h: 160 }, // canvas coords for the animation pane
-  stationX:  68,   // station hub center, pane-local
+  stationX:  62,   // station hub center, pane-local
   stationY:  80,
-  dockX:     130,  // ship center when docked, pane-local
+  dockX:     133,  // ship center when docked, pane-local
   dockY:     80,
   entryX:    220,  // entry wormhole center, pane-local
   entryY:    80,
   exitX:     190,  // exit wormhole center, pane-local
   exitY:     80,
-  hubRadius:    14,
-  panelLen:     34,  // solar panel arm length in px
-  panelW:       10,  // solar panel half-height
   wormholeR:    16,  // radius of mini wormhole in pane
   dockDuration:   2.0,  // seconds for docking animation
   launchDuration: 1.6,  // seconds for launch animation
@@ -1696,11 +1693,12 @@ export const SHOP = {
   cols: 5,
   rows: 4,
   doorW: 142,
-  doorH: 64,
+  doorH: 60,
   gapX: 12,
-  rowPitch: 88,        // door top to next door top (door + name label + gap)
-  gridY: 226,          // top of the first row
-  labelGap: 12,        // door bottom to the name label's centre
+  rowPitch: 88,        // door top to next door top (door + name label + walkway, see DECKS)
+  gridY: 224,          // top of the first row
+  labelGap: 8,         // door bottom to the name label's centre
+  launchX: 0.72,       // LAUNCH label: its centre, as a fraction of the pane's width
   launchY: 16,         // LAUNCH label: px above the pane's bottom edge
   openDuration: 0.7,   // s for a door's panels to slide apart
   openStagger:  0.18,  // s between doors that open on the same visit
@@ -1724,7 +1722,6 @@ export const SHOP = {
   bayOpenDuration: 3.2,  // s for the halves to slide fully apart
   bayBeat:         0.6,  // s between the bay fully open and the first flicker
   bayJitter:       1.5,  // px of shudder while it opens (fades out as it slows)
-  bayPad:          8,    // px the blast door overhangs the grid on each side
   bayLabel:        'UPGRADE BAY',
   baySubLabel:     'SEALED',
   bayFill:         '#03070c',                 // the opaque door halves
@@ -1739,6 +1736,8 @@ export const SHOP = {
   // Colours
   panelColor:    'rgba(255,255,255,0.18)',  // seams and ribs on closed panels
   hiddenColor:   'rgba(255,255,255,0.18)',  // ?????? doors
+  hiddenFill:    '#0b1118',                 // the closed panels of a ?????? door
+  lockedFill:    '#1a1508',                 // ... and of a pay-to-open door
   lockedColor:   '#fb0',                    // pay-to-open doors (amber)
   poorColor:     'rgba(255,180,0,0.55)',    // open door whose next tier you can't afford
   maxColor:      'rgba(255,255,255,0.35)',
@@ -1762,12 +1761,115 @@ export const SHOP = {
   hint:          '←↑↓→  NAVIGATE     SPACE/ENTER  SELECT     ESC  SAVE & QUIT',
   hintColor:     'rgba(255,255,255,0.3)',
   hintFont:      '13px "Courier New", monospace',
-  statusY:       588,                       // baseline (bottom) of the status line
+  statusY:       592,                       // baseline (bottom) of the status line
   messageDuration: 2.5,                     // s a message replaces the hint
   messageFade:   0.2,                       // s of fade in / out
   messageColor:  '#fb0',
   messageFont:   '14px "Courier New", monospace',
   notAvailable:  'NOT AVAILABLE YET',
+};
+
+// The station interior behind the upgrade doors: decks, light panels, crew and the cat.
+// Decoration only. The code is src/station-scene.js; the door layout it hangs on is SHOP.
+export const DECKS = {
+  hull:  { x: 7, top: 214, keel: 3 },  // px from the canvas sides, top edge, and px below the last deck
+  floor: 86,             // px from a door's top to the deck under it
+  deckH: 1.5,
+  walkwayH: 22,          // px of lighter wall above each deck
+  wall: '#0a1420',
+  walkway: '#0e1b2a',
+  deck: '#3a6488',
+  trim: '#2a4a66',
+  hullColor: '#2a4a66',
+  panelFill: '#050a10',
+  // Blinking lights: each picks a colour and a rate, and is lit `blinkOn` of the time.
+  lights: ['#4af', '#4af', '#fb0', '#5d8', '#f55'],
+  blinkMin: 0.5,         // changes per second
+  blinkMax: 2.5,
+  blinkOn:  0.55,        // fraction of the time lit
+  blinkDim: 0.18,        // alpha while unlit
+  // Ways between decks. A ladder in `row` climbs to the row above through door gap `gap`
+  // (0 = right of the first column); a gap without a ladder has a light panel.
+  ladders: [{ row: 1, gap: 1 }, { row: 2, gap: 3 }, { row: 3, gap: 0 }],
+  ladder: '#6b8fae',
+  liftX: 13,
+  liftSpeed: 40,         // px/s
+  carH: 17,
+  carFill: '#123048',
+  padX: 786.5,           // transporter pads, one on each of these rows
+  padRows: [0, 3],
+  padGlow: 0.35,         // alpha of an idle pad's glow
+  beamTime: 1.8,         // s to fade out of one pad and into the other
+  beamColor: 'rgba(68,170,255,0.6)',
+  beamClear: 'rgba(68,170,255,0)',
+  sparkle: '#cef',
+  // Crew, in the order they stay: Dr. Penn, Dobbs and Engineering see it through.
+  crew: ['#fff', '#6cf', '#fb0', '#5d8', '#c9f', '#f98'],
+  // How many are aboard from each level on, as the story text tells it: L11 "fewer crew
+  // now", L16 "the four people who haven't resigned", L22 "the three remaining".
+  crewByLevel: [[0, 6], [11, 5], [16, 4], [22, 3]],
+  walkMin: 27,           // px, the walkable part of a deck
+  walkMax: 772,
+  stride: 0.42,          // radians of leg swing per px walked
+  crewSpeed: 18,         // px/s
+  climbSpeed: 15,
+  // Chance a crew member's next errand is a ladder, the lift or the transporter; otherwise
+  // they walk along their own deck, `checkPanel` of the time to work at a light panel.
+  useLadder: 0.2,
+  useLift: 0.1,
+  useBeam: 0.2,
+  checkPanel: 0.6,
+  panelTime: [3, 7],     // s, [min, max]
+  idleTime: [1.5, 5],
+  // The cat. It gets relative odds for what it does next.
+  catAntics: { nap: 3, sit: 3, ladder: 2, lift: 2, beam: 2, perch: 3 },
+  catColor: '#f93',
+  catSpeed: 26,          // px/s
+  catRun: 150,           // after the transporter
+  catClimb: 45,
+  napTime: [8, 16],
+  perchMin: 25,          // px from the gap it climbed, at least, to where it naps on a door
+  zFont: '7px "Courier New", monospace',
+  medalLevel: 51,        // the medal the ending text gives it: only after the campaign
+  medalColor: '#6ff',
+  // Open rooms: back wall top to bottom, ceiling light, and the props beside the level text.
+  roomWall: ['#12395a', '#0a1d30', '#07131f'],
+  roomLight: 'rgba(170,220,255,0.55)',
+  cornerRoom: 20,        // px each side the name must leave free for the corner lights
+  propX: 53,             // px from the door's centre to each prop's centre
+  propAlpha: 0.75,
+  propColor: '#5f93bd',
+  propAccent: '#fb0',
+};
+
+// The dock pane: the station from outside. Positions are px from the hub's centre, except
+// the planet's, which are pane-local.
+export const DOCK_ART = {
+  space: '#02060d',
+  star: '#fff',
+  stars: 45,
+  planet: { cx: 215, cy: 250, r: 150, colors: [[0, '#04101c'], [0.7, '#0d2c47'], [1, '#2a6a9a']] },
+  hull: '#16273a',
+  clamp: '#24394f',
+  truss: '#0c1621',
+  line: '#9db8cc',
+  dimLine: '#58728a',
+  solar: '#0b2a52',
+  solarFrame: '#5b93cf',
+  solarGrid: '#2d5f98',
+  window: '#ffd98a',
+  windowTime: 3,         // s between changes in which hub windows are lit
+  ring: { rx: 46, ry: 15, tube: 9 },
+  ringWindows: 11,
+  ringSpin: 0.012,       // half-turns per second
+  navLights: [
+    { x: 0,  y: -64, color: '#f55', phase: 0 },
+    { x: 0,  y: 64,  color: '#f55', phase: 0.5 },
+    { x: 60, y: -13, color: '#5d8', phase: 0.2 },
+    { x: 60, y: 13,  color: '#5d8', phase: 0.2 },
+  ],
+  navPeriod: 1.4,        // s
+  navOn: 0.9,            // s of each period lit
 };
 
 // Room intro: when a station door opens, its `intro` text (upgrades.json) shows in a small

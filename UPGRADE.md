@@ -10,13 +10,14 @@ Space bucks (§) are spent at the Space Station between levels. The dock pane is
 | Pay to open (`unlockCost`) | Closed amber doors with a padlock and the price; name shown | First press asks "UNLOCK X UPGRADES FOR §N?  SPACE/ENTER TO CONFIRM - ESC TO CANCEL"; Space or Enter buys it open. Esc (which doesn't pause here) or moving away cancels. |
 | Open | Panels slid apart; inside, three lines (see *Inside an open door*) | Buys the next tier at once |
 
-- **Bay blast door:** until any door is available (the station before level 1, or whenever nothing has unlocked yet), one huge `UPGRADE BAY [ SEALED ]` blast door covers the whole grid, and down from LAUNCH does nothing. The first time doors become available (the station before level 2), closing the story window starts a low rumble (`playBayRumble()`) as the top half slides up and the bottom half down over `SHOP.bayOpenDuration`, shuddering slightly, with a clunk at the end. `SHOP.bayBeat` later the new doors start their power-on flicker. Settings are the `bay*` keys in `SHOP`; the code is `_bayClosed` / `_bayOpenness` / `_drawBayDoor` in `game.js`. With `?level=N` past 1 the bay starts open.
+- **Bay blast door:** until any door is available (the station before level 1, or whenever nothing has unlocked yet), one huge `UPGRADE BAY [ SEALED ]` blast door covers the whole station interior, and down from LAUNCH does nothing. The first time doors become available (the station before level 2), closing the story window starts a low rumble (`playBayRumble()`) as the top half slides up and the bottom half down over `SHOP.bayOpenDuration`, shuddering slightly, with a clunk at the end. `SHOP.bayBeat` later the new doors start their power-on flicker. Settings are the `bay*` keys in `SHOP`; the code is `_bayClosed` / `_bayOpenness` / `_drawBayDoor` in `game.js`. With `?level=N` past 1 the bay starts open.
 - A door becomes available once its `unlockLevel` has been cleared, i.e. at the station before level `unlockLevel + 1`. Newly available doors are revealed once the ship has docked and the story window is closed. Each one powers on like a halogen tube: it sputters on and off (dark, it still looks like a `??????` door), flares to a white glow, then fades back to its proper colour, with a ballast buzz (`playDoorBuzz()`) that cuts in and out with the flicker and fades with the glow. Doors revealed together light up one after another in grid order (`flicker*` settings in `SHOP`; `_doorFlicker` / `_drawDoorGlow` in `game.js`). Then pay-to-open doors show their name and price; free doors (no `unlockCost`) slide open once lit, staggered, with `playDoorOpen()`. A paid door slides open when bought. All current doors are pay-to-open: the first three cost §1 to teach the player that doors are bought open.
 - With `?level=N`, doors unlocked by earlier levels start open (no animation); pay-to-open doors start locked.
 - Navigation: arrow keys move through the grid (left/right wrap within a row, `??????` doors included); up from the top row selects the dock pane (LAUNCH turns from grey to white and the pane gets corner brackets) and down from it returns to the column you left. The pane starts selected every visit.
 - "Can't afford it" and "not available" messages replace the key hint at the bottom for `SHOP.messageDuration` seconds.
 - **Room intro:** when a door opens, its `intro` text shows in a small transmission window (header `NAME // NOW OPEN`, styled like the story panel) over the title block beside the LAUNCH pane. It never covers a door and takes no input. It stays while the cursor is on that door, and for at least `minTime + perChar × length` seconds, then fades and the title block returns. A door bought open replaces the current intro; free doors that open together on arrival take turns. Launching clears it. Settings are in `ROOM_INTRO` in `src/config.js`; the code is `_showRoomIntro` / `_updateRoomIntro` / `_renderRoomIntro` in `game.js`.
-- **Inside an open door** the player sees levels, never the stat values behind them:
+- **The station interior** behind the doors (decks, light panels, crew, the cat) is decoration; see `docs/ARCHITECTURE.md`.
+- **Inside an open door** is a lit room with its own props, and the player sees levels, never the stat values behind them:
   1. the power's name (`stat`), in white;
   2. where it stands now, in grey;
   3. the price and what it buys, gold if affordable and dim amber if not, or a grey end label when there's nothing left to buy.
@@ -45,6 +46,7 @@ All doors are defined in `src/upgrades.json` under `doors`. Each entry has:
 | `slot`   | number     | Grid position, 0–19, row by row from the top left (5 per row); must be unique |
 | `name`   | string     | Door name, shown under it once available                 |
 | `intro`  | string     | Optional: what the room does, in the story's voice, shown in the room-intro window when the door opens. Name the stat it upgrades; keep it to about 300 characters so it fits at full size |
+| `prop`   | string     | What stands in the open room, either side of the level text: a name in `ROOM_PROPS` (`src/station-scene.js`). Every door needs its own, drawn from its `intro`; a unit test checks it exists and stays clear of the text |
 | `stat`   | string     | Short stat label shown inside the open door              |
 | `unlockLevel` | number | The door becomes available after this level is cleared |
 | `unlockCost`  | number | Optional: the door stays locked until bought open for this many § |
@@ -55,7 +57,7 @@ All doors are defined in `src/upgrades.json` under `doors`. Each entry has:
 | `levels` | number[]   | Value at each tier; `levels[0]` is the default (free)   |
 | `costs`  | number[]   | Space bucks to reach each tier; `costs[0]` is always 0  |
 
-To add a new upgrade, add an entry to `upgrades.json` with a free `slot` (pick one away from the others so the grid doesn’t fill in order) and apply its value in `game.js` via `this._getUpgradeValue(id)`.
+To add a new upgrade, add an entry to `upgrades.json` with a free `slot` (pick one away from the others so the grid doesn’t fill in order), draw its room in `ROOM_PROPS`, and apply its value in `game.js` via `this._getUpgradeValue(id)`.
 
 ## Current upgrades
 
