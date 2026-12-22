@@ -13,7 +13,7 @@ import { Ship } from './entities/ship.js';
 import { Asteroid } from './entities/asteroid.js';
 import { Wormhole } from './entities/wormhole.js';
 import { Starfield } from './entities/starfield.js';
-import { drawPolygon, wrapText } from './utils/canvas.js';
+import { dialogPrompt, drawPolygon, paginateLines, wrapText } from './utils/canvas.js';
 import { playMusic, stopMusic } from './music.js';
 import { playBang, playHit, playWarpOut, playWhoosh, playTitleSting, playMenuSelect } from './audio.js';
 
@@ -122,6 +122,8 @@ export const maxExtent = (size) => ASTEROID.sizes[size].radius * (1 + ASTEROID.j
 export class Intro {
   constructor() {
     this.phase      = 'text'; // 'text' | 'cinematic' | 'title' | 'done'
+    this.page       = 0;      // captain's-log page showing
+    this.pages      = 1;      // its page count, set by _renderTextBox
     this.t          = 0;      // cinematic time
     this.titleT     = 0;
     this.starfield  = new Starfield();
@@ -151,8 +153,11 @@ export class Intro {
     if (this.phase === 'text') {
       if (fire) {
         playMenuSelect();
-        playMusic('introDrama');
-        this.phase = 'cinematic';
+        // SPACE turns the page; on the last page the cinematic starts.
+        if (++this.page >= this.pages) {
+          playMusic('introDrama');
+          this.phase = 'cinematic';
+        }
       }
       return;
     }
@@ -308,8 +313,11 @@ export class Intro {
 
     ctx.save();
     ctx.font = '15px "Courier New", monospace';
-    const lines = wrapText(ctx, INTRO_TEXT.storytext, innerW);
-    const ph = 26 + 20 + 32 + 18 + lines.length * lineH + 54;
+    const pages = paginateLines(wrapText(ctx, INTRO_TEXT.storytext, innerW), INTRO.maxLines);
+    this.pages  = pages.length;
+    const page  = Math.min(this.page, pages.length - 1);
+    // Sized to the longest page, so the box holds still as the pages turn.
+    const ph = 26 + 20 + 32 + 18 + Math.max(...pages.map((p) => p.length)) * lineH + 54;
     const px = (CANVAS.width - pw) / 2;
     const py = Math.max(16, (CANVAS.height - ph) / 2 - 24); // clear of the skip hint
 
@@ -343,7 +351,7 @@ export class Intro {
 
     ctx.font      = '15px "Courier New", monospace';
     ctx.fillStyle = 'rgba(255,255,255,0.82)';
-    for (const line of lines) {
+    for (const line of pages[page]) {
       ctx.fillText(line, innerX, curY);
       curY += lineH;
     }
@@ -353,7 +361,7 @@ export class Intro {
     ctx.textBaseline = 'bottom';
     ctx.font         = '14px "Courier New", monospace';
     ctx.fillStyle    = blink ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.2)';
-    ctx.fillText('[ PRESS SPACE/ENTER TO CONTINUE ]', px + pw / 2, py + ph - 14);
+    ctx.fillText(dialogPrompt(page, pages.length), px + pw / 2, py + ph - 14);
     ctx.restore();
   }
 

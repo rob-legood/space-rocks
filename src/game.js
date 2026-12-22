@@ -25,7 +25,7 @@ import { Wormhole } from './entities/wormhole.js';
 import { Starfield } from './entities/starfield.js';
 import { Input } from './input.js';
 import { circlesOverlap } from './utils/collision.js';
-import { drawAtWrappedPositions, drawPolygon, wrap, wrapText } from './utils/canvas.js';
+import { dialogPrompt, drawAtWrappedPositions, drawPolygon, paginateLines, wrap, wrapText } from './utils/canvas.js';
 import {
   playFire, playBang, playExplosion, playEnemyExplosion, playHit, playShieldHit, playShieldPop, playShieldBounce,
   playCoinCollect, playCoinDestroy, playCargoDestroy, playEnemyFire,
@@ -161,6 +161,8 @@ export class Game {
     this._stationPhase     = 'docking';
     this._stationTimer     = 0;
     this._storyOpen        = false; // story window up (it opens on arrival, over the docking animation)
+    this._storyPage        = 0;     // page of the story window showing
+    this._storyPages       = 1;     // its page count, set by _renderStoryPanel
     this._doorIndex        = LAUNCH_DOOR; // selected: the dock pane (LAUNCH) or a door's grid slot
     this._doorCol          = 0;    // grid column to return to when moving down from LAUNCH
     this._doorConfirm      = null; // id of a locked door waiting for a second SPACE to buy it open
@@ -444,6 +446,8 @@ export class Game {
     this._stationPhase     = 'docking';
     this._stationTimer     = 0;
     this._storyOpen        = false;
+    this._storyPage        = 0;
+    this._storyPages       = 1;
     this._doorIndex        = LAUNCH_DOOR;
     this._doorCol          = 0;
     this._doorConfirm      = null;
@@ -467,6 +471,8 @@ export class Game {
     this._stationPhase    = 'docking';
     this._stationTimer    = 0;
     this._storyOpen       = !!getLevel(this._level).storytext;
+    this._storyPage       = 0;
+    this._storyPages      = 1;
     this._doorIndex       = LAUNCH_DOOR;
     this._doorConfirm     = null;
     this._doorAnims       = {};
@@ -3138,7 +3144,8 @@ export class Game {
       this.input.consumeDown();
       if (this.input.consumeFire() && this._storyOpen) {
         playMenuSelect();
-        this._storyOpen = false;
+        // SPACE turns the page; on the last page it closes the window.
+        if (++this._storyPage >= this._storyPages) this._storyOpen = false;
       }
       if (this._stationPhase === 'docking') {
         this._stationTimer += dt;
@@ -3280,17 +3287,16 @@ export class Game {
     ctx.stroke();
     curY += 14;
 
-    // Story text (wrapped, supports \n paragraphs); shrink the font until it fits above the prompt.
+    // Story text (wrapped, supports \n paragraphs), split into pages that fit above the prompt.
     const textBottom = panelY + panelH - 40;
-    let size = STATION.storyFontSize;
-    let lines, lineHeight;
-    do {
-      ctx.font   = `${size}px "Courier New", monospace`;
-      lineHeight = Math.round(size * STATION.storyLineHeight);
-      lines      = wrapText(ctx, text, innerW);
-    } while (curY + lines.length * lineHeight > textBottom && --size >= STATION.storyFontMin);
+    const size       = STATION.storyFontSize;
+    const lineHeight = Math.round(size * STATION.storyLineHeight);
+    ctx.font = `${size}px "Courier New", monospace`;
+    const pages = paginateLines(wrapText(ctx, text, innerW), Math.floor((textBottom - curY) / lineHeight));
+    this._storyPages = pages.length;
+    const page = Math.min(this._storyPage, pages.length - 1);
     ctx.fillStyle = 'rgba(255,255,255,0.82)';
-    for (const line of lines) {
+    for (const line of pages[page]) {
       ctx.fillText(line, innerX, curY);
       curY += lineHeight;
     }
@@ -3300,7 +3306,7 @@ export class Game {
     ctx.textBaseline = 'bottom';
     ctx.font         = '14px "Courier New", monospace';
     ctx.fillStyle    = blink ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.2)';
-    ctx.fillText('[ PRESS SPACE/ENTER TO CONTINUE ]', panelX + panelW / 2, panelY + panelH - 14);
+    ctx.fillText(dialogPrompt(page, pages.length), panelX + panelW / 2, panelY + panelH - 14);
     ctx.restore();
   }
 

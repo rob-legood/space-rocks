@@ -2,6 +2,8 @@
 // shape; the helper handles translation/rotation. This keeps entity files
 // focused on game logic rather than ctx bookkeeping.
 
+import { DIALOG } from '../config.js';
+
 export function drawPolygon(ctx, points, { x, y, angle = 0, scale = 1 } = {}) {
   ctx.save();
   ctx.translate(x, y);
@@ -66,4 +68,44 @@ export function wrapText(ctx, text, maxWidth) {
     lines.push(line);
   }
   return lines;
+}
+
+// Split wrapText's lines into pages of at most maxLines. A page breaks between
+// paragraphs ('' lines) when the next paragraph won't fit; only a paragraph too
+// long for a page of its own is split mid-way. Pages never start or end blank.
+export function paginateLines(lines, maxLines) {
+  const limit = Math.max(1, maxLines);
+  const paras = [];
+  let cur = [];
+  for (const line of lines) {
+    if (line === '') { if (cur.length) paras.push(cur); cur = []; }
+    else cur.push(line);
+  }
+  if (cur.length) paras.push(cur);
+
+  const pages = [];
+  let page = [];
+  for (let para of paras) {
+    const gap = page.length ? 1 : 0;
+    if (page.length + gap + para.length > limit && page.length) {
+      pages.push(page);
+      page = [];
+    } else if (gap) {
+      page.push('');
+    }
+    while (para.length > limit) {
+      pages.push(para.slice(0, limit));
+      para = para.slice(limit);
+    }
+    page.push(...para);
+  }
+  if (page.length || !pages.length) pages.push(page);
+  return pages;
+}
+
+// The prompt under a paged dialog box, for page (0-based) of pages.
+export function dialogPrompt(page, pages) {
+  const fill = (t) => t.replace('{page}', page + 1).replace('{pages}', pages);
+  if (pages <= 1) return DIALOG.promptLast;
+  return fill(page < pages - 1 ? DIALOG.promptNext : DIALOG.promptPaged);
 }

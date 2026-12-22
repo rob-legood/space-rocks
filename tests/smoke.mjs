@@ -57,7 +57,13 @@ try {
     const introFail = (msg) => failures.push(`intro: ${msg}`);
     await page.keyboard.press('Space'); // NEW CAMPAIGN
     await page.waitForFunction(() => window.__game._state === 'intro', null, { timeout: 5000 });
-    await page.keyboard.press('Space'); // dismiss the captain's log
+    // Page through the captain's log: each Space turns a page, the last starts the cinematic.
+    const pages = await page.evaluate(() => window.__game._intro.pages);
+    for (let p = 1; p < pages; p++) {
+      await page.keyboard.press('Space');
+      await page.waitForFunction((p) => window.__game._intro?.page === p, p, { timeout: 5000 });
+    }
+    await page.keyboard.press('Space'); // last page: dismiss the captain's log
     await page.waitForFunction(() => window.__game._intro?.phase === 'cinematic', null, { timeout: 5000 });
     const end = await page.evaluate(() => {
       const g = window.__game;

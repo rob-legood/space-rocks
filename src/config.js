@@ -1392,9 +1392,15 @@ export const STATION = {
   // Incoming-transmission window: shown before docking, full width under the pane.
   storyY:         222,   // top edge, canvas px
   storyMargin:    16,    // px from the canvas edges (sides and bottom)
-  storyFontSize:  15,    // px; shrinks (to storyFontMin) until the text fits
-  storyFontMin:   11,
+  storyFontSize:  15,    // px. Text that doesn't fit is split into pages (SPACE turns the page)
   storyLineHeight: 1.45, // × font size
+};
+
+// Paged dialog boxes (station story panel, intro captain's log): the prompt line at the bottom.
+export const DIALOG = {
+  promptNext:  '[ SPACE/ENTER: NEXT  {page}/{pages} ]',
+  promptLast:  '[ PRESS SPACE/ENTER TO CONTINUE ]',
+  promptPaged: '[ {page}/{pages}  PRESS SPACE/ENTER TO CONTINUE ]',
 };
 
 // Title screen menu. Items with disabled: true are drawn greyed out and skipped by navigation.
@@ -1422,6 +1428,7 @@ export const TITLE_MENU = {
 export const INTRO = {
   // Text box (styled like the station's story panel)
   panelW:        660,
+  maxLines:      14,      // text lines per page; longer logs page (see DIALOG)
   headerLabel:   "CAPTAIN'S LOG",
   borderColor:   '#4af',
   starDrift:     35,      // px/s the starfield scrolls left (cruising through warp)
