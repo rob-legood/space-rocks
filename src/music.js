@@ -182,6 +182,111 @@ function hollowSteps(stepTime, layer) {
   return steps;
 }
 
+// ── The Acquisitions Officer (L20 boss) ───────────────────────────────────────
+// Smug corporate lounge funk that turns aggressive, sixteenth-note steps, 4 bars
+// (64 steps): Dm9 | G13 | Cmaj9 | A7♭9, a ii–V vamp with a turnaround. A plucked funk
+// bass, electric-piano stabs on the offbeats, a kick and rimshot, hats, and a lazy
+// vibes melody. Bar 4 ends on a two-note cash-register "ka-ching" (the same pitches as
+// its playKaching purchase sound). Each phase tightens the groove:
+//   'lounge'      the arrival: smooth, brushed, swaggering
+//   'hostile'     66% ("circle back. With guns."): slap bass, busier hats, a clap on
+//                 the snare, the lead as square synth brass
+//   'liquidation' 33%: minor and harsh. Bar 2 becomes a ♭II (E♭) clash, sawtooth bass,
+//                 four-on-the-floor kick, the lead an octave up in sawtooth, a sale siren
+//                 underneath and the ka-ching at the end of every bar
+function officerSteps(stepTime, layer) {
+  const hostile = layer !== 'lounge';
+  const liq     = layer === 'liquidation';
+  const long  = stepTime * 0.95;
+  const short = stepTime * 0.5;
+  const hz = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
+  const bars = [
+    { root: 38, chord: [53, 57, 60, 64] },                      // Dm9:   F3 A3 C4 E4
+    liq ? { root: 39, chord: [51, 55, 58, 62] }                 // E♭maj7: E♭3 G3 B♭3 D4
+        : { root: 43, chord: [53, 59, 64, 69] },                // G13:   F3 B3 E4 A4
+    { root: 36, chord: [52, 55, 59, 62] },                      // Cmaj9: E3 G3 B3 D4
+    { root: 33, chord: [55, 61, 64, 70] },                      // A7♭9:  G3 C♯4 E4 B♭4
+  ];
+  // Funk bass, one bar: [step, semitones above the root, accent]. Step 15 is a
+  // chromatic approach into the next bar's root.
+  const bass = [[0, 0, 1], [3, 12, 0], [6, 0, 1], [7, 10, 0], [10, 0, 1], [11, 7, 0], [13, 12, 0]];
+  // Melody: [bar, step, midi].
+  const melody = [
+    [0, 2, 69], [0, 4, 72], [0, 6, 69], [0, 10, 67], [0, 12, 65],
+    [1, 0, 64], [1, 3, 65], [1, 4, 67], [1, 8, 71], [1, 10, 69], [1, 14, 67],
+    [2, 2, 71], [2, 4, 74], [2, 6, 71], [2, 8, 67], [2, 12, 64],
+    [3, 0, 70], [3, 2, 69], [3, 4, 67], [3, 6, 64], [3, 8, 61],
+  ];
+  const comp = liq ? [0, 3, 6, 10, 14] : hostile ? [2, 6, 9, 14] : [2, 6, 9];
+  const kicks = liq ? [0, 4, 8, 12] : hostile ? [0, 7, 10] : [0, 10];
+  const steps = [];
+  bars.forEach((bar, b) => {
+    const next = bars[(b + 1) % bars.length].root;
+    for (let s = 0; s < 16; s++) {
+      const notes = [];
+      // Bass.
+      const hit = bass.find(([st]) => st === s);
+      const bassNote = hit ? bar.root + hit[1] : s === 15 ? next - 1 : null;
+      if (bassNote !== null) {
+        const accent = hit ? hit[2] : 0;
+        const f = hz(bassNote);
+        if (liq) {
+          notes.push([f, accent ? long : short, accent ? 0.13 : 0.09, 'sawtooth']);
+        } else if (hostile) {
+          notes.push([f, accent ? long : short, accent ? 0.2 : 0.12, 'square']);
+          notes.push([f * 2, short * 0.5, 0.04, 'triangle']); // slap pop
+        } else {
+          notes.push([f, accent ? long : short, accent ? 0.2 : 0.13, 'triangle']);
+          notes.push([f, short * 0.5, 0.04, 'square']);       // pluck
+        }
+      }
+      // Liquidation: driving root eighths under everything.
+      if (liq && s % 2 === 0 && !hit) notes.push([hz(bar.root), short, 0.05, 'sawtooth']);
+      // Electric-piano stabs.
+      if (comp.includes(s)) {
+        for (const m of bar.chord) {
+          notes.push([hz(m), long, hostile ? 0.022 : 0.028, 'sine']);
+          if (hostile) notes.push([hz(m), short, liq ? 0.016 : 0.01, liq ? 'sawtooth' : 'square']);
+        }
+        notes.push([hz(bar.chord[3] + 12), short, 0.008, 'triangle']); // bell overtone
+      }
+      // Drums.
+      if (kicks.includes(s)) notes.push([52, long, 0.3, 'sine'], [110, short * 0.5, 0.08, 'noise']);
+      if (s === 4 || s === 12) {
+        notes.push([2400, short, hostile ? 0.15 : 0.1, 'noise']);   // snare / rim
+        notes.push([1700, short * 0.4, 0.03, 'square']);             // rimshot click
+        if (hostile) notes.push([1200, short, 0.08, 'noise']);       // clap body
+      }
+      if (liq && b === 3 && s >= 13) notes.push([2400, short, 0.1, 'noise']); // fill
+      const hat = hostile ? true : s % 2 === 0;
+      if (hat) notes.push([8000, stepTime * 0.3, s % 4 === 2 ? 0.05 : 0.025, 'noise']);
+      if (s === 14 && !liq) notes.push([6500, long, 0.035, 'noise']); // open hat
+      // Melody.
+      const mel = melody.find(([mb, ms]) => mb === b && ms === s);
+      if (mel) {
+        const f = hz(mel[2]);
+        if (liq) {
+          notes.push([f * 2, long, 0.04, 'sawtooth']);
+          notes.push([f, long, 0.03, 'square']);
+        } else if (hostile) {
+          notes.push([f, long, 0.045, 'square']);
+          notes.push([f, long, 0.03, 'triangle']);
+        } else {
+          notes.push([f, long, 0.06, 'sine']);   // vibes
+          notes.push([f * 2, short, 0.015, 'triangle']);
+        }
+      }
+      // Ka-ching: end of bar 4 (every bar in the liquidation).
+      if ((liq || b === 3) && s === 12) notes.push([1568.0, long, 0.05, 'triangle']);
+      if ((liq || b === 3) && s === 14) notes.push([2093.0, long, 0.05, 'triangle'], [2093.0, short, 0.015, 'square']);
+      // Sale siren (liquidation): two tones a half-bar each.
+      if (liq) notes.push([s < 8 ? 880 : 622.3, long, 0.018, 'square']);
+      steps.push(notes);
+    }
+  });
+  return steps;
+}
+
 // ── Track definitions ─────────────────────────────────────────────────────────
 //
 // Each step is an array of note tuples: [freq, dur, vol, type].
@@ -199,6 +304,12 @@ const TRACKS = {
   // 64 sixteenth steps (4 bars): 84 BPM → 96 BPM.
   bossHollow:     { stepTime: 60 / 84 / 4, steps: hollowSteps(60 / 84 / 4, 'base') },
   bossHollowVent: { stepTime: 60 / 96 / 4, steps: hollowSteps(60 / 96 / 4, 'vent') },
+
+  // The Acquisitions Officer's fight (BOSS.roster.officer): lounge funk, the hostile
+  // groove at 66%, the liquidation at 33%. 64 sixteenth steps: 100 → 112 → 128 BPM.
+  bossOfficer:            { stepTime: 60 / 100 / 4, steps: officerSteps(60 / 100 / 4, 'lounge') },
+  bossOfficerHostile:     { stepTime: 60 / 112 / 4, steps: officerSteps(60 / 112 / 4, 'hostile') },
+  bossOfficerLiquidation: { stepTime: 60 / 128 / 4, steps: officerSteps(60 / 128 / 4, 'liquidation') },
 
   // Campaign intro, captain's log: a lazy Fmaj7 → Cmaj7 sine lullaby. Nothing ever happens out here.
   // 16 steps × 0.6 s = 9.6 s loop (100 BPM, quarter notes).

@@ -168,7 +168,7 @@ Its bullets and hull kill the ship. **Bosses block level completion** until the 
 - **33% Liquidation:** it buys as many contractors as the vault affords at once (up to `security.lateMax`, 5), dumps the rest of the vault overboard as coins and cruises faster.
 - **Payback:** § spilled from the vault come off what it owes first. When it dies it pays back whatever it still owes × `interest` (1.5), plus **exactly** the debt it booked (no interest, however the vault was spent, so debt can't be farmed), on top of its normal loot. The payback comes as coins, with part of it as platinum above `payoutMaxCoins`. Debt never fills the vault.
 - **Contact:** touching the hull or a part kills the ship.
-- **Music:** `bossOfficer` (not written yet; it plays `enemy` until it is).
+- **Music:** `bossOfficer` (lounge funk), switching to `bossOfficerHostile` at 66% and `bossOfficerLiquidation` at 33% (SONGS.md).
 
 **Doppel entries**: a printed copy of the player's ship, drawn in yellow. It uses the player's ship physics and the player's current THRUST POWER and RECHARGE SPEED upgrade values, so it keeps pace as the player upgrades. It materialises over `DOPPEL.warpInDuration`, facing the way the player faces (immune and harmless while a ring collapses onto it), then runs in one of two modes:
 - **Echo** (translucent, dashed outline): it records the player's left, right and thrust inputs and replays them `echoDelay` seconds later, firing exactly when the player fired. It flies the player's own arc, so the player can bait it into rocks or into their own crossfire.

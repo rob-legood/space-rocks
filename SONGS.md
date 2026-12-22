@@ -18,7 +18,7 @@ A single master gain node (`_bus`) sits between all note nodes and the destinati
 | `stopMusic()`     | Stop the scheduler immediately (notes already scheduled will play out naturally) |
 | `hasTrack(name)`  | True if `name` is in `TRACKS`                           |
 
-**Boss tracks.** Each `BOSS.roster` entry in `src/config.js` names a track (`bossWrangler`, `bossHollow`, … `bossTruth`), and a phase can name another. Only the Wrangler's and the Hollow's are written so far; the other bosses play `enemy`. Add a track to `TRACKS` under the roster's name and the game plays it for that boss's fight with no other change (`_combatMusic()` in `game.js`).
+**Boss tracks.** Each `BOSS.roster` entry in `src/config.js` names a track (`bossWrangler`, `bossHollow`, … `bossTruth`), and a phase can name another. Only the Wrangler's, the Hollow's and the Officer's are written so far; the other bosses play `enemy`. Add a track to `TRACKS` under the roster's name and the game plays it for that boss's fight with no other change (`_combatMusic()` in `game.js`).
 
 ### Adding a new track
 
@@ -169,6 +169,24 @@ A slow industrial grind in C Phrygian, built by `hollowSteps()` in `music.js`. A
 | Lead       | Sine terminal beeps; triangle music box (two detuned voices) in bars 3–4 (all bars in Vent) |
 | Percussion | Noise-and-square clank on 2 and 4 (every beat in Vent); noise ratchet on off-steps; Vent adds a square klaxon (740 / 523 Hz) in bars 1 and 3 |
 | Trigger    | The Hollow arrives (`_combatMusic()`); its 50% phase switches to `bossHollowVent` |
+
+---
+
+### `bossOfficer` — The Acquisitions Officer (L20 boss), plus `bossOfficerHostile` and `bossOfficerLiquidation`
+
+> Plays from the moment the yacht warps in. Its 66% phase ("Let's circle back. With guns.") switches to the hostile groove, and its 33% phase (the liquidation sale) to the harsh one (`BOSS.roster.officer.phases[].music`).
+
+Smug corporate lounge funk that turns aggressive, built by `officerSteps()` in `music.js`. A ii–V vamp in C with a turnaround (Dm9 | G13 | Cmaj9 | A7♭9): a plucked funk bass with an octave pop and a chromatic walk into each bar, electric-piano stabs on the offbeats (sine, with a faint bell overtone), a kick and rimshot, brushed hats and a lazy vibes melody. Bar 4 ends on a two-note cash-register **ka-ching** (G6 → C7), the same pitches as the `playKaching` sound the yacht makes when it buys a contractor. The hostile version tightens the groove: slap bass, a hat on every sixteenth, a clap on the snare, more stabs and the melody as square synth brass. The liquidation turns it minor and harsh: bar 2 becomes a ♭II E♭maj7 clash, the bass goes sawtooth with driving root eighths, the kick goes four-on-the-floor, the lead jumps an octave up through a sawtooth, a two-tone sale siren drones underneath, and the ka-ching rings at the end of every bar.
+
+| Property   | Value                                                         |
+|------------|---------------------------------------------------------------|
+| Tempo      | 100 BPM → 112 (Hostile) → 128 (Liquidation), sixteenth notes  |
+| Loop       | 64 steps (4 bars): 9.6 s → 8.6 s → 7.5 s                      |
+| Bass       | Triangle + square pluck (lounge), square slap with triangle pop (hostile), sawtooth with root eighths (liquidation) |
+| Chords     | Sine electric-piano stabs on the offbeats; square bite (hostile), sawtooth (liquidation) |
+| Lead       | Sine vibes (lounge), square + triangle brass (hostile), sawtooth an octave up (liquidation); triangle ka-ching G6 / C7 |
+| Percussion | Sine kick, noise snare and square rimshot on 2 and 4, noise hats (every eighth, then every sixteenth), open hat; hostile adds a clap; liquidation is four-on-the-floor with a bar-4 fill and a square siren (880 / 622 Hz) |
+| Trigger    | The yacht arrives (`_combatMusic()`); its 66% and 33% phases switch the variant |
 
 ---
 

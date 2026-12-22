@@ -872,8 +872,8 @@ export const BOSS = {
       ],
       vault:   'That was the petty cash!',                   // its vault is destroyed
       phases: [
-        { at: 0.66, taunt: 'Let\'s circle back. With guns.' },
-        { at: 0.33, taunt: 'LIQUIDATION SALE. EVERYTHING MUST GO.' },
+        { at: 0.66, taunt: 'Let\'s circle back. With guns.', music: 'bossOfficerHostile' },
+        { at: 0.33, taunt: 'LIQUIDATION SALE. EVERYTHING MUST GO.', music: 'bossOfficerLiquidation' },
       ],
     },
     inquisitor: { color: '#f6c', music: 'bossInquisitor' },
