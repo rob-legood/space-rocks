@@ -421,9 +421,9 @@ export function playScreech() {
   noiseBurst(2200, 2, 0.2, 0.12);
 }
 
-export function playBell() {
+export function playBell(pitch = 131) {
   // The great bell, struck: its partials ring on.
-  for (const [f, v, d] of [[131, 0.30, 3.2], [262, 0.18, 2.6], [314, 0.14, 2.2], [392, 0.10, 1.6], [524, 0.08, 1.2]]) sweep('sine', f, f, d, v);
+  for (const [k, v, d] of [[1, 0.30, 3.2], [2, 0.18, 2.6], [2.4, 0.14, 2.2], [3, 0.10, 1.6], [4, 0.08, 1.2]]) sweep('sine', pitch * k, pitch * k, d, v);
   noiseBurst(2600, 2, 0.08, 0.4);
 }
 

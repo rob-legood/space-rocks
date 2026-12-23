@@ -17,8 +17,11 @@ A single master gain node (`_bus`) sits between all note nodes and the destinati
 | `playMusic(name)` | Start a named track; no-ops if already on that track   |
 | `stopMusic()`     | Stop the scheduler immediately (notes already scheduled will play out naturally) |
 | `hasTrack(name)`  | True if `name` is in `TRACKS`                           |
+| `musicClock(name)` | `{ time, beat, bar }` in seconds, for things that move in time with a track. Null if it isn't playing, has no `beat`, or there's no sound |
 
-**Boss tracks.** Each `BOSS.roster` entry in `src/config.js` names a track (`bossWrangler`, `bossHollow`, … `bossTruth`), and a phase can name another. Only the Wrangler's, the Hollow's and the Officer's are written so far; the other bosses play `enemy`. Add a track to `TRACKS` under the roster's name and the game plays it for that boss's fight with no other change (`_combatMusic()` in `game.js`).
+**Groups.** Tracks that share a `group` (same `stepTime` and length) swap without losing their place, so one piece can gain and lose layers. `beat` (steps) and `bar` (beats) are only needed by `musicClock()`.
+
+**Boss tracks.** Each `BOSS.roster` entry in `src/config.js` names a track (`bossWrangler`, `bossHollow`, … `bossTruth`), and a phase can name another. Only the Wrangler's, the Hollow's, the Officer's and the Inquisitor's are written so far; the other bosses play `enemy`. Add a track to `TRACKS` under the roster's name and the game plays it for that boss's fight with no other change (`_combatMusic()` in `game.js`). A boss can also change its own `music` and emit a `music` event; `silence` is an empty track for when it wants quiet.
 
 ### Adding a new track
 
@@ -30,7 +33,8 @@ A single master gain node (`_bus`) sits between all note nodes and the destinati
 ### Note tuple format
 
 ```
-[freq, dur, vol, type]
+[freq, dur, vol, type, held]   held (optional): true keeps the volume up until the note
+ │     │    │    │             ends, like an organ pipe, instead of fading from the start
  │     │    │    └── oscillator type: 'square' | 'sine' | 'triangle' | 'sawtooth',
  │     │    │         or 'noise': white noise band-passed around `freq` (snares, hats, cracks)
  │     │    └─────── peak gain (0–1); fades to silence over `dur` seconds
@@ -187,6 +191,25 @@ Smug corporate lounge funk that turns aggressive, built by `officerSteps()` in `
 | Lead       | Sine vibes (lounge), square + triangle brass (hostile), sawtooth an octave up (liquidation); triangle ka-ching G6 / C7 |
 | Percussion | Sine kick, noise snare and square rimshot on 2 and 4, noise hats (every eighth, then every sixteenth), open hat; hostile adds a clap; liquidation is four-on-the-floor with a bar-4 fill and a square siren (880 / 622 Hz) |
 | Trigger    | The yacht arrives (`_combatMusic()`); its 66% and 33% phases switch the variant |
+
+---
+
+### `bossInquisitor` — The Inquisitor (L25 boss), plus `…Beam`, `…Choir` (and `…Choir1` to `3`), `…Chase` and `…Bare`
+
+> One hymn in A minor, told four ways. She picks the track herself as the fight goes (`_play()` in `inquisitor.js`).
+
+The tune is `INQUISITOR.hymn.notes` in `config.js`, the notes the gargoyles sing as they fire. She arrives on one great held organ chord, which climbs an octave as the beam reels the ship in and cuts out when the doors slam. **Inside, the track leaves the tune out**: it's only chords, walking pedals and a bell every four bars, and the gargoyles' shots are the melody. They speed up or slow down by up to 15% until they're on its beat (`hymn.catchUp`), and keep their own beat when there's no sound. Each wall that goes dark adds a layer without the music restarting: a pulse and a kick, then a higher organ, then drums. It falls silent while the nave heaves. **Outside**, her choir gone, she blasts the tune out herself over a galloping bass and toccata runs, and her docked bell, tuned to A, tolls on the first beat of a bar. **With no pieces left**, it becomes a fairground organ: the same tune in a major key, oom-pah-pah, slightly out of tune.
+
+| Property   | Value                                                         |
+|------------|---------------------------------------------------------------|
+| Tempo      | Choir 120 BPM (from `hymn.beat`), Chase 150, Bare 143         |
+| Loop       | Arrival 4 s; Beam 3.6 s, then silence; Choir 64 eighths (16 s); Chase 128 sixteenths (12.8 s); Bare 96 triplets (13.4 s) |
+| Chords     | Am \| Dm Am \| C \| F E, then F \| G Am \| C \| Dm E; Bare: A \| D A \| A E \| D E |
+| Organ      | Held triangle pipes with a sine an octave up                  |
+| Bass       | Held triangle and sine pedals (Choir), square octaves (Chase), plucked triangle (Bare) |
+| Lead       | The gargoyles (Choir), held sawtooth and square with a square toccata run (Chase), two detuned triangles (Bare) |
+| Percussion | Sine kick from Choir1; noise snare and hats in Choir3 and Chase; hats in Bare |
+| Trigger    | She arrives; beam; doors shut (silence); doors open; each silent wall; the last gargoyle (silence); the cathedral bursts; her last piece breaks |
 
 ---
 

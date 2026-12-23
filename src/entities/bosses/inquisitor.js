@@ -50,6 +50,8 @@ export class Inquisitor extends Boss {
     this._swallowed = 0;
     this._purples  = [];  // purple rocks in the nave last frame: { rock, pos }
     this._beat = 0; this._beatT = INQUISITOR.hymn.first; this._singer = 0;
+    this._clockwork = null; // the music's clock this frame (musicClock), or null
+    this._tollBar = null;   // the bar the bell would toll in if it swung now
     this._fall = null;    // s since the walls came down
 
     // Outside
@@ -79,6 +81,12 @@ export class Inquisitor extends Boss {
 
   _go(act) { this.act = act; this.actT = 0; }
 
+  _play(track) {
+    if (this.music === track) return;
+    this.music = track;
+    this.emit({ type: 'music' });
+  }
+
   update(dt, bounds, ctx = {}) {
     this._bounds = bounds;
     this._clock += dt;
@@ -98,8 +106,9 @@ export class Inquisitor extends Boss {
     this.pos.y = spots[0].y;
   }
 
-  think(dt, bounds, { target = null, asteroids = [], bullets = [] } = {}) {
+  think(dt, bounds, { target = null, asteroids = [], bullets = [], music = null } = {}) {
     this.actT += dt;
+    this._clockwork = music?.(this.music) ?? null;
     switch (this.act) {
       case 'arrive':  this._arrive(target, bounds); break;
       case 'beam':    this._beam(dt, bounds, target, asteroids); break;
@@ -123,6 +132,7 @@ export class Inquisitor extends Boss {
   _arrive(target, bounds) {
     if (this.actT < INQUISITOR.facade.holdTime || !target) return;
     this._go('beam');
+    this._play('bossInquisitorBeam');
     this._seize(target, this.pos, bounds);
     this.emit({ type: 'sfx', name: 'beamLock' });
     this.emit({ type: 'sfx', name: 'beamCharge' });
@@ -181,7 +191,11 @@ export class Inquisitor extends Boss {
     const open = W.shut + W.dark;
     this._cover = this.actT < W.shut ? ease(this.actT / W.shut)
       : this.actT < open ? 1 : 1 - ease(Math.min(1, (this.actT - open) / W.open));
-    if (this.actT >= W.shut && !this.gargoyles.length) this._enter(target, bounds, asteroids);
+    if (this.actT >= W.shut && !this.gargoyles.length) {
+      this._play('silence');
+      this._enter(target, bounds, asteroids);
+    }
+    if (this.actT >= open) this._play('bossInquisitorChoir');
     if (this.actT < open + W.open) return;
     this._cover = 0;
     this._release(target);
@@ -219,6 +233,7 @@ export class Inquisitor extends Boss {
     this._rocksVsGargoyles(asteroids);
     if (this._choir().length === 0) {
       this._go('sick');
+      this._play('silence');
       this.door = null;
       this.emit({ type: 'protectShip', time: INQUISITOR.eject.heave });
       this.emit({ type: 'taunt', text: BOSS.roster.inquisitor.sick });
@@ -233,9 +248,17 @@ export class Inquisitor extends Boss {
   get hunger() { return 1 - Math.max(0, this._choir().length - 1) / Math.max(1, this.gargoyles.length - 1); }
 
   // The hymn: a note a beat, each sung by the next gargoyle in turn. The ones left cover
-  // for the ones that are gone.
-  _sing(dt, bounds, target) {
+  // for the ones that are gone. The track playing is the hymn without its tune, so they
+  // keep to its beat; with no sound they keep their own.
+  _sing(frame, bounds, target) {
     const H = INQUISITOR.hymn;
+    const music = this._clockwork;
+    let dt = frame;
+    if (music) { // hurry or drag a little until the beats line up
+      const late = music.time / H.beat - (1 - this._beatT / H.beat);
+      const off = (late - Math.round(late)) * H.beat; // s behind the music
+      dt += Math.max(-H.catchUp * frame, Math.min(H.catchUp * frame, off));
+    }
     for (const g of this._choir()) {
       if (g.charge === null) continue;
       g.charge -= dt;
@@ -250,7 +273,8 @@ export class Inquisitor extends Boss {
     this._beatT -= dt;
     if (this._beatT > 0) return;
     this._beatT += H.beat;
-    const note = H.notes[this._beat++ % H.notes.length];
+    if (music) this._beat = Math.round(music.time / H.beat);
+    const note = H.notes[(this._beat++ + H.tellBeats) % H.notes.length]; // the one due when it fires
     const living = this._choir();
     const ready = living.filter(g => g.charge === null);
     if (note === null || !target || !ready.length || living.length - ready.length >= H.maxVoices) return;
@@ -395,7 +419,7 @@ export class Inquisitor extends Boss {
     this._tally();
     this.phase = 1;
     const p = this.phases[0];
-    if (p?.music) this.music = p.music;
+    this.music = 'bossInquisitorChase';
     this.emit({ type: 'phase', index: 0, taunt: p?.taunt ?? null });
     this.emit({ type: 'blast', at: { ...this.pos }, radius: P.blast });
   }
@@ -579,18 +603,21 @@ export class Inquisitor extends Boss {
 
     // The bell: it swings, then a ring of sound throws the ship back and eats its shots.
     const bell = has('bell');
-    if (!bell) { this.tollT = T.first; this.tolling = null; }
+    if (!bell) { this.tollT = T.first; this.tolling = null; this._tollBar = null; }
     else if (this.tolling !== null) {
       this.tolling += dt;
       if (this.tolling >= T.tell) {
         this.tolling = null;
         this.tollT = T.interval * pace;
         this.waves.push({ pos: { ...bell.pos }, r: 0, hit: false });
-        this.emit({ type: 'sfx', name: 'bell' });
+        this.emit({ type: 'sfx', name: 'bell', args: [T.pitch] });
         this.emit({ type: 'shake', px: T.shake });
         this._sayOnce('toll');
       }
-    } else if ((this.tollT -= dt) <= 0 && target) this.tolling = 0;
+    } else {
+      this.tollT -= dt;
+      if (this._onTheBar(T.tell) && target) this.tolling = 0;
+    }
 
     // The rose window: a wedge lights up around the ship, then a beam sweeps across it.
     const rose = has('rose');
@@ -607,6 +634,17 @@ export class Inquisitor extends Boss {
         this._sayOnce('sweep');
       }
     }
+  }
+
+  // Is the toll due? With music it waits for the swing that ends on the first beat of a
+  // bar, looking from half a bar early so the wait averages out.
+  _onTheBar(tell) {
+    const music = this._clockwork;
+    if (!music) { this._tollBar = null; return this.tollT <= 0; }
+    const bar = Math.floor((music.time + tell) / music.bar);
+    const turned = this._tollBar !== null && bar !== this._tollBar;
+    this._tollBar = bar;
+    return turned && this.tollT <= music.bar / 2;
   }
 
   // Rings of sound already out keep going, whatever happens to the bell.
@@ -715,13 +753,14 @@ export class Inquisitor extends Boss {
       this._stunT = INQUISITOR.bell.stun;
       this.ray = null;
       this._dropPieces();
-      this.emit({ type: 'sfx', name: 'bell' });
+      this.emit({ type: 'sfx', name: 'bell', args: [INQUISITOR.toll.pitch] });
       this.emit({ type: 'shake', px: INQUISITOR.bell.shake });
       this.emit({ type: 'taunt', text: BOSS.roster.inquisitor.bell });
     }
     this._tally();
     if (this.lost < this.total || this.bare) return;
     this.bare = true;
+    this._play('bossInquisitorBare');
     this._stunT = 0;
     this._razeFlyers(); // nothing left to hold them up
     this.emit({ type: 'taunt', text: BOSS.roster.inquisitor.bare });
@@ -793,7 +832,9 @@ export class Inquisitor extends Boss {
     // That wall has fallen silent.
     this.emit({ type: 'shake', px: INQUISITOR.gargoyle.wallShake });
     this.emit({ type: 'sfx', name: 'shellBreak' });
-    const line = BOSS.roster.inquisitor.walls[SIDES.filter(s => !this._choir(s).length).length - 1];
+    const quiet = SIDES.filter(s => !this._choir(s).length).length;
+    if (quiet < SIDES.length) this._play(`bossInquisitorChoir${quiet}`); // each adds a layer
+    const line = BOSS.roster.inquisitor.walls[quiet - 1];
     if (line) this.emit({ type: 'taunt', text: line });
   }
 

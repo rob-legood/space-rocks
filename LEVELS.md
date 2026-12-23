@@ -184,7 +184,7 @@ Its bullets and hull kill the ship. **Bosses block level completion** until the 
 - **Rebuilt:** if every piece that's left is docked (4 or more), they gain 1 hp and she moves and shoots faster for the rest of the fight.
 - **Bare:** with no pieces left the flyers crumble, she runs, and 6 hits finish her.
 - **HP bar:** the whole fight: gargoyles are the first half, pieces most of the second.
-- **Music:** `bossInquisitor` (not written yet; it plays `enemy` until it is).
+- **Music:** one hymn that changes with the fight, from `bossInquisitor` to `bossInquisitorBare` (SONGS.md). The gargoyles' shots are its melody, and the docked bell tolls on the first beat of a bar.
 
 **The Jailer** (`name: 'jailer'`; `src/entities/bosses/jailer.js`, tunables in `JAILER`): a spare boss, in no campaign level. It is the first version of the Inquisitor; see FUTURE.md, *Spare boss abilities*.
 

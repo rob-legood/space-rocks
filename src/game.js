@@ -41,7 +41,7 @@ import {
   playMulliganBurnout, playMulliganFizzle,
   playDoorsClose, playStoneKnock, playScreech, playBell, playHymnNote, playSermon, playOrganOpen, playPulpitShield,
 } from './audio.js';
-import { playMusic, stopMusic, setMusicLevel, hasTrack } from './music.js';
+import { playMusic, stopMusic, setMusicLevel, hasTrack, musicClock } from './music.js';
 import { withStation, LAUNCH_DOOR } from './station.js';
 import { withEffects } from './effects.js';
 import { withRewind } from './rewind.js';
@@ -1706,6 +1706,9 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
         playBossPhase();
         playMusic(this._combatMusic());
         break;
+      case 'music': // it has moved on to another track (boss.music)
+        playMusic(this._combatMusic());
+        break;
       case 'partDestroyed':
         this._explodeHostile(ev.part, { segments: ev.part.outline(), color: ev.part.color });
         break;
@@ -2431,6 +2434,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
         bank:       this._score,
         bullets:    this.bullets,
         blackholes: this._blackholes,
+        music:      musicClock,
       };
       for (const boss of this._bosses) {
         boss.update(dt, this.bounds, bossCtx);

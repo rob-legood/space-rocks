@@ -6,6 +6,7 @@ import { createBoss } from '../../src/entities/bosses/index.js';
 import { Asteroid } from '../../src/entities/asteroid.js';
 import { Ship } from '../../src/entities/ship.js';
 import { wrap } from '../../src/utils/canvas.js';
+import { hasTrack } from '../../src/music.js';
 import { INQUISITOR as I } from '../../src/config.js';
 
 // A stand-in for the game: it keeps the rocks and walls her events ask for. Rocks don't
@@ -26,7 +27,7 @@ function world({ rocks = 0 } = {}) {
   };
   w.step = (seconds, dt = 1 / 60) => {
     for (let t = 0; t < seconds - 1e-9; t += dt) {
-      boss.update(dt, w.bounds, { target: w.target, asteroids: w.rocks });
+      boss.update(dt, w.bounds, { target: w.target, asteroids: w.rocks, music: w.music });
       w.shots.push(...boss.takeShots());
       w.drain();
     }
@@ -252,4 +253,64 @@ test('Inquisitor: the ship is pointed out for a while after it is thrown clear',
   assert.equal(w.boss._cue.ship, w.target);
   w.step(I.eject.cue.time + 0.1);
   assert.equal(w.boss._cue, null);
+});
+
+test('Inquisitor: the music follows the fight, a layer more for each silent wall', () => {
+  const w = world();
+  const heard = [w.boss.music];
+  const listen = () => { if (heard.at(-1) !== w.boss.music) heard.push(w.boss.music); };
+  const until = (cond) => w.until(() => { listen(); return cond(); });
+  until(() => w.boss.act === 'inside');
+  for (const side of ['top', 'left', 'right', 'bottom']) {
+    for (const g of w.boss._choir(side)) w.boss.hitPart(g, 99);
+    listen();
+  }
+  until(() => w.boss.act === 'outside');
+  w.step(1 / 60);
+  for (const p of w.boss.docked) w.boss.hitPart(p, 99);
+  w.rocks = [];
+  until(() => w.boss.bare);
+  listen();
+  const B = 'bossInquisitor';
+  assert.deepEqual(heard, [B, B + 'Beam', 'silence', B + 'Choir', B + 'Choir1', B + 'Choir2', B + 'Choir3', 'silence', B + 'Chase', B + 'Bare']);
+  assert.ok(heard.every(hasTrack));
+});
+
+test('Inquisitor: the gargoyles drift into time with the music, and sing its tune', () => {
+  const w = world();
+  w.to('inside');
+  let time = 0.2; // out of step with her own beat
+  w.music = () => ({ time, beat: I.hymn.beat, bar: I.hymn.beat * 4 });
+  const sung = [];
+  for (let i = 0; i < 20 * 60; i++) {
+    time += 1 / 60;
+    w.events.length = 0;
+    w.step(1 / 60);
+    for (const e of w.events) if (e.name === 'hymnNote' && i > 5 * 60) sung.push({ time, note: e.args[0] });
+  }
+  assert.ok(sung.length > 8);
+  for (const s of sung) {
+    const beat = Math.round(s.time / I.hymn.beat);
+    assert.ok(Math.abs(s.time - beat * I.hymn.beat) < 0.04, `note at ${s.time}`);
+    assert.equal(s.note, I.hymn.notes[beat % I.hymn.notes.length]);
+  }
+});
+
+test('Inquisitor: with music, the bell tolls on the first beat of a bar', () => {
+  const w = world();
+  w.outside();
+  quiet(w);
+  dock(w, 'bell');
+  let time = 0.37;
+  const bar = 1.6;
+  w.music = () => ({ time, beat: 0.4, bar });
+  const tolls = [];
+  for (let i = 0; i < 30 * 60; i++) {
+    time += 1 / 60;
+    w.events.length = 0;
+    w.step(1 / 60);
+    if (w.events.some(e => e.name === 'bell')) tolls.push(time);
+  }
+  assert.ok(tolls.length >= 3);
+  for (const t of tolls) assert.ok(Math.abs(t - Math.round(t / bar) * bar) < 0.04, `toll at ${t}`);
 });

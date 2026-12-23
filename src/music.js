@@ -2,6 +2,8 @@
 // Uses a look-ahead scheduler for drift-free, gap-free looping.
 // All tones are synthesised — no audio files.
 
+import { INQUISITOR } from './config.js';
+
 let _ctx = null;
 let _bus = null;
 
@@ -28,13 +30,22 @@ function noiseBuffer(c) {
 }
 
 // type 'noise': white noise through a band-pass filter centred on `freq` (snares,
-// hats, cracks). Any other type is an oscillator.
-function scheduleNote(freq, t0, dur, vol, type) {
+// hats, cracks). Any other type is an oscillator. `held`: an organ pipe, which keeps its
+// volume until the note ends; the rest fade from the start, like a pluck.
+function scheduleNote(freq, t0, dur, vol, type, held = false) {
   const c = ac();
   const env = c.createGain();
   env.connect(_bus);
-  env.gain.setValueAtTime(vol, t0);
-  env.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  if (held) {
+    const edge = Math.min(0.03, dur / 4); // s in and out, so it doesn't click
+    env.gain.setValueAtTime(0, t0);
+    env.gain.linearRampToValueAtTime(vol, t0 + edge);
+    env.gain.setValueAtTime(vol, t0 + dur - edge);
+    env.gain.linearRampToValueAtTime(0, t0 + dur);
+  } else {
+    env.gain.setValueAtTime(vol, t0);
+    env.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  }
   let src;
   if (type === 'noise') {
     src = c.createBufferSource();
@@ -287,12 +298,169 @@ function officerSteps(stepTime, layer) {
   return steps;
 }
 
+// ── The Inquisitor (L25 boss) ─────────────────────────────────────────────────
+// One hymn in A minor, four bars long, told four ways. Its tune is INQUISITOR.hymn.notes
+// (config.js), the same notes the gargoyles sing as they fire, so inside the cathedral
+// the track leaves the tune out: the shots are the melody.
+
+const pipe = (semitones) => 220 * Math.pow(2, semitones / 12); // semitones from A3, as in the hymn
+const CHORD = { // semitones from A3
+  Am: [-9, -5, 0], C: [-9, -5, -2], Dm: [-7, -4, 0], E: [-10, -5, -1], F: [-9, -4, 0], G: [-10, -7, -2],
+  A: [-8, -5, 0], D: [-7, -3, 0],
+};
+const BASS = { Am: -12, C: -21, Dm: -19, E: -17, F: -16, G: -14, A: -12, D: -19 };
+
+// An organ chord: each pipe with a quieter one an octave up.
+function organ(chord, dur, vol, up = 0) {
+  return chord.flatMap(s => [
+    [pipe(s + up), dur, vol, 'triangle', true],
+    [pipe(s + up + 12), dur, vol * 0.45, 'sine', true],
+  ]);
+}
+
+// She appears: one great held chord over a drone. Loops while she waits for the ship.
+// 8 steps of 0.5 s.
+function inquisitorArrival() {
+  const steps = Array.from({ length: 8 }, () => []);
+  for (const i of [0, 2, 4, 6]) {
+    steps[i].push(...organ([-12, -5, 0, 3, 7], 1.02, 0.032));
+    steps[i].push([pipe(-24), 1.02, 0.07, 'triangle', true], [pipe(-24.12), 1.02, 0.03, 'sawtooth', true]);
+  }
+  return steps;
+}
+
+// The beam: the chord climbs an octave as the cathedral grows, swelling, then holds until
+// the doors slam. Longer than the beam and silent after that, so it never comes round.
+function inquisitorBeam(stepTime) {
+  const steps = [];
+  const climb = Math.round(INQUISITOR.beam.time / stepTime);
+  const hold  = Math.round(INQUISITOR.swallow.shut / stepTime);
+  for (let i = 0; i < climb + hold; i++) {
+    const k = Math.min(1, i / climb);
+    const up = Math.floor(k * 12);
+    steps.push([
+      ...organ([-12, -5, 0, 3], stepTime * 1.05, 0.03 + 0.03 * k, up),
+      [pipe(-24), stepTime * 1.05, 0.10 + 0.06 * k, 'triangle', true],
+      [pipe(-12 + up), stepTime * 1.05, 0.01 + 0.03 * k, 'sawtooth', true],
+    ]);
+  }
+  while (steps.length < 80) steps.push([]);
+  return steps;
+}
+
+// Inside: the choir's accompaniment, eighth-note steps, the four bars twice over with
+// different chords the second time (64 steps). walls: how many have gone dark, 0-3. Each
+// adds a layer: a pulse, a higher organ, then drums.
+function inquisitorChoir(stepTime, walls) {
+  const chords = [ // one per half bar
+    'Am', 'Am', 'Dm', 'Am', 'C', 'C', 'F', 'E',
+    'F',  'F',  'G',  'Am', 'C', 'C', 'Dm', 'E',
+  ];
+  const pedals = [ // one per beat
+    -12, -9, -10, -12,  -19, -16, -12, -14,  -21, -17, -14, -10,  -16, -12, -17, -13,
+    -16, -12, -9, -12,  -14, -10, -12, -17,  -17, -14, -9, -14,   -19, -16, -17, -13,
+  ];
+  const steps = [];
+  for (let i = 0; i < 64; i++) {
+    const step = [];
+    const beat = Math.floor(i / 2), onBeat = i % 2 === 0;
+    const name = chords[Math.floor(i / 4)], chord = CHORD[name];
+    if (i % 4 === 0) step.push(...organ(chord, stepTime * 3.85, 0.026));
+    if (onBeat) { // the feet
+      step.push([pipe(pedals[beat]), stepTime * 1.8, 0.065, 'triangle', true]);
+      step.push([pipe(pedals[beat] - 12), stepTime * 1.8, 0.04, 'sine', true]);
+    }
+    if (i % 32 === 0) for (const [s, v] of [[12, 0.05], [15, 0.03], [24, 0.02]]) step.push([pipe(s), 3, v, 'sine']); // the bell
+    if (walls >= 1) {
+      step.push([pipe(BASS[name]), stepTime * 0.6, onBeat ? 0.08 : 0.05, 'square']);
+      if (onBeat) step.push([55, 0.16, 0.22, 'sine']);
+    }
+    if (walls >= 2) step.push([pipe(chord[[0, 1, 2, 1][i % 4]] + 24), stepTime * 0.9, 0.035, 'triangle', true]);
+    if (walls >= 3) {
+      step.push([7500, stepTime * 0.3, onBeat ? 0.05 : 0.08, 'noise']);
+      if (i % 4 === 2) step.push([1900, stepTime * 0.8, 0.26, 'noise']);
+      step.push([pipe(BASS[name]), stepTime * 0.8, 0.05, 'sawtooth']);
+    }
+    steps.push(step);
+  }
+  return steps;
+}
+
+// Outside: her choir is gone, so she blasts the tune out herself. Sixteenth-note steps,
+// 8 bars (128 steps): the hymn over a galloping bass and toccata runs.
+function inquisitorChase(stepTime) {
+  const chords = [
+    'Am', 'Am', 'Dm', 'Am', 'C', 'C', 'F', 'E',
+    'F',  'F',  'G',  'Am', 'C', 'C', 'Dm', 'E',
+  ];
+  const cadence = [24, 23, 20, 19, 17, 15, 14, 12, 11, 12, 14, 11, 8, 11, 7, 11]; // the last bar's run down
+  const steps = [];
+  for (let i = 0; i < 128; i++) {
+    const step = [];
+    const at = i % 16, name = chords[Math.floor(i / 8)], chord = CHORD[name];
+    step.push([pipe(BASS[name] + (i % 2 ? 12 : 0)), stepTime * 0.9, i % 2 ? 0.07 : 0.13, 'square']);
+    if (at % 4 === 0) step.push([60, 0.12, 0.26, 'sine']);
+    if (at % 8 === 4) step.push([2100, stepTime * 1.4, 0.24, 'noise']);
+    if (at % 4 === 2) step.push([7500, stepTime * 0.5, 0.07, 'noise']);
+    if (i % 8 === 0) step.push(...organ(chord, stepTime * 7.7, 0.016));
+    // The run: a pedal note, with the chord tumbling round it.
+    const run = i >= 112 ? cadence[at] : i % 2 ? chord[0] + 12 : chord[[2, 1, 0, 1][(i / 2) % 4]] + 24;
+    step.push([pipe(run), stepTime * 0.95, i >= 112 ? 0.05 : 0.03, 'square']);
+    // The hymn, a beat a note.
+    const note = at % 4 === 0 ? INQUISITOR.hymn.notes[(i / 4) % INQUISITOR.hymn.notes.length] : null;
+    if (note !== null) {
+      step.push([pipe(note + 12), stepTime * 3.8, 0.045, 'sawtooth', true]);
+      step.push([pipe(note), stepTime * 3.8, 0.04, 'square', true]);
+    }
+    steps.push(step);
+  }
+  return steps;
+}
+
+// Bare: the same hymn in a cheerful major, on a wheezing fairground organ. Triplet steps,
+// oom-pah-pah on every beat; the second time round the tune is an octave up (96 steps).
+function inquisitorFairground(stepTime) {
+  const major = { 3: 4, 8: 9, 10: 11 }; // the notes that make it minor, raised
+  const chords = ['A', 'A', 'D', 'A', 'A', 'E', 'D', 'E'];
+  const steps = [];
+  for (let i = 0; i < 96; i++) {
+    const step = [];
+    const beat = Math.floor(i / 3), sub = i % 3;
+    const name = chords[Math.floor(beat / 2) % 8], chord = CHORD[name];
+    if (sub === 0) {
+      step.push([pipe(beat % 2 ? BASS[name] + (name === 'A' ? -5 : 7) : BASS[name]), stepTime, 0.20, 'triangle']);
+      step.push([60, 0.10, 0.20, 'sine']);
+    } else {
+      for (const s of chord) step.push([pipe(s + 12), stepTime * 0.5, 0.03, 'square']);
+      step.push([6500, stepTime * 0.4, 0.05, 'noise']);
+    }
+    const tune = INQUISITOR.hymn.notes[beat % INQUISITOR.hymn.notes.length];
+    const up = i < 48 ? 12 : 24;
+    if (tune !== null && sub === 0) {
+      const f = pipe((major[tune] ?? tune) + up);
+      step.push([f, stepTime * 2.7, 0.10, 'triangle', true]);
+      step.push([f * 1.014, stepTime * 2.7, 0.06, 'triangle', true]); // a pipe that needs tuning
+    } else if (tune === null) { // it fills every gap with a trill
+      step.push([pipe(chord[[0, 1, 2][sub]] + up + 12), stepTime * 0.7, 0.05, 'triangle']);
+    }
+    steps.push(step);
+  }
+  return steps;
+}
+
 // ── Track definitions ─────────────────────────────────────────────────────────
 //
-// Each step is an array of note tuples: [freq, dur, vol, type].
+// Each step is an array of note tuples: [freq, dur, vol, type, held].
 // An empty array [] is a rest. Steps loop continuously while the track plays.
+// Optional: `group`, tracks that swap without losing their place (layers of one piece:
+// same stepTime and length), and `beat` (steps) and `bar` (beats), for musicClock().
 
-const TRACKS = {
+const CHOIR = { stepTime: INQUISITOR.hymn.beat / 2, group: 'choir', beat: 2, bar: 4 };
+
+export const TRACKS = {
+
+  // Nothing at all, for a boss that wants quiet.
+  silence: { stepTime: 0.5, steps: [[]] },
 
   // The Wrangler's fight (BOSS.roster.wrangler), one track per phase.
   // 48 triplet steps (4 bars of 12/8 feel): 120 → 140 → 165 BPM.
@@ -310,6 +478,18 @@ const TRACKS = {
   bossOfficer:            { stepTime: 60 / 100 / 4, steps: officerSteps(60 / 100 / 4, 'lounge') },
   bossOfficerHostile:     { stepTime: 60 / 112 / 4, steps: officerSteps(60 / 112 / 4, 'hostile') },
   bossOfficerLiquidation: { stepTime: 60 / 128 / 4, steps: officerSteps(60 / 128 / 4, 'liquidation') },
+
+  // The Inquisitor's fight (BOSS.roster.inquisitor): she appears, the beam, the choir with
+  // 0-3 walls dark (120 BPM), the chase outside (150 BPM), then the fairground organ once
+  // she has no pieces left (143 BPM). She picks the track as the fight goes.
+  bossInquisitor:       { stepTime: 0.5,  steps: inquisitorArrival() },
+  bossInquisitorBeam:   { stepTime: 0.15, steps: inquisitorBeam(0.15) },
+  bossInquisitorChoir:  { ...CHOIR, steps: inquisitorChoir(CHOIR.stepTime, 0) },
+  bossInquisitorChoir1: { ...CHOIR, steps: inquisitorChoir(CHOIR.stepTime, 1) },
+  bossInquisitorChoir2: { ...CHOIR, steps: inquisitorChoir(CHOIR.stepTime, 2) },
+  bossInquisitorChoir3: { ...CHOIR, steps: inquisitorChoir(CHOIR.stepTime, 3) },
+  bossInquisitorChase:  { stepTime: 0.1,  beat: 4, bar: 4, steps: inquisitorChase(0.1) },
+  bossInquisitorBare:   { stepTime: 0.14, beat: 3, bar: 4, steps: inquisitorFairground(0.14) },
 
   // Campaign intro, captain's log: a lazy Fmaj7 → Cmaj7 sine lullaby. Nothing ever happens out here.
   // 16 steps × 0.6 s = 9.6 s loop (100 BPM, quarter notes).
@@ -449,6 +629,7 @@ const TICK_MS     = 30;   // how often the scheduler wakes up (ms)
 let _currentTrack = null;
 let _stepIndex    = 0;
 let _nextStepAt   = 0;
+let _startedAt    = 0; // audio time of the first step
 let _timer        = null;
 
 function _tick() {
@@ -458,8 +639,8 @@ function _tick() {
 
   while (_nextStepAt < c.currentTime + LOOKAHEAD_S) {
     const step = track.steps[_stepIndex % track.steps.length];
-    for (const [freq, dur, vol, type = 'square'] of step) {
-      scheduleNote(freq, _nextStepAt, dur, vol, type);
+    for (const [freq, dur, vol, type = 'square', held] of step) {
+      scheduleNote(freq, _nextStepAt, dur, vol, type, held);
     }
     _nextStepAt += track.stepTime;
     _stepIndex++;
@@ -480,11 +661,25 @@ function _stopScheduler() {
 
 export function playMusic(name) {
   if (_currentTrack === name) return;
+  const group = TRACKS[_currentTrack]?.group;
+  const carryOn = group && group === TRACKS[name]?.group;
   _stopScheduler();
   _currentTrack = name;
-  _stepIndex    = 0;
-  _nextStepAt   = ac().currentTime + 0.05;
+  if (!carryOn) {
+    _stepIndex  = 0;
+    _nextStepAt = _startedAt = ac().currentTime + 0.05;
+  }
   _tick();
+}
+
+// Where `name` has got to, for things that move in time with it: { time, beat, bar }, all
+// in seconds. Null if it isn't the track playing, has no beat, or there is no sound.
+export function musicClock(name) {
+  const track = TRACKS[name];
+  if (!track?.beat || _currentTrack !== name || _ctx?.state !== 'running') return null;
+  const time = _ctx.currentTime - _startedAt;
+  const beat = track.beat * track.stepTime;
+  return time < 0 ? null : { time, beat, bar: beat * track.bar };
 }
 
 // True if `name` is a track (boss tracks fall back to 'enemy' until they exist).

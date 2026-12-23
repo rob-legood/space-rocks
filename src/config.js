@@ -1003,7 +1003,7 @@ export const BOSS = {
     jailer: {
       color:   '#f6c',
       title:   'The Jailer',
-      music:   'bossInquisitor',
+      music:   'bossInquisitorChoir',
       arrival: 'The audit is holy. The audit is just. The doors are now closed, in accordance with trust.',
       defeat:  'This is... a procedural... violation...',
       organ:   'That organ was LOAD-BEARING!',            // the first organ breaks
@@ -1470,6 +1470,7 @@ export const INQUISITOR = {
     beat:      0.5,   // s
     tellBeats: 2,     // beats its eyes glow before it fires
     maxVoices: 2,     // gargoyles lit at once
+    catchUp:   0.15,  // how much faster or slower they may sing to get in time with the music
     shotSpeed: 165,   // px/s
     notes: [0, null, 7, null, 5, 3, null, null, 3, null, 10, null, 8, 7, null, null],
   },
@@ -1560,7 +1561,7 @@ export const INQUISITOR = {
     loot: { minCoins: 0, maxCoins: 1 }, // she can always wake another
   },
   // The bell, once docked: a ring of sound that throws the ship back and eats its shots.
-  toll:  { first: 2.5, interval: 7, tell: 1.1, speed: 420, reach: 420, width: 14, shove: 300, shake: 6, color: '#fd6' },
+  toll:  { first: 2.5, interval: 7, tell: 1.1, speed: 420, reach: 420, width: 14, shove: 300, shake: 6, pitch: 110, color: '#fd6' }, // pitch: Hz, in tune with the hymn
   // The rose window, once docked: a beam that sweeps a wedge centred on the ship. Deadly.
   sweep: { first: 2.5, interval: 8, tell: 1.3, time: 1.6, arc: 1.0, length: 400, margin: 60, width: 5, color: '#f6c' },
   dock:    { gap: 30, perPiece: 2, spin: 0.5, settle: 4 }, // the ring of docked pieces
