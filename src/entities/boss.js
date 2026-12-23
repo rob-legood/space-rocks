@@ -32,7 +32,8 @@ import { circlesOverlap } from '../utils/collision.js';
 //   { type: 'dropWalls', axis? }         'x' or 'y' walls go down; both when omitted
 // A boss with a drawBackdrop(ctx, bounds) or drawOverlay(ctx, bounds) gets it drawn under
 // or over everything in play. A boss or part that is `harmless` doesn't kill the ship on
-// contact. While a boss is `gripping`, it moves the ship itself: the controls and guns are
+// contact. A boss's strikes(ship, bounds) kills it like a shot would (a beam, say).
+// While a boss is `gripping`, it moves the ship itself: the controls and guns are
 // dead, and nothing can kill it.
 //
 // Subclasses override think() (movement and attacks), drawBody(), and the hooks

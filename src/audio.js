@@ -414,6 +414,13 @@ export function playStoneKnock() {
   noiseBurst(1400, 1.2, 0.09, 0.45);
 }
 
+export function playScreech() {
+  // A gargoyle about to dive: a rasping cry, falling.
+  sweep('sawtooth', 1250, 520, 0.32, 0.09);
+  sweep('square', 1310, 480, 0.28, 0.04);
+  noiseBurst(2200, 2, 0.2, 0.12);
+}
+
 export function playBell() {
   // The great bell, struck: its partials ring on.
   for (const [f, v, d] of [[131, 0.30, 3.2], [262, 0.18, 2.6], [314, 0.14, 2.2], [392, 0.10, 1.6], [524, 0.08, 1.2]]) sweep('sine', f, f, d, v);

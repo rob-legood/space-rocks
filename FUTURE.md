@@ -81,7 +81,7 @@ The CEO's yacht is built: the takeover beam that drains the bank, the vault and 
 
 ### L25 The Inquisitor (built, second version)
 Swallowed by the cathedral, the gargoyles, the swallowed rocks as ammo, the ejection and the rebuild race are built (LEVELS.md). The first version was far too hard and is kept as a spare (below). Follow-ups:
-- **Playtest and retune:** gargoyle hp (5), rock and purple damage, the hymn's density, the door interval, piece hp, how fast she reels pieces in (125 px/s, 2 at a time) and the interrupt (1.4 s, 4 s apart) are first guesses. Watch whether the rebuild feels like a race: she should win some pieces.
+- **Playtest and retune:** gargoyle hp (5), rock and purple damage, the hymn's density, the door interval, piece hp, the flyers (how many, how fast they carry, how often they dive) and the bell and rose window's timers are first guesses. Watch whether the rebuild feels like a race: she should win some pieces, and the bell should toll in most fights.
 - **Music:** `bossInquisitor` isn't written. It should share the hymn's beat (`INQUISITOR.hymn.beat`, 0.5 s), so the gargoyles fire in time with it, with a second version for outside (`phases[0].music`).
 - **Swallowed twice:** a full rebuild could swallow the ship again. Decided against for L25 (it loses progress); a candidate for Endless Mode.
 
@@ -94,6 +94,8 @@ Built or designed, and not used in the campaign. For later bosses, or as Endless
   - **Organs:** parts that open mid-fight; breaking one drops the shield, breaking both brings down a pair of walls, so the field wraps one way only (`dropWalls` with an `axis`).
   - **The sermon fan:** a telegraphed spread of shots. **Rings:** full circles with gaps that turn each time.
   - **Closing doors:** the walls slide in round the arena as the boss arrives.
+- **Tractor lines** (built, then replaced by the flying gargoyles; the code is in commit `1aee0e5`, `_pull` in `inquisitor.js`): the boss reels loose pieces in on beams, a few at a time. A hit on its body snaps the lines and stops it pulling for a moment.
+- **Collecting the player** (not built): the same beam locks on to the ship and reels it in like one more piece, until the player breaks the lock.
 - **Edicts** (not built): the boss proclaims a rhyming rule for a few seconds ("Thou shalt not thrust. In stillness, trust."). Obeying is safe but it stays armoured; breaking it opens the weak spot and brings down judgment.
 - **The searchlight** (not built): a sweeping beam that marks you for every gun. Rocks cast shadows, so they're cover you'd rather not destroy.
 - **The closing cell** (not built): the walls move in at each phase.

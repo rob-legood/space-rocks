@@ -5,6 +5,7 @@ import { Inquisitor } from '../../src/entities/bosses/inquisitor.js';
 import { createBoss } from '../../src/entities/bosses/index.js';
 import { Asteroid } from '../../src/entities/asteroid.js';
 import { Ship } from '../../src/entities/ship.js';
+import { wrap } from '../../src/utils/canvas.js';
 import { INQUISITOR as I } from '../../src/config.js';
 
 // A stand-in for the game: it keeps the rocks and walls her events ask for. Rocks don't
@@ -76,6 +77,18 @@ test('Inquisitor: swallowed rocks come in through a door, away from the ship, up
   assert.equal(w.rocks.length, I.door.maxRocks);
 });
 
+test('Inquisitor: the fewer gargoyles are left, the faster the rocks come', () => {
+  const count = (kill) => {
+    const w = world();
+    w.to('inside');
+    for (const g of w.boss.gargoyles.slice(0, kill)) w.boss.hitPart(g, 99);
+    w.step(15);
+    return w.rocks.length;
+  };
+  const [all, one] = [count(0), count(7)];
+  assert.ok(one >= all * 2, `${all} rocks with every gargoyle, ${one} with one`);
+});
+
 test('Inquisitor: a rock bouncing into a gargoyle cracks it and turns back', () => {
   const w = world();
   w.to('inside');
@@ -115,27 +128,96 @@ test('Inquisitor: no gargoyles left throws the ship out, among the pieces, at ha
   assert.equal(w.events.filter(e => e.type === 'phase').length, 1);
 });
 
-test('Inquisitor: left alone she docks every piece and is rebuilt', () => {
+// Let the loose pieces move, as the game would.
+const drift = (w) => { for (const r of w.rocks) { r.pos.x += r.vel.x / 60; r.pos.y += r.vel.y / 60; wrap(r.pos, w.bounds); } };
+const play = (w, seconds, until = () => false) => { for (let i = 0; i < seconds * 60 && !until(); i++) { w.step(1 / 60); drift(w); } };
+const settle = (w) => { for (const r of w.rocks) { r.cruise = null; r.vel = { x: 0, y: 0 }; } };
+// No flyers, and nothing moving.
+const quiet = (w) => { settle(w); w.boss._wakeT = Infinity; for (const f of w.boss.flyers) f.dead = true; };
+const dock = (w, kind) => { w.boss._dock(w.boss.loose.find(c => c.piece === kind)); w.drain(); };
+
+test('Inquisitor: left alone, the flyers bring every piece back and she is rebuilt', () => {
   const w = world();
   w.outside();
-  for (const r of w.rocks) r.cruise = null;
-  const move = () => { for (const r of w.rocks) { r.pos.x += r.vel.x / 60; r.pos.y += r.vel.y / 60; } };
-  for (const r of w.rocks) r.vel = { x: 0, y: 0 };
-  for (let i = 0; i < 60 * 90 && !w.boss.rebuilt; i++) { w.step(1 / 60); move(); }
+  settle(w);
+  play(w, 90, () => w.boss.rebuilt);
   assert.equal(w.boss.rebuilt, true);
   assert.equal(w.boss.docked.length, w.boss.total);
   assert.equal(w.boss.hp, 30); // docking isn't damage
 });
 
-test('Inquisitor: a shot at the pulpit breaks her line, then not again for a while', () => {
+test('Inquisitor: shooting a carrier makes it drop its piece', () => {
   const w = world();
   w.outside();
-  w.until(() => w.boss.pulling.length > 0);
-  assert.equal(w.boss.hit(1).blocked, true);
-  assert.equal(w.boss.pulling.length, 0);
-  w.until(() => w.boss.pulling.length > 0);
-  w.boss.hit(1);
-  assert.ok(w.boss.pulling.length > 0);
+  settle(w);
+  const carrier = () => w.boss.flyers.find(f => f.state === 'carry');
+  play(w, 20, carrier);
+  const f = carrier(), piece = f.piece;
+  w.boss.hitPart(f, 99);
+  assert.ok(w.boss.loose.includes(piece));
+  assert.equal(w.boss._carried.includes(piece), false);
+  assert.equal(w.boss.lost, 0);
+});
+
+test('Inquisitor: flyers with nothing to carry dive, only so many at once, after a warning', () => {
+  const w = world();
+  w.outside();
+  settle(w);
+  let most = 0, aimed = 0, dives = 0;
+  play(w, 15, () => {
+    const s = w.boss.flyers.map(f => f.state);
+    most = Math.max(most, s.filter(x => x === 'aim' || x === 'dive').length);
+    aimed += s.includes('aim'); dives += s.includes('dive');
+    return false;
+  });
+  assert.ok(aimed > 0 && dives > 0);
+  assert.equal(most, I.flyer.divers);
+  assert.ok(w.boss.flyers.length <= I.flyer.max);
+});
+
+test('Inquisitor: the docked bell throws the ship back and eats its shots; loose, it does nothing', () => {
+  const w = world();
+  w.outside();
+  quiet(w);
+  w.step(I.toll.first + I.toll.tell + 1);
+  assert.equal(w.boss.waves.length, 0);
+  dock(w, 'bell');
+  w.until(() => w.boss.waves.length > 0);
+  w.target.vel = { x: 0, y: 0 };
+  const shot = { pos: { x: w.boss.pos.x, y: w.boss.pos.y + 150 }, dead: false };
+  for (let i = 0; i < 90; i++) { w.boss.update(1 / 60, w.bounds, { target: w.target, asteroids: w.rocks, bullets: [shot] }); w.drain(); }
+  assert.ok(Math.hypot(w.target.vel.x, w.target.vel.y) > I.toll.shove * 0.9);
+  assert.equal(shot.dead, true);
+});
+
+test('Inquisitor: the docked rose window sweeps a beam across the ship, after a warning', () => {
+  const w = world();
+  w.outside();
+  quiet(w);
+  w.target.pos = { x: w.boss.pos.x, y: w.boss.pos.y + 300 };
+  if (!w.boss.docked.some(p => p.kind === 'rose')) dock(w, 'rose');
+  w.until(() => w.boss.ray);
+  w.step(I.sweep.tell - 0.1);
+  assert.equal(w.boss.strikes(w.target, w.bounds), false);
+  let struck = false;
+  play(w, I.sweep.time, () => (struck ||= w.boss.strikes(w.target, w.bounds)));
+  assert.equal(struck, true);
+  // Past the end of the beam is safe.
+  assert.equal(w.boss.strikes({ pos: { x: w.boss.pos.x, y: w.boss.pos.y + 700 }, radius: 10 }, { width: 5000, height: 5000 }), false);
+});
+
+test('Inquisitor: breaking the bell turns her and her flyers to stone for a while', () => {
+  const w = world();
+  w.outside();
+  settle(w);
+  play(w, 6);
+  w.rocks = w.rocks.filter(r => r.piece !== 'bell');
+  for (const p of w.boss.docked) if (p.kind === 'bell') w.boss.hitPart(p, 99);
+  w.step(1 / 60);
+  const at = w.boss.flyers.map(f => ({ ...f.pos }));
+  assert.ok(at.length > 0);
+  w.step(1);
+  assert.deepEqual(w.boss.flyers.map(f => ({ ...f.pos })), at);
 });
 
 test('Inquisitor: with every piece broken she is bare, and only then can be killed', () => {
@@ -147,6 +229,7 @@ test('Inquisitor: with every piece broken she is bare, and only then can be kill
   w.rocks = [];
   w.step(1 / 60);
   assert.equal(w.boss.bare, true);
+  assert.equal(w.boss.flyers.length, 0);
   assert.equal(w.boss.hp, I.pulpit.hp);
   assert.ok(w.said('NOT THE BELL! It\'s... so... LOUD...'));
   for (let i = 0; i < I.pulpit.hp; i++) w.boss.hit(1);

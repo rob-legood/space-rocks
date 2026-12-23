@@ -987,10 +987,12 @@ export const BOSS = {
       ],
       sick:    'Oh no. Oh no no no. Everybody OUT.',
       bell:    'NOT THE BELL! It\'s... so... LOUD...',
+      toll:    'EVENSONG! Please be thrown backwards!',      // the docked bell's first toll
+      sweep:   'Step into the light. It is mandatory.',       // the docked rose window's first beam
       rebuilt: 'Inspected. Approved. REASSEMBLED.',
       bare:    'That was the last of my cathedral. I would like to speak to your manager.',
       phases: [
-        { at: 0.5, taunt: 'My CATHEDRAL! While one stone stands, so do I. Come back here, stones!' },
+        { at: 0.5, taunt: 'My CATHEDRAL! While one stone stands, so do I. Gargoyles! WAKE UP and FETCH!' },
       ],
     },
     maxim:      { color: '#8cf', music: 'bossMaxim' },
@@ -1435,13 +1437,14 @@ export const CATHEDRAL = {
 export const INQUISITOR = {
   // --- swallowed ---
   facade: {
-    radius:   190,    // px, the cathedral seen from outside
-    at:       0.34,   // its centre down the field (fraction of the height)
-    openTime: 1.0,    // s the doors take to open
-    hitScale: 0.6,    // × radius that stops shots
+    startRadius: 95,   // px: the pulpit and its ring of pieces, as big as when she is rebuilt
+    radius:      420,  // px: the cathedral she has grown into as the ship goes in
+    pieceScale:  0.3,  // a piece's size once it is in place, × the cathedral's
+    at:          0.45, // where she appears (fraction of the height)
+    holdTime:    1.4,  // s she shows herself before the beam
   },
   beam: {
-    time:      2.4,   // s to reel the ship in
+    time:      3,     // s to grow, and to reel the ship in
     spins:     1.5,   // turns the ship makes on the way
     shrink:    0.3,   // the ship's drawn size at the doors
     rockSpeed: 420,   // px/s every rock is drawn in at
@@ -1452,6 +1455,7 @@ export const INQUISITOR = {
     nearWidth: 34, farWidth: 26, // px half-widths, at the doors and at the ship
     rings:     5,
     ringRate:  1.2,   // per s
+    shake:     5,     // px, building as she grows
   },
   swallow: {
     shut: 0.6, dark: 0.5, open: 0.8, // s: the doors close over the screen, stay shut, open on the nave
@@ -1466,7 +1470,6 @@ export const INQUISITOR = {
     beat:      0.5,   // s
     tellBeats: 2,     // beats its eyes glow before it fires
     maxVoices: 2,     // gargoyles lit at once
-    fullChoir: 5,     // fewer than this: only half the notes are sung
     shotSpeed: 165,   // px/s
     notes: [0, null, 7, null, 5, 3, null, null, 3, null, 10, null, 8, 7, null, null],
   },
@@ -1482,17 +1485,18 @@ export const INQUISITOR = {
     darkTime:   0.8,  // s a wall takes to go dark once both of its are gone
     wallShake:  8,    // px
   },
+  // The `last` numbers apply with one gargoyle left; it slides toward them as they go.
   door: {
     first:        1.5, // s before the first rock comes in
-    interval:     4.5, // s between them
-    glow:         1.2, // s it glows before it opens
+    interval:     4.5, lastInterval: 0.6, // s between one door closing and the next glowing
+    glow:         1.2, lastGlow: 0.8,     // s it glows before it opens
     open:         0.7, // s it stays open
     width:        96,  // px
     speed:        80,  // px/s the rock comes in at
     spread:       0.9, // rad either way it can veer, in all
     clear:        220, // px from the ship at least
-    maxRocks:     5,   // in the nave before she stops swallowing
-    budget:       14,  // rocks per fight
+    maxRocks:     5,   lastMaxRocks: 11,  // in the nave before she stops swallowing
+    budget:       35,  // rocks per fight, so stalling can't farm coins
     purpleEvery:  3,   // every Nth is purple
     purpleShards: 3,   // small rocks one breaks into in here
     size:         'medium', // once she has run out of the ones from the field
@@ -1521,31 +1525,47 @@ export const INQUISITOR = {
   },
   pieces: {
     kinds: ['tower', 'wall', 'bell', 'tower', 'wall', 'tower', 'doors', 'tower', 'rose', 'wall'],
-    kept: [0, 6],                // the ones still docked to her when it bursts (indexes into kinds)
+    kept: [6, 8],                // the ones still docked to her when it bursts (indexes into kinds)
     radius: 24,
     from: 70, minSpeed: 170, maxSpeed: 300, cruise: 30, // px out, px/s thrown at, px/s they settle to
     blast: 90,                   // px
     rockLoot: { minCoins: 1, maxCoins: 2 }, // for each rock that was still in the nave
     tower: { hp: 3, color: '#c9b8e0', loot: { minCoins: 1, maxCoins: 2 } },
-    wall:  { hp: 3, color: '#9a8cb0', loot: { minCoins: 1, maxCoins: 2 } },
-    doors: { hp: 4, color: '#d0a070', loot: { minCoins: 2, maxCoins: 3 } },
-    rose:  { hp: 2, color: '#f6c',    loot: { minCoins: 3, maxCoins: 4, minPlatinum: 1, maxPlatinum: 2 } },
-    bell:  { hp: 2, color: '#fd6',    loot: { minCoins: 2, maxCoins: 3 } },
+    wall:  { hp: 4, color: '#9a8cb0', loot: { minCoins: 1, maxCoins: 2 } },
+    doors: { hp: 5, color: '#d0a070', loot: { minCoins: 2, maxCoins: 3 } },
+    rose:  { hp: 4, color: '#f6c',    loot: { minCoins: 3, maxCoins: 4, minPlatinum: 1, maxPlatinum: 2 } },
+    bell:  { hp: 3, color: '#fd6',    loot: { minCoins: 2, maxCoins: 3 } },
   },
-  pull: {
-    first: 2, cooldown: 1,       // s before her first line, and between lines
-    lines: 2, lateLines: 3, hasteAt: 5, // lines at once; the late number once this few pieces are left
-    speed: 125, steer: 2.5,      // px/s
-    dock: 14,                    // px from the ring at which a piece docks
-    stun: 1.4,                   // s a hit on the pulpit stops her pulling
-    calm: 4,                     // s before a hit can interrupt her again
-    color: '#fd6',
+  // Gargoyles off the wreck. `late` numbers apply once lateAt pieces are broken.
+  flyer: {
+    radius: 14, hp: 2, color: '#b9c', diveColor: '#f8a',
+    max: 5,                      // awake at once
+    start: 3,                    // awake as the cathedral bursts
+    first: 2, wakeEvery: 2,      // s before the next, and at least between them
+    wakeUntil: 8,                // she wakes no more once this many pieces are broken
+    lateAt: 5,
+    carriers: 2, lateCarriers: 2,
+    divers: 1, lateDivers: 2,    // going for the ship at once
+    wakeTime: 0.9, wakeSpeed: 70,// harmless while it wakes
+    speed: 150, steer: 3,        // px/s, per s
+    grab: 26, hang: 30, tow: 6,  // px to take hold of a piece, px it hangs behind, per s it catches up
+    carrySpeed: 100, drop: 34,    // px/s; px from the ring at which it docks
+    prize: 0.6,                  // the bell and the rose window count as this much nearer
+    wheel: 260,                  // px it circles the ship at
+    diveEvery: 2, diveFrom: 380, // s of circling first; px it can dive from
+    aimTime: 0.7, aimDrag: 0.02, // s of warning
+    diveSpeed: 360, diveTime: 1.1,
+    loot: { minCoins: 0, maxCoins: 1 }, // she can always wake another
   },
+  // The bell, once docked: a ring of sound that throws the ship back and eats its shots.
+  toll:  { first: 2.5, interval: 7, tell: 1.1, speed: 420, reach: 420, width: 14, shove: 300, shake: 6, color: '#fd6' },
+  // The rose window, once docked: a beam that sweeps a wedge centred on the ship. Deadly.
+  sweep: { first: 2.5, interval: 8, tell: 1.3, time: 1.6, arc: 1.0, length: 400, margin: 60, width: 5, color: '#f6c' },
   dock:    { gap: 30, perPiece: 2, spin: 0.5, settle: 4 }, // the ring of docked pieces
   shot:    { interval: 3, tell: 0.7, speed: 200, color: '#f6c' }, // the pulpit's own
   tower:   { interval: 3.4, tell: 0.6, speed: 180, color: '#f8a' }, // a docked tower's
   bell:    { stun: 4, shake: 8 },
-  rebuilt: { min: 3, hp: 1, pace: 0.7 }, // at least this many docked and none loose: +hp each, shots this much closer together
+  rebuilt: { min: 4, hp: 1, pace: 0.7 }, // at least this many docked and none loose: +hp each, shots this much closer together
 };
 
 // Spare boss (src/entities/bosses/jailer.js), not in the campaign: the first version of the

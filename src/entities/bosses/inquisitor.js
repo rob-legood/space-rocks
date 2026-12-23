@@ -7,8 +7,10 @@ import { wrappedDelta } from '../../utils/collision.js';
 
 // L25 boss: the Inquisitor, whose flagship is a cathedral (see LEVELS.md / FUTURE.md).
 // The fight runs through `act`:
-//  'arrive'   the cathedral stands in the field and its doors open. Nothing is dangerous.
-//  'beam'     its tractor beam reels in the ship (`gripping`: the game hands over the
+//  'arrive'   she appears as the second half shows her fully rebuilt: the pulpit with
+//             every piece circling it, at that size. Nothing is dangerous.
+//  'beam'     she grows, the pieces closing up into a cathedral with its doors open, as
+//             its tractor beam reels in the ship (`gripping`: the game hands over the
 //             controls and nothing can kill it) and every rock near the doors.
 //  'swallow'  the doors shut over the screen and open again on the nave.
 //  'inside'   the edges of the world are its walls (src/walls.js): everything bounces.
@@ -16,15 +18,16 @@ import { wrappedDelta } from '../../utils/collision.js';
 //             bouncing into them, and by a purple rock going off nearby. She keeps
 //             swallowing rocks, which come in through a door that glows first.
 //  'sick'     the last gargoyle is gone: the place heaves, then throws the ship out.
-//  'outside'  the cathedral has burst into pieces and she is out in her pulpit, pulling
-//             them back. A piece she recovers docks: a tower is a gun, the rest armour. A
-//             piece the player breaks, loose or docked, is gone for good. A shot into the
-//             pulpit makes her drop what she's pulling. With no pieces left she is `bare`,
-//             flees, and can be hurt.
+//  'outside'  the cathedral has burst into pieces and she is out in her pulpit. Gargoyles
+//             that broke off it have woken (Flyer): some carry the pieces back to her, and
+//             the rest dive at the ship. Shoot a carrier and it drops its piece. A docked
+//             tower shoots, the bell throws the ship back, the rose window sweeps a beam,
+//             and the rest are armour. A piece the player breaks, loose or docked, is gone
+//             for good. With no pieces left she is `bare`, flees, and can be hurt.
 // Her hp bar is the whole fight: gargoyles are its first half, pieces most of the second.
 export class Inquisitor extends Boss {
   constructor(x, y, opts = {}) {
-    super(x, y, { ...opts, size: INQUISITOR.facade.radius });
+    super(x, y, { ...opts, size: INQUISITOR.facade.startRadius });
     this.spin   = 0;
     this.vel    = { x: 0, y: 0 };
     this.act    = 'arrive';
@@ -50,15 +53,19 @@ export class Inquisitor extends Boss {
 
     // Outside
     this.loose   = [];    // pieces adrift: Asteroids with a `piece` kind
-    this.pulling = [];    // the ones she has a line on
     this.lost    = 0;     // pieces broken
     this.rebuilt = false;
     this.bare    = false;
     this.facing  = Math.PI / 2;
     this.strafe  = Math.random() < 0.5 ? -1 : 1;
-    this._pullT  = INQUISITOR.pull.first;
-    this._stunT  = 0;     // s until she can pull again
-    this._calmT  = 0;     // s until another hit can interrupt her
+    this._wakeT  = INQUISITOR.flyer.first;
+    this._stunT  = 0;     // s she and her flyers are stunned for (the bell broke)
+    this.tollT   = INQUISITOR.toll.first;
+    this.tolling = null;  // s into the bell's swing, or null
+    this.waves   = [];    // rings of sound: { pos, r, hit }
+    this.sweepT  = INQUISITOR.sweep.first;
+    this.ray     = null;  // the rose window's beam: { t, lit, mid, dir }
+    this._said   = new Set(); // taunts shown once
     this._shotT  = INQUISITOR.shot.interval;
     this._shotCharge = null;
     this._orbit  = 0;
@@ -67,7 +74,7 @@ export class Inquisitor extends Boss {
   // Touching her does nothing until she is out in the open.
   get harmless() { return this.act !== 'outside'; }
   get total()    { return INQUISITOR.pieces.kinds.length; }
-  get docked()   { return this.act === 'outside' ? this.parts.filter(p => !p.dead) : []; }
+  get docked()   { return this.act === 'outside' ? this.parts.filter(p => !p.dead && p instanceof Docked) : []; }
 
   _go(act) { this.act = act; this.actT = 0; }
 
@@ -79,7 +86,7 @@ export class Inquisitor extends Boss {
     super.update(dt, bounds, ctx);
   }
 
-  // The cathedral stands upright in the upper field, as far from the ship as it can.
+  // Across the upper field, as far from the ship as it can be.
   _place(bounds, target) {
     this._placed = true;
     const y = bounds.height * INQUISITOR.facade.at;
@@ -90,7 +97,7 @@ export class Inquisitor extends Boss {
     this.pos.y = spots[0].y;
   }
 
-  think(dt, bounds, { target = null, asteroids = [] } = {}) {
+  think(dt, bounds, { target = null, asteroids = [], bullets = [] } = {}) {
     this.actT += dt;
     switch (this.act) {
       case 'arrive':  this._arrive(target, bounds); break;
@@ -98,19 +105,27 @@ export class Inquisitor extends Boss {
       case 'swallow': this._swallow(target, bounds, asteroids); break;
       case 'inside':  this._inside(dt, bounds, target, asteroids); break;
       case 'sick':    this._sick(target, bounds, asteroids); break;
-      case 'outside': this._outside(dt, bounds, target, asteroids); break;
+      case 'outside': this._outside(dt, bounds, target, asteroids, bullets); break;
     }
     this._white = Math.max(0, this._white - dt / INQUISITOR.eject.flash);
   }
 
   // --- swallowed ---------------------------------------------------------------
 
-  get doorway() { return { x: this.pos.x, y: this.pos.y + this.radius * FACADE_DOOR }; }
+  // How far she has grown into the cathedral, 0 → 1. Its doorway stays at `pos`.
+  get grown() {
+    if (this.act === 'arrive') return 0;
+    return this.act === 'beam' ? Math.min(1, this.actT / INQUISITOR.beam.time) : 1;
+  }
 
   _arrive(target, bounds) {
-    if (this.actT < INQUISITOR.facade.openTime || !target) return;
+    if (target) {
+      const d = wrappedDelta(this.pos, target.pos, bounds);
+      this.facing = Math.atan2(d.y, d.x);
+    }
+    if (this.actT < INQUISITOR.facade.holdTime || !target) return;
     this._go('beam');
-    this._seize(target, this.doorway, bounds);
+    this._seize(target, this.pos, bounds);
     this.emit({ type: 'sfx', name: 'beamLock' });
     this.emit({ type: 'sfx', name: 'beamCharge' });
   }
@@ -142,9 +157,10 @@ export class Inquisitor extends Boss {
     const B = INQUISITOR.beam;
     const k = Math.min(1, this.actT / B.time);
     this._drag(target, k, B.shrink);
+    this.emit({ type: 'shake', px: B.shake * k });
     const eaten = [];
     for (const rock of asteroids) {
-      const d = wrappedDelta(rock.pos, this.doorway, bounds);
+      const d = wrappedDelta(rock.pos, this.pos, bounds);
       const len = Math.hypot(d.x, d.y) || 1;
       if (len < B.gulp) { eaten.push(rock); continue; }
       rock.cruise = null;
@@ -214,8 +230,12 @@ export class Inquisitor extends Boss {
 
   _choir(side = null) { return this.gargoyles.filter(g => !g.dead && (!side || g.side === side)); }
 
-  // The hymn: a note a beat, each sung by the next gargoyle in turn. A thin choir sings
-  // only every other note.
+  // 0 with every gargoyle standing → 1 with one left: the fewer there are, the faster she
+  // swallows rocks.
+  get hunger() { return 1 - Math.max(0, this._choir().length - 1) / Math.max(1, this.gargoyles.length - 1); }
+
+  // The hymn: a note a beat, each sung by the next gargoyle in turn. The ones left cover
+  // for the ones that are gone.
   _sing(dt, bounds, target) {
     const H = INQUISITOR.hymn;
     for (const g of this._choir()) {
@@ -232,12 +252,10 @@ export class Inquisitor extends Boss {
     this._beatT -= dt;
     if (this._beatT > 0) return;
     this._beatT += H.beat;
-    const at = this._beat++;
-    const note = H.notes[at % H.notes.length];
+    const note = H.notes[this._beat++ % H.notes.length];
     const living = this._choir();
     const ready = living.filter(g => g.charge === null);
     if (note === null || !target || !ready.length || living.length - ready.length >= H.maxVoices) return;
-    if (living.length < H.fullChoir && at % 4 >= 2) return;
     const g = ready[this._singer++ % ready.length];
     g.note = note;
     g.charge = H.beat * H.tellBeats;
@@ -249,7 +267,7 @@ export class Inquisitor extends Boss {
     if (this.door) {
       const door = this.door;
       door.t += dt;
-      if (door.rock && door.t >= D.glow) {
+      if (door.rock && door.t >= door.glow) {
         const rock = door.rock;
         door.rock = null;
         const p = doorAt(door.side, bounds);
@@ -259,12 +277,13 @@ export class Inquisitor extends Boss {
         this.emit({ type: 'spawnAsteroid', rock });
         this.emit({ type: 'sfx', name: 'gulp' });
       }
-      if (door.t >= D.glow + D.open) this.door = null;
+      if (door.t >= door.glow + D.open) this.door = null;
       return;
     }
-    this._doorT -= dt;
-    if (this._doorT > 0 || !target || asteroids.length >= D.maxRocks || this._swallowed >= D.budget) return;
-    this._doorT = D.interval;
+    const faster = (from, to) => from + (to - from) * this.hunger;
+    this._doorT = Math.min(this._doorT - dt, faster(D.interval, D.lastInterval)); // a loss is felt at once
+    if (this._doorT > 0 || !target || asteroids.length >= Math.round(faster(D.maxRocks, D.lastMaxRocks)) || this._swallowed >= D.budget) return;
+    this._doorT = faster(D.interval, D.lastInterval);
     const sides = SIDES.filter(s => { const p = doorAt(s, bounds); return Math.hypot(p.x - target.pos.x, p.y - target.pos.y) > D.clear; });
     const n = ++this._swallowed;
     let rock;
@@ -274,7 +293,7 @@ export class Inquisitor extends Boss {
     } else {
       rock = this.belly.shift() ?? new Asteroid(0, 0, D.size);
     }
-    this.door = { side: sides[Math.floor(Math.random() * sides.length)], t: 0, rock };
+    this.door = { side: sides[Math.floor(Math.random() * sides.length)], t: 0, rock, glow: faster(D.glow, D.lastGlow) };
     this.emit({ type: 'sfx', name: 'gravityWarn' });
   }
 
@@ -373,6 +392,7 @@ export class Inquisitor extends Boss {
       this.loose.push(rock);
       this.emit({ type: 'spawnAsteroid', rock });
     });
+    for (let i = 0; i < INQUISITOR.flyer.start; i++) this._wakeOne((i / INQUISITOR.flyer.start) * Math.PI * 2);
     this._tally();
     this.phase = 1;
     const p = this.phases[0];
@@ -383,9 +403,8 @@ export class Inquisitor extends Boss {
 
   // --- outside -------------------------------------------------------------------
 
-  _outside(dt, bounds, target, asteroids) {
+  _outside(dt, bounds, target, asteroids, bullets) {
     this._stunT = Math.max(0, this._stunT - dt);
-    this._calmT = Math.max(0, this._calmT - dt);
     const d = target ? wrappedDelta(this.pos, target.pos, bounds) : null;
     if (d) this.facing += angleDiff(Math.atan2(d.y, d.x), this.facing) * Math.min(1, INQUISITOR.pulpit.turn * dt);
     this._fly(dt, d);
@@ -393,11 +412,15 @@ export class Inquisitor extends Boss {
     // Loose pieces the player has broken.
     const here = new Set(asteroids);
     for (const c of this.loose.filter(c => !here.has(c))) {
-      this.loose   = this.loose.filter(x => x !== c);
-      this.pulling = this.pulling.filter(x => x !== c);
+      this.loose = this.loose.filter(x => x !== c);
       this._pieceLost(c.piece);
     }
-    if (!this.bare) this._pull(dt, bounds);
+    if (this._stunT <= 0) {
+      this._wake(dt);
+      this._flock(dt, bounds, target);
+      this._powers(dt, bounds, target);
+    }
+    this._updateWaves(dt, bounds, target, bullets);
     this._turnRing(dt);
     this._gunnery(dt, bounds, target);
   }
@@ -421,36 +444,219 @@ export class Inquisitor extends Boss {
     this.vel.y += (wy * speed - this.vel.y) * k;
   }
 
-  // Lines on the nearest loose pieces, reeling them in to dock.
-  _pull(dt, bounds) {
-    const P = INQUISITOR.pull;
-    const left = this.total - this.lost;
-    const lines = left <= P.hasteAt ? P.lateLines : P.lines;
-    this._pullT -= dt;
-    if (this._stunT <= 0 && this._pullT <= 0 && this.pulling.length < lines) {
-      const free = this.loose.filter(c => !this.pulling.includes(c));
-      const range = (c) => { const d = wrappedDelta(this.pos, c.pos, bounds); return Math.hypot(d.x, d.y); };
-      const next = free.sort((a, b) => range(a) - range(b))[0];
-      if (next) {
-        next.cruise = null;
-        this.pulling.push(next);
-        this._pullT = P.cooldown;
-        this.emit({ type: 'sfx', name: 'lasso' });
+  // --- the flyers: gargoyles that broke off the wreck and woke up ---
+
+  get flyers()   { return this.parts.filter(p => !p.dead && p instanceof Flyer); }
+  get _carried() { return this.flyers.map(f => f.piece).filter(Boolean); }
+
+  // She wakes another whenever there's room, until enough of the cathedral is gone.
+  _wake(dt) {
+    const Y = INQUISITOR.flyer;
+    this._wakeT -= dt;
+    if (this._wakeT > 0 || this.bare || this.lost >= Y.wakeUntil || this.flyers.length >= Y.max) return;
+    this._wakeT = Y.wakeEvery;
+    this._wakeOne(Math.random() * Math.PI * 2);
+  }
+
+  _wakeOne(a) {
+    const f = new Flyer(this, { x: this.pos.x + Math.cos(a) * this.radius, y: this.pos.y + Math.sin(a) * this.radius }, a);
+    this.parts.push(f);
+    this.emit({ type: 'sparks', at: { ...f.pos }, count: 10, color: f.color });
+    this.emit({ type: 'sfx', name: 'stoneKnock' });
+  }
+
+  // Each fetches a piece while there are carriers to spare; the rest go for the ship.
+  _flock(dt, bounds, target) {
+    const Y = INQUISITOR.flyer;
+    const late = this.lost >= Y.lateAt;
+    for (const f of this.flyers) {
+      f.t += dt;
+      f.clock += dt;
+      switch (f.state) {
+        case 'wake':
+          f.vel.x = Math.cos(f.angle) * Y.wakeSpeed;
+          f.vel.y = Math.sin(f.angle) * Y.wakeSpeed;
+          if (f.t >= Y.wakeTime) f.go('hunt');
+          break;
+        case 'fetch':
+          if (!this.loose.includes(f.piece)) { f.piece = null; f.go('hunt'); break; }
+          if (this._head(f, f.piece.pos, Y.speed, dt, bounds) < Y.grab) {
+            f.piece.cruise = null;
+            f.go('carry');
+            this.emit({ type: 'sfx', name: 'lasso' });
+          }
+          break;
+        case 'carry': {
+          const c = f.piece;
+          if (!this.loose.includes(c)) { f.piece = null; f.go('hunt'); break; }
+          const gap = this._head(f, this.pos, Y.carrySpeed, dt, bounds);
+          // The piece hangs just behind it.
+          const back = { x: f.pos.x - Math.cos(f.angle) * Y.hang, y: f.pos.y - Math.sin(f.angle) * Y.hang };
+          wrap(back, bounds);
+          const d = wrappedDelta(c.pos, back, bounds);
+          c.vel.x = d.x * Y.tow + f.vel.x;
+          c.vel.y = d.y * Y.tow + f.vel.y;
+          if (gap <= this._ringRadius() + Y.drop) { f.piece = null; f.go('hunt'); this._dock(c); }
+          break;
+        }
+        case 'hunt': {
+          if (this._assign(f, late, bounds)) break;
+          if (!target) { this._circle(f, this.pos, dt, bounds); break; }
+          this._circle(f, target.pos, dt, bounds);
+          const diving = this.flyers.filter(o => o.state === 'aim' || o.state === 'dive').length;
+          const d = wrappedDelta(f.pos, target.pos, bounds);
+          if (f.t >= Y.diveEvery && diving < (late ? Y.lateDivers : Y.divers) && Math.hypot(d.x, d.y) < Y.diveFrom) {
+            f.go('aim');
+            this.emit({ type: 'sfx', name: 'screech' });
+          }
+          break;
+        }
+        case 'aim': { // hangs there, eyes blazing, turning to face the ship
+          const k = Math.pow(Y.aimDrag, dt);
+          f.vel.x *= k; f.vel.y *= k;
+          if (!target) { f.go('hunt'); break; }
+          const d = wrappedDelta(f.pos, target.pos, bounds);
+          f.angle = Math.atan2(d.y, d.x);
+          if (f.t >= Y.aimTime) f.go('dive');
+          break;
+        }
+        case 'dive': // straight, at where the ship was
+          f.vel.x = Math.cos(f.angle) * Y.diveSpeed;
+          f.vel.y = Math.sin(f.angle) * Y.diveSpeed;
+          if (f.t >= Y.diveTime) f.go('hunt');
+          break;
       }
-    }
-    for (const c of [...this.pulling]) {
-      const d = wrappedDelta(c.pos, this.pos, bounds);
-      const len = Math.hypot(d.x, d.y) || 1;
-      if (len <= this._ringRadius() + P.dock) { this._dock(c); continue; }
-      const k = Math.min(1, P.steer * dt);
-      c.vel.x += (d.x / len * P.speed - c.vel.x) * k;
-      c.vel.y += (d.y / len * P.speed - c.vel.y) * k;
+      f.pos.x += f.vel.x * dt;
+      f.pos.y += f.vel.y * dt;
+      wrap(f.pos, bounds);
     }
   }
 
+  // Send a hunting flyer after a loose piece, if there's one going and too few carriers.
+  // The bell and the rose window are worth a longer trip.
+  _assign(f, late, bounds) {
+    const Y = INQUISITOR.flyer;
+    const taken = this._carried;
+    if (taken.length >= (late ? Y.lateCarriers : Y.carriers)) return false;
+    const cost = (c) => { const d = wrappedDelta(f.pos, c.pos, bounds); return Math.hypot(d.x, d.y) * (c.piece === 'bell' || c.piece === 'rose' ? Y.prize : 1); };
+    const best = this.loose.filter(c => !taken.includes(c)).sort((a, b) => cost(a) - cost(b))[0];
+    if (!best) return false;
+    f.piece = best;
+    f.go('fetch');
+    return true;
+  }
+
+  // Steer a flyer toward `to` at `speed`, nose first. Returns the distance left.
+  _head(f, to, speed, dt, bounds) {
+    const d = wrappedDelta(f.pos, to, bounds);
+    const len = Math.hypot(d.x, d.y) || 1;
+    this._bank(f, d.x / len * speed, d.y / len * speed, dt);
+    return len;
+  }
+
+  // Wheel round a point at a distance, waiting for its turn.
+  _circle(f, at, dt, bounds) {
+    const Y = INQUISITOR.flyer;
+    const d = wrappedDelta(f.pos, at, bounds);
+    const len = Math.hypot(d.x, d.y) || 1;
+    const close = Math.max(-1, Math.min(1, (len - Y.wheel) / 80));
+    const nx = d.x / len, ny = d.y / len;
+    this._bank(f, (nx * close - ny * f.side) * Y.speed, (ny * close + nx * f.side) * Y.speed, dt);
+  }
+
+  _bank(f, vx, vy, dt) {
+    const k = Math.min(1, INQUISITOR.flyer.steer * dt);
+    f.vel.x += (vx - f.vel.x) * k;
+    f.vel.y += (vy - f.vel.y) * k;
+    f.angle = Math.atan2(f.vel.y, f.vel.x);
+  }
+
+  // --- what a docked bell and rose window do ---
+
+  _powers(dt, bounds, target) {
+    const pace = this.rebuilt ? INQUISITOR.rebuilt.pace : 1;
+    const T = INQUISITOR.toll, W = INQUISITOR.sweep;
+    const has = (kind) => this.docked.find(p => p.kind === kind);
+
+    // The bell: it swings, then a ring of sound throws the ship back and eats its shots.
+    const bell = has('bell');
+    if (!bell) { this.tollT = T.first; this.tolling = null; }
+    else if (this.tolling !== null) {
+      this.tolling += dt;
+      if (this.tolling >= T.tell) {
+        this.tolling = null;
+        this.tollT = T.interval * pace;
+        this.waves.push({ pos: { ...bell.pos }, r: 0, hit: false });
+        this.emit({ type: 'sfx', name: 'bell' });
+        this.emit({ type: 'shake', px: T.shake });
+        this._sayOnce('toll');
+      }
+    } else if ((this.tollT -= dt) <= 0 && target) this.tolling = 0;
+
+    // The rose window: a wedge lights up around the ship, then a beam sweeps across it.
+    const rose = has('rose');
+    if (!rose) { this.sweepT = W.first; this.ray = null; }
+    else if (this.ray) {
+      this.ray.t += dt;
+      if (this.ray.t >= W.tell && !this.ray.lit) { this.ray.lit = true; this.emit({ type: 'sfx', name: 'beamLock' }); }
+      if (this.ray.t >= W.tell + W.time) { this.ray = null; this.sweepT = W.interval * pace; }
+    } else if ((this.sweepT -= dt) <= 0 && target) {
+      const d = wrappedDelta(rose.pos, target.pos, bounds);
+      if (Math.hypot(d.x, d.y) < W.length + W.margin) {
+        this.ray = { t: 0, lit: false, mid: Math.atan2(d.y, d.x), dir: Math.random() < 0.5 ? -1 : 1 };
+        this.emit({ type: 'sfx', name: 'beamCharge' });
+        this._sayOnce('sweep');
+      }
+    }
+  }
+
+  // Rings of sound already out keep going, whatever happens to the bell.
+  _updateWaves(dt, bounds, target, bullets) {
+    const T = INQUISITOR.toll;
+    for (const w of this.waves) {
+      const from = w.r;
+      w.r += T.speed * dt;
+      for (const b of bullets) {
+        const d = wrappedDelta(w.pos, b.pos, bounds);
+        const len = Math.hypot(d.x, d.y);
+        if (len >= from - T.width && len <= w.r) b.dead = true;
+      }
+      if (w.hit || !target) continue;
+      const d = wrappedDelta(w.pos, target.pos, bounds);
+      const len = Math.hypot(d.x, d.y) || 1;
+      if (len > w.r || len > T.reach) continue;
+      w.hit = true;
+      target.vel.x += (d.x / len) * T.shove;
+      target.vel.y += (d.y / len) * T.shove;
+    }
+    this.waves = this.waves.filter(w => w.r < T.reach);
+  }
+
+  get rayAngle() {
+    const W = INQUISITOR.sweep;
+    const k = Math.max(0, Math.min(1, (this.ray.t - W.tell) / W.time));
+    return this.ray.mid + this.ray.dir * (k - 0.5) * W.arc;
+  }
+
+  // The lit beam on the ship? (The game asks; it kills like a shot.)
+  strikes(obj, bounds) {
+    if (!this.ray?.lit || this.dying) return false;
+    const rose = this.docked.find(p => p.kind === 'rose');
+    if (!rose) return false;
+    const d = wrappedDelta(rose.pos, obj.pos, bounds);
+    const c = Math.cos(this.rayAngle), n = Math.sin(this.rayAngle);
+    const along = d.x * c + d.y * n;
+    return along > 0 && along < INQUISITOR.sweep.length && Math.abs(-d.x * n + d.y * c) < INQUISITOR.sweep.width + obj.radius;
+  }
+
+  _sayOnce(key) {
+    if (this._said.has(key)) return;
+    this._said.add(key);
+    this.emit({ type: 'taunt', text: BOSS.roster.inquisitor[key] });
+  }
+
   _dock(c) {
-    this.loose   = this.loose.filter(x => x !== c);
-    this.pulling = this.pulling.filter(x => x !== c);
+    this.loose = this.loose.filter(x => x !== c);
     this.emit({ type: 'crumbleAsteroids', rocks: [c], quiet: true });
     const part = new Docked(this, c.piece, c.hp);
     this.parts.push(part);
@@ -506,9 +712,10 @@ export class Inquisitor extends Boss {
   // A piece broken for good, loose or docked.
   _pieceLost(kind) {
     this.lost++;
-    if (kind === 'bell') { // it tolls: she can't do a thing while it rings
+    if (kind === 'bell') { // its last note: she and her flyers are stone while it rings
       this._stunT = INQUISITOR.bell.stun;
-      this._dropLines();
+      this.ray = null;
+      this._dropPieces();
       this.emit({ type: 'sfx', name: 'bell' });
       this.emit({ type: 'shake', px: INQUISITOR.bell.shake });
       this.emit({ type: 'taunt', text: BOSS.roster.inquisitor.bell });
@@ -517,13 +724,25 @@ export class Inquisitor extends Boss {
     if (this.lost < this.total || this.bare) return;
     this.bare = true;
     this._stunT = 0;
+    this._razeFlyers(); // nothing left to hold them up
     this.emit({ type: 'taunt', text: BOSS.roster.inquisitor.bare });
     this.emit({ type: 'sfx', name: 'shieldDown' });
   }
 
-  _dropLines() {
-    for (const c of this.pulling) c.cruise = INQUISITOR.pieces.cruise;
-    this.pulling = [];
+  // Whatever the flyers (or one of them) are carrying drifts free again.
+  _dropPieces(flyers = this.flyers) {
+    for (const f of flyers) {
+      if (f.piece && f.state === 'carry') f.piece.cruise = INQUISITOR.pieces.cruise;
+      f.piece = null;
+      f.go('hunt');
+    }
+  }
+
+  _razeFlyers() {
+    for (const f of this.flyers) {
+      f.dead = true;
+      this.emit({ type: 'partDestroyed', part: f });
+    }
   }
 
   // --- damage --------------------------------------------------------------------
@@ -542,28 +761,21 @@ export class Inquisitor extends Boss {
 
   overlaps(obj, bounds) {
     if (this.act === 'inside' || this.act === 'sick' || (this.act === 'swallow' && this.gargoyles.length)) return false; // she's all around
-    const reach = this.act === 'outside' ? this.radius : this.radius * INQUISITOR.facade.hitScale;
     const d = wrappedDelta(this.pos, obj.pos, bounds);
-    return d.x * d.x + d.y * d.y < (reach + obj.radius) ** 2;
+    return d.x * d.x + d.y * d.y < (this.radius + obj.radius) ** 2;
   }
 
-  // Only the bare pulpit takes damage. Before that a hit makes her drop her lines.
+  // Only the bare pulpit takes damage.
   hit(damage, opts = {}) {
     if (this.bare) return super.hit(damage, opts);
     if (!this.vulnerable) return { dead: false, blocked: true };
     if (opts.force) this._devBreakOne();
-    else if (this.act === 'outside' && this.pulling.length && this._calmT <= 0) {
-      this._dropLines();
-      this._stunT = Math.max(this._stunT, INQUISITOR.pull.stun);
-      this._calmT = INQUISITOR.pull.calm;
-      this.emit({ type: 'sfx', name: 'tetherSnap' });
-    }
     return { dead: false, blocked: true };
   }
 
   // F2 + Shift+K: a gargoyle or a piece at a time.
   _devBreakOne() {
-    const part = this.livingParts[0];
+    const part = this.act === 'outside' ? this.docked[0] : this.livingParts[0];
     if (part) this.hitPart(part, part.hp);
     else if (this.act === 'outside' && this.loose.length) this.emit({ type: 'breakAsteroid', rock: this.loose[0] });
   }
@@ -577,6 +789,7 @@ export class Inquisitor extends Boss {
   onPartDestroyed(part) {
     this.emit({ type: 'loot', at: { ...part.pos }, loot: part.loot });
     if (part instanceof Docked) { this._pieceLost(part.kind); return; }
+    if (part instanceof Flyer) { this._dropPieces([part]); return; }
     if (this._choir(part.side).length) return;
     // That wall has fallen silent.
     this.emit({ type: 'shake', px: INQUISITOR.gargoyle.wallShake });
@@ -588,7 +801,8 @@ export class Inquisitor extends Boss {
   onDeath() {
     if (this.loose.length) this.emit({ type: 'crumbleAsteroids', rocks: this.loose });
     this.loose = [];
-    this.pulling = [];
+    this.ray   = null;
+    this.waves = [];
   }
 
   // --- drawing -------------------------------------------------------------------
@@ -598,7 +812,7 @@ export class Inquisitor extends Boss {
   // Outside only: before that she is the scenery (drawBackdrop).
   draw(ctx, bounds) {
     if (this.act === 'outside') {
-      this._drawLines(ctx, bounds);
+      this._drawPowers(ctx, bounds);
       super.draw(ctx, bounds);
     } else {
       for (const p of this.parts) if (!p.dead) p.draw(ctx, bounds);
@@ -622,16 +836,34 @@ export class Inquisitor extends Boss {
     ctx.restore();
   }
 
-  _drawLines(ctx, bounds) {
+  // The rose window's wedge and beam, and the bell's rings.
+  _drawPowers(ctx, bounds) {
+    const T = INQUISITOR.toll, W = INQUISITOR.sweep;
+    const rose = this.docked.find(p => p.kind === 'rose');
     ctx.save();
-    ctx.strokeStyle = INQUISITOR.pull.color;
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([10, 6]);
-    ctx.lineDashOffset = -this._clock * 60;
-    for (const c of this.pulling) {
-      const d = wrappedDelta(this.pos, c.pos, bounds);
-      drawAtWrappedPositions(this.pos, Math.hypot(d.x, d.y), bounds, (x, y) => {
-        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + d.x, y + d.y); ctx.stroke();
+    if (this.ray && rose) {
+      const a0 = this.ray.mid - W.arc / 2, a1 = this.ray.mid + W.arc / 2;
+      ctx.strokeStyle = ctx.fillStyle = W.color;
+      drawAtWrappedPositions(rose.pos, W.length, bounds, (x, y) => {
+        ctx.globalAlpha = this.ray.lit ? 0.07 : 0.06 + 0.1 * Math.abs(Math.sin(this.ray.t * 9));
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, W.length, a0, a1); ctx.closePath(); ctx.fill();
+        const a = this.rayAngle;
+        for (const [w, alpha] of this.ray.lit ? [[W.width * 2, 0.35], [W.width * 0.7, 1]] : [[1, 0.7]]) {
+          ctx.globalAlpha = alpha;
+          ctx.lineWidth = w;
+          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * W.length, y + Math.sin(a) * W.length); ctx.stroke();
+        }
+      });
+    }
+    ctx.strokeStyle = T.color;
+    for (const w of this.waves) {
+      drawAtWrappedPositions(w.pos, w.r, bounds, (x, y) => {
+        for (const [gap, width] of [[0, 3], [10, 1.5], [20, 1]]) {
+          if (w.r <= gap) continue;
+          ctx.globalAlpha = (1 - w.r / T.reach) * 0.9;
+          ctx.lineWidth = width;
+          ctx.beginPath(); ctx.arc(x, y, w.r - gap, 0, Math.PI * 2); ctx.stroke();
+        }
       });
     }
     ctx.restore();
@@ -645,7 +877,7 @@ export class Inquisitor extends Boss {
       return;
     }
     if (!this.gargoyles.length) {
-      this._drawFacade(ctx);
+      this._drawGrowing(ctx);
       this._drawBeam(ctx);
       return;
     }
@@ -659,14 +891,14 @@ export class Inquisitor extends Boss {
     }
     drawCathedral(ctx, bounds, { dark: this.dark, clock: this._clock, color: this.color });
     ctx.restore();
-    if (this.door) this._drawDoor(ctx, doorAt(this.door.side, bounds), this.door.t);
-    if (this.act === 'sick' && this.gripping) this._drawDoor(ctx, doorAt('bottom', bounds), INQUISITOR.door.glow);
+    if (this.door) this._drawDoor(ctx, doorAt(this.door.side, bounds), this.door.t, this.door.glow);
+    if (this.act === 'sick' && this.gripping) this._drawDoor(ctx, doorAt('bottom', bounds), 1, 1);
   }
 
-  _drawDoor(ctx, p, t) {
+  _drawDoor(ctx, p, t, glowTime) {
     const D = INQUISITOR.door;
-    const glow = Math.min(1, t / D.glow);
-    const open = t < D.glow ? 0 : Math.min(1, (t - D.glow) / 0.15);
+    const glow = Math.min(1, t / glowTime);
+    const open = t < glowTime ? 0 : Math.min(1, (t - glowTime) / 0.15);
     const depth = CATHEDRAL.inset + 4;
     ctx.save();
     ctx.translate(p.x, p.y);
@@ -691,16 +923,52 @@ export class Inquisitor extends Boss {
     ctx.restore();
   }
 
-  // The flagship head on: two spired towers, the rose window and the great doors.
-  _drawFacade(ctx) {
-    const F = INQUISITOR.facade;
-    const r = this.radius;
-    const warp = this.warpTimer / BOSS.warpInDuration; // 1 → 0
-    const open = this.act === 'arrive' ? ease(Math.min(1, this.actT / F.openTime)) : 1;
+  // From the pulpit and its ring of pieces to the whole cathedral: everything swells while
+  // each piece slides from the ring to its place, and the facade fades in behind them.
+  _drawGrowing(ctx) {
+    const F = INQUISITOR.facade, P = INQUISITOR.pieces;
+    const k = this.grown;
+    const solid = 1 - this.warpTimer / BOSS.warpInDuration;
+    const size  = F.startRadius + (F.radius - F.startRadius) * k * k; // slow, then rushing up
+    const built = ease(between(k, 0.05, 0.6));
+    const wall  = ease(between(k, 0.35, 0.75));
+    const loose = solid * (1 - ease(between(k, 0.6, 0.85)));
+    if (wall > 0) this._drawFacade(ctx, size, solid * wall, ease(between(k, 0.45, 0.8)));
+    if (loose <= 0) return;
+
     const { x, y } = this.pos;
     ctx.save();
-    ctx.translate(x, y);
-    ctx.globalAlpha = 1 - warp;
+    ctx.globalAlpha = loose;
+    ctx.lineWidth = CANVAS.lineWidth;
+    const swell = size / F.startRadius;
+    const ring = (INQUISITOR.pulpit.radius + INQUISITOR.dock.gap + this.total * INQUISITOR.dock.perPiece) * swell;
+    const seen = {};
+    P.kinds.forEach((kind, i) => {
+      const [sx, sy] = FACADE_SLOTS[kind][seen[kind] = (seen[kind] ?? -1) + 1];
+      const turn = this._clock * INQUISITOR.dock.spin + (i / this.total) * Math.PI * 2;
+      const tilt = Math.atan2(Math.sin(turn + Math.PI / 2), Math.cos(turn + Math.PI / 2)); // tops outward → upright
+      const mix = (a, b) => a + (b - a) * built;
+      ctx.save();
+      ctx.translate(x + mix(Math.cos(turn) * ring, sx * size), y + mix(Math.sin(turn) * ring, (sy - FACADE_DOOR) * size));
+      ctx.rotate(tilt * (1 - built));
+      ctx.strokeStyle = P[kind].color;
+      ctx.fillStyle = CANVAS.background;
+      drawPiece(ctx, kind, mix(P.radius * swell, F.pieceScale * size));
+      ctx.restore();
+    });
+    // She draws back into the building as it closes round her.
+    ctx.globalAlpha = loose * (1 - built);
+    ctx.strokeStyle = this.color;
+    if (built < 1) drawPulpit(ctx, x, y, INQUISITOR.pulpit.radius * swell, { facing: this.facing, clock: this._clock });
+    ctx.restore();
+  }
+
+  // The flagship head on, its doorway at `pos`: two spired towers, the rose window and the
+  // great doors. r: its size, open: 0 → 1 for the doors.
+  _drawFacade(ctx, r, alpha, open) {
+    ctx.save();
+    ctx.translate(this.pos.x, this.pos.y - FACADE_DOOR * r);
+    ctx.globalAlpha = alpha;
     ctx.strokeStyle = this.color;
     ctx.fillStyle = CATHEDRAL.stoneFill;
     ctx.lineWidth = 2;
@@ -761,9 +1029,8 @@ export class Inquisitor extends Boss {
     const k = this.act === 'beam' ? Math.min(1, this.actT / B.time) : 1;
     const len = Math.hypot(g.d.x, g.d.y) * (1 - k * k);
     if (len < 4) return;
-    const from = this.doorway;
     ctx.save();
-    ctx.translate(from.x, from.y);
+    ctx.translate(this.pos.x, this.pos.y);
     ctx.rotate(Math.atan2(-g.d.y, -g.d.x));
     ctx.fillStyle = ctx.strokeStyle = B.color;
     ctx.globalAlpha = B.alpha + 0.05 * Math.sin(this._clock * 20);
@@ -815,6 +1082,27 @@ export class Inquisitor extends Boss {
 }
 
 const FACADE_DOOR = 0.5; // the doorway's centre below the middle, × radius
+
+// Where each piece sits in the facade, × radius from its middle.
+const FACADE_SLOTS = {
+  tower: [[-0.49, -0.55], [0.49, -0.55], [-0.49, 0.3], [0.49, 0.3]],
+  wall:  [[-0.85, 0.5], [0.85, 0.5], [0, 0.12]],
+  doors: [[0, 0.48]],
+  rose:  [[0, -0.14]],
+  bell:  [[0, -0.5]],
+};
+
+// How far t is from a to b, 0 → 1.
+function between(t, a, b) { return Math.max(0, Math.min(1, (t - a) / (b - a))); }
+
+// A piece's outline, filled, at the origin with its top up. Colours are set.
+function drawPiece(ctx, kind, r) {
+  ctx.beginPath();
+  PIECES[kind].forEach(([x, y], i) => (i ? ctx.lineTo(x * r, y * r) : ctx.moveTo(x * r, y * r)));
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+}
 
 // The middle of a wall, at the world's edge, and the way into the arena from there.
 function doorAt(side, { width: w, height: h }) {
@@ -900,16 +1188,82 @@ class Docked extends BossPart {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate((this.turn ?? 0) + Math.PI / 2); // tops outward
-      ctx.beginPath();
-      PIECES[this.kind].forEach(([px, py], i) => (i ? ctx.lineTo(px * this.radius, py * this.radius) : ctx.moveTo(px * this.radius, py * this.radius)));
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+      if (this.kind === 'bell' && this.boss.tolling !== null) ctx.rotate(Math.sin(this.boss.tolling * 14) * 0.45);
+      drawPiece(ctx, this.kind, this.radius);
+      if (this.kind === 'bell' && this.boss.tolling !== null) { // swinging, about to toll
+        const t = this.boss.tolling / INQUISITOR.toll.tell;
+        ctx.globalAlpha = 0.3 + 0.7 * t;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, this.radius * (2.4 - 1.2 * t), 0, Math.PI * 2); ctx.stroke();
+      }
       if (this.kind === 'tower') { // about to fire
         ctx.fillStyle = INQUISITOR.tower.color;
         ctx.globalAlpha = Math.max(0.15, 1 - this.gunT / INQUISITOR.tower.tell);
         ctx.beginPath(); ctx.arc(0, -this.radius * 0.1, 4, 0, Math.PI * 2); ctx.fill();
       }
+      ctx.restore();
+    });
+    ctx.restore();
+  }
+}
+
+// A gargoyle off the wreck, awake and flying. The Inquisitor steers it (_flock):
+// 'wake' → 'hunt' (wheeling round the ship) → 'fetch' → 'carry', or 'aim' → 'dive'.
+class Flyer extends BossPart {
+  constructor(boss, pos, angle) {
+    const Y = INQUISITOR.flyer;
+    super(boss, { id: 'flyer', radius: Y.radius, hp: Y.hp, color: Y.color });
+    this.pos   = { ...pos };
+    this.vel   = { x: 0, y: 0 };
+    this.angle = angle;
+    this.loot  = Y.loot;
+    this.piece = null; // the loose piece it is after or carrying
+    this.side  = Math.random() < 0.5 ? -1 : 1; // which way it wheels
+    this.clock = Math.random() * 10;
+    this.go('wake');
+  }
+
+  get harmless() { return this.state === 'wake'; }
+  // The base constructor sets this as a plain field; it follows the state here.
+  set harmless(_v) {}
+
+  go(state) { this.state = state; this.t = 0; }
+
+  place() {} // it flies itself
+
+  outline() {
+    return [[-0.7, -0.7], [1, 0], [-0.7, 0.7]].map(([x, y], i, a) => {
+      const [nx, ny] = a[(i + 1) % a.length];
+      return [{ x: x * this.radius, y: y * this.radius }, { x: nx * this.radius, y: ny * this.radius }];
+    });
+  }
+
+  draw(ctx, bounds) {
+    const Y = INQUISITOR.flyer;
+    const r = this.radius;
+    const stone = this.boss._stunT > 0;
+    const aim = this.state === 'aim' ? this.t / Y.aimTime : this.state === 'dive' ? 1 : null;
+    // Wings: beating as it flies, swept back in a dive, still when stunned.
+    const beat = this.state === 'dive' ? -0.9 : stone ? 0 : Math.sin(this.clock * (this.state === 'carry' ? 16 : 10)) * 0.5;
+    ctx.save();
+    ctx.strokeStyle = this.hitFlash > 0 ? BOSS.hitFlashColor : stone ? CATHEDRAL.stoneColor : aim !== null ? Y.diveColor : this.color;
+    drawAtWrappedPositions(this.pos, r * 2.4, bounds, (x, y) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(this.angle);
+      ctx.fillStyle = CANVAS.background;
+      for (const s of [-1, 1]) {
+        ctx.save();
+        ctx.scale(1, s);
+        ctx.rotate(beat * 0.6);
+        ctx.beginPath();
+        ctx.moveTo(r * 0.1, r * 0.4);
+        ctx.lineTo(r * 0.35, r * 1.5); ctx.lineTo(-r * 0.3, r * 2.2);
+        ctx.lineTo(-r * 0.35, r * 1.45); ctx.lineTo(-r * 0.8, r * 1.4); ctx.lineTo(-r * 0.55, r * 0.5);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+      drawGargoyle(ctx, r * 0.8, aim, INQUISITOR.gargoyle);
       ctx.restore();
     });
     ctx.restore();

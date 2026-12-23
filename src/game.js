@@ -39,7 +39,7 @@ import {
   playCoinDrain, playDebtStamp, playDebtTick, startThrust, stopThrust,
   playRewindLock, playRewindTick, playRegrown, playMulliganOpen, playMulliganDestroy,
   playMulliganBurnout, playMulliganFizzle,
-  playDoorsClose, playStoneKnock, playBell, playHymnNote, playSermon, playOrganOpen, playPulpitShield,
+  playDoorsClose, playStoneKnock, playScreech, playBell, playHymnNote, playSermon, playOrganOpen, playPulpitShield,
 } from './audio.js';
 import { playMusic, stopMusic, setMusicLevel, hasTrack } from './music.js';
 import { withStation, LAUNCH_DOOR } from './station.js';
@@ -73,6 +73,7 @@ const BOSS_SOUNDS = {
   hymnNote:    playHymnNote,
   sermon:      playSermon,
   stoneKnock:  playStoneKnock,
+  screech:     playScreech,
   bell:        playBell,
   organOpen:   playOrganOpen,
   shieldUp:    () => playPulpitShield(true),
@@ -2780,7 +2781,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
         touching(this._doppels.filter(d => !d.materialising)) ??
         // Boss hulls and their sub-parts (not while materialising or dying).
         this._bosses.find(boss => boss.vulnerable && !boss.harmless &&
-          (boss.overlaps(this.ship, this.bounds) || touching(boss.parts.filter(p => !p.dead && !p.harmless))));
+          (boss.overlaps(this.ship, this.bounds) || boss.strikes?.(this.ship, this.bounds) || touching(boss.parts.filter(p => !p.dead && !p.harmless))));
       if (hit) {
         // A shot or missile is spent on the ship.
         this._enemyBullets = this._enemyBullets.filter(b => b !== hit);
