@@ -1,5 +1,6 @@
 import { MULLIGAN } from '../config.js';
 import { drawAtWrappedPositions, wrap } from '../utils/canvas.js';
+import { wrappedDelta as delta } from '../utils/collision.js';
 
 // The Mulligan: an armoured hourglass that gives rocks another go. No guns.
 //   hunt      drifts toward the nearest rock it can regrow and, once one is in range, aims
@@ -72,7 +73,7 @@ export class Mulligan {
     const k = this.state === 'beam' ? MULLIGAN.beamDrift : 1; // it all but stops to concentrate
     this.pos.x += this.vel.x * k * dt;
     this.pos.y += this.vel.y * k * dt;
-    wrap(this.pos, bounds.width, bounds.height);
+    wrap(this.pos, bounds);
   }
 
   _nearest(list, bounds) {
@@ -348,14 +349,4 @@ export function drawHourglass(ctx, r, { color, sandColor, up = 0, fill = 1, crac
   if (cracked) for (const line of CRACKS) line.forEach(([x, y], i) => (i ? ctx.lineTo(x * r, y * r) : ctx.moveTo(x * r, y * r)));
   ctx.stroke();
   ctx.restore();
-}
-
-// Shortest toroidal offset from a to b.
-function delta(a, b, bounds) {
-  let x = b.x - a.x, y = b.y - a.y;
-  if (x >  bounds.width  / 2) x -= bounds.width;
-  else if (x < -bounds.width  / 2) x += bounds.width;
-  if (y >  bounds.height / 2) y -= bounds.height;
-  else if (y < -bounds.height / 2) y += bounds.height;
-  return { x, y };
 }

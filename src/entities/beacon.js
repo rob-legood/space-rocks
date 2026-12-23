@@ -81,7 +81,7 @@ export class Beacon {
   update(dt, bounds) {
     this.pos.x += this.vel.x * dt;
     this.pos.y += this.vel.y * dt;
-    wrap(this.pos, bounds.width, bounds.height);
+    wrap(this.pos, bounds);
     const hz = this.sprung ? BEACON.pulseHzMax
       : BEACON.pulseHz + (BEACON.pulseHzMax - BEACON.pulseHz) * this.progress;
     this._pulse += dt * hz;

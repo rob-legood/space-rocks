@@ -25,6 +25,15 @@ import { circlesOverlap } from '../utils/collision.js';
 //   { type: 'warpHostile', kind, at, entry }  warp a hostile in there (flare first)
 //   { type: 'drain', amount }            take `amount` § from the player's bank (it can go
 //                                        negative: debt); the game calls deposit(paid, debt)
+//   { type: 'breakAsteroid', rock }      break a rock as a shot would
+//   { type: 'shake', px }                screen shake
+//   { type: 'protectShip', time }        make the ship invulnerable for at least `time` s
+//   { type: 'raiseWalls', inset, sight?, strays? }  energize the world's edges (src/walls.js)
+//   { type: 'dropWalls', axis? }         'x' or 'y' walls go down; both when omitted
+// A boss with a drawBackdrop(ctx, bounds) or drawOverlay(ctx, bounds) gets it drawn under
+// or over everything in play. A boss or part that is `harmless` doesn't kill the ship on
+// contact. While a boss is `gripping`, it moves the ship itself: the controls and guns are
+// dead, and nothing can kill it.
 //
 // Subclasses override think() (movement and attacks), drawBody(), and the hooks
 // onPhase(), onPartDestroyed() and onDeath(). The base think() is the placeholder
@@ -114,7 +123,7 @@ export class Boss {
         const a = Math.random() * Math.PI * 2;
         const r = Math.sqrt(Math.random()) * this.radius * D.blastSpread;
         const at = { x: this.pos.x + Math.cos(a) * r, y: this.pos.y + Math.sin(a) * r };
-        wrap(at, bounds.width, bounds.height);
+        wrap(at, bounds);
         this._events.push({ type: 'blast', at, radius: this.radius * D.blastScale });
       }
       const keep = Math.pow(D.drag, dt);
@@ -128,7 +137,7 @@ export class Boss {
 
     this.pos.x += this.vel.x * dt;
     this.pos.y += this.vel.y * dt;
-    wrap(this.pos, bounds.width, bounds.height);
+    wrap(this.pos, bounds);
     this._placeParts(bounds);
   }
 
@@ -323,7 +332,7 @@ export class BossPart {
     this.pos.x = boss.pos.x + o.x;
     this.pos.y = boss.pos.y + o.y;
     this.vel = boss.vel;
-    if (bounds) wrap(this.pos, bounds.width, bounds.height);
+    if (bounds) wrap(this.pos, bounds);
   }
 
   outline() {

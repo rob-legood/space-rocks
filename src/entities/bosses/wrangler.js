@@ -2,6 +2,7 @@ import { WRANGLER, ASTEROID, CANVAS } from '../../config.js';
 import { Boss } from '../boss.js';
 import { Asteroid } from '../asteroid.js';
 import { drawAtWrappedPositions, wrap } from '../../utils/canvas.js';
+import { wrappedDelta as delta } from '../../utils/collision.js';
 
 // L5 boss: the asteroid herder (see FUTURE.md / LEVELS.md).
 //  - Herd: `herd` rocks (spawn option, default WRANGLER.herd.count) warp in with it,
@@ -76,7 +77,7 @@ export class Wrangler extends Boss {
     for (let i = 0; i < n; i++) {
       const a = away + (n > 1 ? (i / (n - 1) - 0.5) * H.arc : 0);
       const rock = new Asteroid(this.pos.x + Math.cos(a) * r, this.pos.y + Math.sin(a) * r, H.size);
-      wrap(rock.pos, bounds.width, bounds.height);
+      wrap(rock.pos, bounds);
       rock.vel = { x: this.vel.x, y: this.vel.y };
       rock.wranglerSpawned = true;
       this.emit({ type: 'spawnAsteroid', rock, warp: true });
@@ -162,7 +163,7 @@ export class Wrangler extends Boss {
       const a = this.angle + this._crackBase + ((i + 0.5) / S.rocks) * Math.PI * 2;
       const r = Math.max(oldR - pieceR, this.radius + pieceR * 0.5);
       const rock = new Asteroid(this.pos.x + Math.cos(a) * r, this.pos.y + Math.sin(a) * r, S.rockSize);
-      wrap(rock.pos, bounds.width, bounds.height);
+      wrap(rock.pos, bounds);
       rock.vel = { x: Math.cos(a) * S.rockSpeed + this.vel.x, y: Math.sin(a) * S.rockSpeed + this.vel.y };
       Object.assign(rock, WRANGLER.madeRockLoot);
       rock.wranglerSpawned = true;
@@ -264,7 +265,7 @@ export class Wrangler extends Boss {
     const theta = w.angle0 + w.dir * W.swingArc * k * k; // eases in: wind-up, then snap
     w.rock.pos.x = this.pos.x + Math.cos(theta) * w.r;
     w.rock.pos.y = this.pos.y + Math.sin(theta) * w.r;
-    wrap(w.rock.pos, bounds.width, bounds.height);
+    wrap(w.rock.pos, bounds);
     const omega = w.dir * W.swingArc * 2 * Math.max(k, 0.1) / w.swing;
     w.rock.vel.x = -Math.sin(theta) * omega * w.r + this.vel.x;
     w.rock.vel.y =  Math.cos(theta) * omega * w.r + this.vel.y;
@@ -324,7 +325,7 @@ export class Wrangler extends Boss {
       const a = base + (i / count) * Math.PI * 2;
       const r = this.radius + ASTEROID.sizes.small.radius + 4;
       const rock = new Asteroid(this.pos.x + Math.cos(a) * r, this.pos.y + Math.sin(a) * r, 'small');
-      wrap(rock.pos, bounds.width, bounds.height);
+      wrap(rock.pos, bounds);
       rock.vel = { x: Math.cos(a) * WRANGLER.ventSpeed + this.vel.x, y: Math.sin(a) * WRANGLER.ventSpeed + this.vel.y };
       Object.assign(rock, WRANGLER.madeRockLoot);
       rock.wranglerSpawned = true;
@@ -563,16 +564,6 @@ export class Wrangler extends Boss {
     }
     return pts.map((p, i) => [p, pts[(i + 1) % n]]);
   }
-}
-
-// Shortest toroidal offset from a to b.
-function delta(a, b, bounds) {
-  let dx = b.x - a.x, dy = b.y - a.y;
-  if (dx >  bounds.width  / 2) dx -= bounds.width;
-  else if (dx < -bounds.width  / 2) dx += bounds.width;
-  if (dy >  bounds.height / 2) dy -= bounds.height;
-  else if (dy < -bounds.height / 2) dy += bounds.height;
-  return { x: dx, y: dy };
 }
 
 function dist(d) {

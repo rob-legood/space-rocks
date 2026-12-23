@@ -27,7 +27,7 @@ export class Cargo {
     this.pos.y += this.vel.y * dt;
     this.angle += this.rotVel * dt;
     if (this.hitFlash > 0) this.hitFlash = Math.max(0, this.hitFlash - dt);
-    wrap(this.pos, bounds.width, bounds.height);
+    wrap(this.pos, bounds);
   }
 
   draw(ctx, bounds) {

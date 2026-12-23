@@ -15,7 +15,7 @@ export class Mine {
   update(dt, bounds) {
     this.pos.x += this.vel.x * dt;
     this.pos.y += this.vel.y * dt;
-    wrap(this.pos, bounds.width, bounds.height);
+    wrap(this.pos, bounds);
   }
 
   draw(ctx, bounds) {

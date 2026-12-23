@@ -1,5 +1,6 @@
 import { DRONE } from '../config.js';
 import { drawAtWrappedPositions, wrap } from '../utils/canvas.js';
+import { wrappedDelta } from '../utils/collision.js';
 
 export class Drone {
   constructor(x, y, { hp = DRONE.hp, speed = DRONE.speed, accel = DRONE.accel,
@@ -25,12 +26,7 @@ export class Drone {
 
   update(dt, bounds, shipPos) {
     // Toroidal direction to ship.
-    let dx = shipPos.x - this.pos.x;
-    let dy = shipPos.y - this.pos.y;
-    if (dx >  bounds.width  / 2) dx -= bounds.width;
-    else if (dx < -bounds.width  / 2) dx += bounds.width;
-    if (dy >  bounds.height / 2) dy -= bounds.height;
-    else if (dy < -bounds.height / 2) dy += bounds.height;
+    const { x: dx, y: dy } = wrappedDelta(this.pos, shipPos, bounds);
 
     // Rotate heading toward target at limited turn rate.
     const targetAngle = Math.atan2(dy, dx);
@@ -53,7 +49,7 @@ export class Drone {
     this.pos.x += this.vel.x * dt;
     this.pos.y += this.vel.y * dt;
     if (this.hitFlash > 0) this.hitFlash = Math.max(0, this.hitFlash - dt);
-    wrap(this.pos, bounds.width, bounds.height);
+    wrap(this.pos, bounds);
   }
 
   draw(ctx, bounds) {

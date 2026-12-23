@@ -96,7 +96,7 @@ Platinum (₧) and dilithium (♦) follow the same pattern. The score shows top-
 
 ## Entities
 
-**Where the code lives.** `Game` (`game.js`) is built from four mixins: `withStation` (`station.js`), `withSave` (`save.js`), `withRewind` (`rewind.js`) and `withEffects` (`effects.js`). Their methods run on the same object and share its state; the split only keeps the files readable.
+**Where the code lives.** `Game` (`game.js`) is built from five mixins: `withWalls` (`walls.js`), `withStation` (`station.js`), `withSave` (`save.js`), `withRewind` (`rewind.js`) and `withEffects` (`effects.js`). Their methods run on the same object and share its state; the split only keeps the files readable.
 
 **Resetting.** `_clearField()` is the one place per-level state is initialised. `_resetGame` (which the constructor also uses), `_advanceLevel` and GAME OVER all call it; GAME OVER passes `keepBackdrop` so the rocks, black holes and clouds keep drifting behind the text.
 
@@ -108,6 +108,14 @@ Plain objects, integrated directly in `game.js`: particles, fragments, coins and
 
 **Game feel (`JUICE`, `ROCK_BREAK`).** `splitAsteroid` is where every rock break lands, so its effects live there. It plays the layered `playBang` (all bangs go through one shared compressor, so a big chain thickens instead of clipping). It adds screen shake by `bangSize` to `_shake`, which decays in real time and is applied in `_applyShake` alongside the arena shake. It sets `_hitStop`, which `update()` uses to scale `dt` by `JUICE.hitStop.scale`, in the same way as the boss slow-mo. Every break puffs dust (`_spawnRockDust`). A final break (a rock with no children) also throws sparks and shatters its outline into `_debris` shards (`_spawnRockShatter`); a shard can carry its own `maxAge`. Shots get pitch jitter that grows with fire rate (`_firePitch`), and pickups chime a semitone higher for each one chained within `JUICE.coinChain.window` (`_collectChime`).
 
+## Energized walls
+
+**A mode of the world, not an entity.** `this.bounds.walls` is null, or `{ x, y, inset, sight, strays }` while the left/right (`x`) or top/bottom (`y`) edges are walls. `wrap()`, `wrappedDelta()`, `circlesOverlap()` and `drawAtWrappedPositions()` all read it, so an axis with walls up has no wrap in movement, aiming, collision or drawing. That only works if everything goes through those helpers: never write the "shortest way round" test by hand.
+
+**One bounce pass.** `_updateWalls` (`src/walls.js`, a Game mixin) runs once everything has moved and before the collision passes, and calls `bounceOffWalls` on every array. A new entity array has to be added to its list, or its members will leave the field. `_raiseWalls` / `_dropWalls(axis)` switch it; the Inquisitor does so with `raiseWalls` / `dropWalls` events. `_clearField` drops the walls, GAME OVER included, so the rocks behind the text wrap again.
+
+**The bank sight** (`_bankSightPath`, only when the walls were raised with `sight`) steps an imaginary bullet through the same `wrap` and `bounceOffWalls`, so it can't disagree with a real shot at a target that holds still.
+
 ## Bosses
 
 **One framework, one class per boss.** A `boss` spawn entry names a `BOSS.roster` key. `createBoss` (`src/entities/bosses/index.js`) builds that boss's registered subclass, or the base `Boss` (`src/entities/boss.js`) when it has none. The base class's `think()` is the placeholder behaviour, so every boss level plays before its boss is written. A subclass overrides `think()` (movement and attacks), `drawBody()` and the hooks `onPhase()`, `onPartDestroyed()` and `onDeath()`.
@@ -117,6 +125,10 @@ Plain objects, integrated directly in `game.js`: particles, fragments, coins and
 **Bosses that use the field.** A boss gets `{ target, asteroids, drones, enemies, bombers, bank, bullets, blackholes }` in `think()`. It may steer and reposition asteroid objects it is handed (the Wrangler's tethers and whip do, and the Hollow's reel and suction), and nudge the ship's velocity (the Hollow's suction), but it adds and removes them only through `spawnAsteroid` / `crumbleAsteroids` events. A rock it spawns isn't in the list until the game handles the event, which can be a frame later when the spawn happened during a hit, so the Wrangler treats a rock it made as alive until it has first seen it in the field (`_gone`).
 
 **Hitbox.** Bullets and ramming test the body with `boss.overlaps(obj, bounds)`: a circle of `radius` by default. A long hull overrides it (the Officer's yacht is a capsule along its heading). `radius` stays the bounding size used for drawing, placement and death blasts.
+
+**A boss that takes over the ship.** While `boss.gripping` is true the game leaves the ship to the boss: `Ship.update` and the guns are skipped, walls ignore it, and `_killShip` does nothing (the Inquisitor's beam moves `target.pos` and `target.drawScale` itself). It must let go again, and it waits for a live ship before it grips. A `harmless` boss can be touched safely. `drawBackdrop` and `drawOverlay` draw scenery under and over everything in play (the cathedral, and its doors shutting over the screen while the field is swapped for the nave).
+
+**The Inquisitor's hp** isn't damage taken: `_tally` sets it from the gargoyles and pieces that are left, so the shared bar shows the whole fight. Her loose pieces are ordinary `Asteroid`s with a `piece` kind, and she notices one has been broken when it's missing from `ctx.asteroids`.
 
 **The bank.** A boss can take the player's § with a `drain` event (`amount`): the game takes all of it from `_score`, which can go negative (debt; the HUD shows it red, and pickups pay it off), and calls `boss.deposit(paid, debt)` with how much the bank held and how much became debt (the Officer's takeover beam). Bosses see the bank as `ctx.bank` in `think()`. It buys hostiles with a `warpHostile` event (`kind`, `at`, `entry`), which warps them in through a flare like a delayed spawn. `_spawnHostile` copies the entry's `owner` onto the hostile, so the boss can count its own.
 

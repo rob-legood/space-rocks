@@ -547,17 +547,16 @@ export const LEVELS = [
     id: 25,
     title: 'Level 25: The Inquisitor',
     spawn: [
-      { type: 'stealth', count: 2 },
-      { type: 'bomber', count: 2 },
-      { type: 'large', count: 2 },
-      { type: 'boss', name: 'inquisitor', speed: 25, shotInterval: 1.2, minSpawnTime: 3, maxSpawnTime: 6, hp: 75, size: 190, minCoins: 50, maxCoins: 80, minPlatinum: 12, maxPlatinum: 18, minDilithium: 1, maxDilithium: 3 },
+      { type: 'large', count: 2 }, // swallowed along with the ship
+      // Her cathedral swallows the ship, and she brings no escort: INQUISITOR.
+      { type: 'boss', name: 'inquisitor', minSpawnTime: 3, maxSpawnTime: 6, hp: 60, minCoins: 50, maxCoins: 80, minPlatinum: 12, maxPlatinum: 18, minDilithium: 1, maxDilithium: 3 },
     ],
     storytext: story`
-      Boss fight. The Inquisitor herself is in that flying chapel — yes, the flagship is shaped like a cathedral. In space. With guns where the gargoyles should be. I'm not a designer but this feels like overkill.
+      Boss fight. The Inquisitor's flagship is shaped like a cathedral. In space. With gargoyles. The gargoyles have guns. She's not here to shoot you, Captain. She's here to take you into CUSTODY. The doors open, you go in, you don't come out.
 
       She delivered a sermon over open comms about "the holiness of the audit." It was eleven minutes long. It rhymed in places.
 
-      She says destroying her will be considered "a procedural violation of the highest order." So, yeah. Let's violate procedure.
+      Dr. Penn says it swallows rocks along with the prisoners, and nobody has ever checked what that does to its digestion. If you wake up inside: break the gargoyles. Everything bounces in there, so let the rocks help. Purple ones help the most.
     `,
   },
 
@@ -570,7 +569,7 @@ export const LEVELS = [
       { type: 'enemy', count: 4, speed: 80, shotInterval: 0.9, minSpawnTime: 4, maxSpawnTime: 10, hp: 2 },
     ],
     storytext: story`
-      The Inquisitor's flagship is gone. We pulled SO much dilithium out of the wreckage. ♦♦♦♦ Also: hymnals. Hundreds of them. The crew is using them as drink coasters.
+      Nobody has ever broken out of the Inquisitor's cathedral. You broke out by breaking the cathedral. We pulled SO much dilithium out of the wreckage. ♦♦♦♦ Also: hymnals. Hundreds of them. The crew is using them as drink coasters.
 
       We are now, officially, fugitives. Space Command has put a bounty on the station. The bounty is small. I am offended by how small it is. Did they even read our resume?
 
@@ -1070,6 +1069,7 @@ export const LEVEL_ZERO = {
     // The Hollow: rocks to eat, and a purple one to feed it.
 //    { type: 'boss', name: 'tug', title: 'The Tug', hp: 35, size: 90, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 5, maxCoins: 10 },
 //    { type: 'blackhole', count: 1 },
+//    { type: 'boss', name: 'jailer', title: 'The Jailer', hp: 60, size: 34, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 5, maxCoins: 10 }, // spare boss: FUTURE.md
 //    { type: 'boss', name: 'hollow', title: 'The Hollow', hp: 40, size: 100, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 5, maxCoins: 10, minDilithium: 1, maxDilithium: 1 },
     { type: 'small', count: 10, minSpawnTime: 8, maxSpawnTime: 12 },
     { type: 'medium', count: 3, minSpawnTime: 10, maxSpawnTime: 13 },

@@ -25,6 +25,7 @@ export class Ship {
     this.thrusting = false;
     this.dead = false;
     this.radius = SHIP.size * 0.7;
+    this.drawScale = 1; // shrinks while a boss drags it off (the Inquisitor)
   }
 
   update(dt, input, bounds, thrustAccel = SHIP.thrustAccel) {
@@ -56,7 +57,7 @@ export class Ship {
     this.pos.y += this.vel.y * dt;
 
     // Toroidal wrap
-    wrap(this.pos, bounds.width, bounds.height);
+    wrap(this.pos, bounds);
   }
 
   static explode(ship, config) {
@@ -95,7 +96,7 @@ export class Ship {
   }
 
   draw(ctx) {
-    const transform = { x: this.pos.x, y: this.pos.y, angle: this.angle };
+    const transform = { x: this.pos.x, y: this.pos.y, angle: this.angle, scale: this.drawScale };
 
     // Flame first so the ship outline draws on top
     if (this.thrusting && Math.random() > 0.3) {

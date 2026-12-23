@@ -25,7 +25,7 @@ import { Shield } from './entities/shield.js';
 import { Wormhole } from './entities/wormhole.js';
 import { Starfield } from './entities/starfield.js';
 import { Input } from './input.js';
-import { circlesOverlap } from './utils/collision.js';
+import { circlesOverlap, wrappedDelta } from './utils/collision.js';
 import { drawAtWrappedPositions, drawPolygon, wrap } from './utils/canvas.js';
 import {
   playFire, playBang, playExplosion, playEnemyExplosion, playHit, playShieldHit, playShieldPop, playShieldBounce,
@@ -39,12 +39,14 @@ import {
   playCoinDrain, playDebtStamp, playDebtTick, startThrust, stopThrust,
   playRewindLock, playRewindTick, playRegrown, playMulliganOpen, playMulliganDestroy,
   playMulliganBurnout, playMulliganFizzle,
+  playDoorsClose, playStoneKnock, playBell, playHymnNote, playSermon, playOrganOpen, playPulpitShield,
 } from './audio.js';
 import { playMusic, stopMusic, setMusicLevel, hasTrack } from './music.js';
 import { withStation, LAUNCH_DOOR } from './station.js';
 import { withEffects } from './effects.js';
 import { withRewind } from './rewind.js';
 import { withSave } from './save.js';
+import { withWalls } from './walls.js';
 
 // Sounds a boss can ask for with an { type: 'sfx', name, args? } event.
 const BOSS_SOUNDS = {
@@ -67,6 +69,14 @@ const BOSS_SOUNDS = {
   beamLock:    playBeamLock,
   kaching:     playKaching,
   debtStamp:   playDebtStamp,
+  doorsClose:  playDoorsClose,
+  hymnNote:    playHymnNote,
+  sermon:      playSermon,
+  stoneKnock:  playStoneKnock,
+  bell:        playBell,
+  organOpen:   playOrganOpen,
+  shieldUp:    () => playPulpitShield(true),
+  shieldDown:  () => playPulpitShield(false),
 };
 
 // Spawn types _placeEntry builds besides asteroid sizes (enemy and boss always go through the pending queue).
@@ -74,7 +84,7 @@ const BOSS_SOUNDS = {
 const WARP_IN_TYPES = ['stealth', 'drone', 'bomber', 'doppel', 'mulligan'];
 const PLACED_TYPES = ['cargo', 'salvage', 'mine', 'comet', 'blackhole', 'plasmacloud', 'beacon', 'civilian', 'stealth', 'drone', 'bomber', 'doppel', 'mulligan'];
 
-export class Game extends withStation(withRewind(withSave(withEffects(class {})))) {
+export class Game extends withStation(withRewind(withSave(withWalls(withEffects(class {}))))) {
   // opts.startLevel: begin every new game on this level (dev/testing; see main.js).
   constructor(canvas, { startLevel } = {}) {
     super();
@@ -242,7 +252,11 @@ export class Game extends withStation(withRewind(withSave(withEffects(class {}))
     ctx.restore();
   }
 
+  // A boss is moving the ship itself: no controls, no guns, no dying (the Inquisitor's beam).
+  _shipGripped() { return this._bosses.some(b => b.gripping && !b.dying); }
+
   _killShip() {
+    if (this._shipGripped()) return;
     stopThrust();
     stopSalvageHum();
     this._wasThrusting = false;
@@ -299,6 +313,9 @@ export class Game extends withStation(withRewind(withSave(withEffects(class {}))
       this._shake        = 0;    // px of rock-break screen shake, decaying (JUICE.shake)
       this._shakeT       = 0;    // shake clock (freezes while paused)
     }
+    this.ship.drawScale      = 1;
+    this.bounds.walls        = null; // energized walls (src/walls.js)
+    this._wallZaps           = [];   // flares where something hit one
     // Hostiles and what they fire
     this._enemies            = [];
     this._enemyBullets       = [];
@@ -422,11 +439,7 @@ export class Game extends withStation(withRewind(withSave(withEffects(class {}))
   // Steer `item` toward `target` when it is within `radius` (shortest toroidal path),
   // faster as it closes in.
   _pullToward(item, target, radius, baseSpeed, dt) {
-    let dx = target.x - item.pos.x;
-    let dy = target.y - item.pos.y;
-    const w = this.bounds.width, h = this.bounds.height;
-    if (dx >  w / 2) dx -= w; else if (dx < -w / 2) dx += w;
-    if (dy >  h / 2) dy -= h; else if (dy < -h / 2) dy += h;
+    const { x: dx, y: dy } = this._wrappedDelta(item.pos, target);
     const dist = Math.hypot(dx, dy);
     if (dist >= radius || dist < 1e-3) return;
     const closeness = 1 - dist / radius;
@@ -710,7 +723,7 @@ export class Game extends withStation(withRewind(withSave(withEffects(class {}))
     const pull = 1 - Math.pow(1 - t, WORMHOLE.exitPullPower);
     this.ship.pos.x = this._exitFrom.x + this._exitDelta.x * pull;
     this.ship.pos.y = this._exitFrom.y + this._exitDelta.y * pull;
-    wrap(this.ship.pos, this.bounds.width, this.bounds.height);
+    wrap(this.ship.pos, this.bounds);
     if (this._exitTimer >= WORMHOLE.exitDuration) {
       this._advanceLevel();
     }
@@ -758,7 +771,7 @@ export class Game extends withStation(withRewind(withSave(withEffects(class {}))
       f.pos.y += f.vel.y * dt;
       f.angle += f.rotVel * dt;
       f.age += dt;
-      wrap(f.pos, this.bounds.width, this.bounds.height);
+      wrap(f.pos, this.bounds);
     }
     // Fragments persist until the game-over screen is dismissed.
 
@@ -852,6 +865,7 @@ export class Game extends withStation(withRewind(withSave(withEffects(class {}))
   }
 
   _renderHUD(ctx) {
+    this._renderHudPlates(ctx);
     ctx.save();
     ctx.strokeStyle = CANVAS.stroke;
     ctx.lineWidth = CANVAS.lineWidth;
@@ -1136,7 +1150,7 @@ export class Game extends withStation(withRewind(withSave(withEffects(class {}))
         if (a.travel >= a.reach * 2) {
           const rock = a.rock;
           rock.pos = { x: a.pos.x + Math.cos(a.angle) * (a.travel - a.reach), y: a.pos.y + Math.sin(a.angle) * (a.travel - a.reach) };
-          wrap(rock.pos, this.bounds.width, this.bounds.height);
+          wrap(rock.pos, this.bounds);
           // Clear of the rift: it turns solid, unless the ship sits where it would land.
           if (this.ship.dead || !circlesOverlap(rock, this.ship, this.bounds)) {
             rock.vel = { x: Math.cos(a.angle) * a.speed, y: Math.sin(a.angle) * a.speed };
@@ -1472,7 +1486,7 @@ export class Game extends withStation(withRewind(withSave(withEffects(class {}))
           b.vel.y -= 2 * dot * ny;
           b.pos.x = o.pos.x + nx * (r + b.radius + 1);
           b.pos.y = o.pos.y + ny * (r + b.radius + 1);
-          wrap(b.pos, this.bounds.width, this.bounds.height);
+          wrap(b.pos, this.bounds);
         } else {
           b.dead = true;
           this._absorbByShield(o, b.damage, b.pos);
@@ -1508,7 +1522,7 @@ export class Game extends withStation(withRewind(withSave(withEffects(class {}))
       }
       this.ship.pos.x = o.pos.x + nx * (r + this.ship.radius + 1);
       this.ship.pos.y = o.pos.y + ny * (r + this.ship.radius + 1);
-      wrap(this.ship.pos, this.bounds.width, this.bounds.height);
+      wrap(this.ship.pos, this.bounds);
       s.ramCooldown = R.cooldown;
       playShieldBounce();
       this._absorbByShield(o, R.damage, this.ship.pos);
@@ -1750,6 +1764,21 @@ export class Game extends withStation(withRewind(withSave(withEffects(class {}))
       case 'loot':
         this._spawnResources(ev.at, ev.loot);
         break;
+      case 'raiseWalls':
+        this._raiseWalls({ inset: ev.inset, sight: ev.sight, strays: ev.strays });
+        break;
+      case 'breakAsteroid':
+        if (this.asteroids.includes(ev.rock)) this.splitAsteroid(ev.rock);
+        break;
+      case 'shake':
+        this._shake = Math.max(this._shake, Math.min(JUICE.shake.max, ev.px));
+        break;
+      case 'protectShip':
+        this._invulnTimer = Math.max(this._invulnTimer, ev.time);
+        break;
+      case 'dropWalls':
+        this._dropWalls(ev.axis);
+        break;
       case 'removeBlackhole':
         // Crushed into a dying boss's core (the Tug): gone with a flash.
         this._blackholes = this._blackholes.filter(bh => bh !== ev.hole);
@@ -1870,7 +1899,7 @@ export class Game extends withStation(withRewind(withSave(withEffects(class {}))
           x: b.pos.x + Math.cos(angle) * BEACON.waveRadius,
           y: b.pos.y + Math.sin(angle) * BEACON.waveRadius,
         };
-        wrap(p, this.bounds.width, this.bounds.height);
+        wrap(p, this.bounds);
         const d = this._wrappedDelta(this.ship.pos, p);
         if (Math.hypot(d.x, d.y) >= BEACON.waveMinShipDist) break;
         angle += 0.4;
@@ -1995,13 +2024,7 @@ export class Game extends withStation(withRewind(withSave(withEffects(class {}))
 
   // Shortest toroidal offset from a to b.
   _wrappedDelta(a, b) {
-    let x = b.x - a.x;
-    let y = b.y - a.y;
-    if (x >  this.bounds.width  / 2) x -= this.bounds.width;
-    if (x < -this.bounds.width  / 2) x += this.bounds.width;
-    if (y >  this.bounds.height / 2) y -= this.bounds.height;
-    if (y < -this.bounds.height / 2) y += this.bounds.height;
-    return { x, y };
+    return wrappedDelta(a, b, this.bounds);
   }
 
   // --- Collision passes shared by several kinds of thing ------------------------
@@ -2185,7 +2208,8 @@ export class Game extends withStation(withRewind(withSave(withEffects(class {}))
     const cooldown = this._getUpgradeValue('rechargeCooldown');
     const wantFire = this.input.fire || this._fireBuffer > 0;
     let playerFired = false; // echo doppels replay this
-    if (!this.ship.dead && wantFire && this._fireTimer >= cooldown && !this._inPlasma) {
+    const gripped = this._shipGripped();
+    if (!this.ship.dead && !gripped && wantFire && this._fireTimer >= cooldown && !this._inPlasma) {
       playerFired = true;
       this.bullets.push(new Bullet(this.ship));
       playFire(this._firePitch(cooldown));
@@ -2209,6 +2233,10 @@ export class Game extends withStation(withRewind(withSave(withEffects(class {}))
         this.ship.dead    = false;
         this._invulnTimer = INVULN.invulnDuration;
       }
+    } else if (gripped) {
+      this.ship.thrusting = false;
+      if (this._wasThrusting) stopThrust();
+      this._wasThrusting = false;
     } else {
       this.ship.update(dt, this.input, this.bounds, this._getUpgradeValue('thrustAccel'));
       const nowThrusting = this.ship.thrusting;
@@ -2259,12 +2287,7 @@ export class Game extends withStation(withRewind(withSave(withEffects(class {}))
     for (const bh of this._blackholes) {
       bh.update(dt);
       if (!this.ship.dead && this._invulnTimer <= 0 && !bh.inert && this._state === 'playing') {
-        let dx = bh.pos.x - this.ship.pos.x;
-        let dy = bh.pos.y - this.ship.pos.y;
-        if (dx >  this.bounds.width  / 2) dx -= this.bounds.width;
-        if (dx < -this.bounds.width  / 2) dx += this.bounds.width;
-        if (dy >  this.bounds.height / 2) dy -= this.bounds.height;
-        if (dy < -this.bounds.height / 2) dy += this.bounds.height;
+        const { x: dx, y: dy } = wrappedDelta(this.ship.pos, bh.pos, this.bounds);
         const rawDist = Math.hypot(dx, dy);
         if (rawDist < BLACKHOLE.killRadius) {
           this._killShip();
@@ -2389,7 +2412,7 @@ export class Game extends withStation(withRewind(withSave(withEffects(class {}))
           const a = base + (i / n) * Math.PI * 2;
           const p = { x: d.pos.x + Math.cos(a) * DOPPEL.boss.printOffset,
                       y: d.pos.y + Math.sin(a) * DOPPEL.boss.printOffset };
-          wrap(p, this.bounds.width, this.bounds.height);
+          wrap(p, this.bounds);
           this._spawnHostile('doppel', p.x, p.y, { hp: DOPPEL.boss.printHp, minCoins: 0, maxCoins: 0, minPlatinum: 0, maxPlatinum: 0 });
         }
         playWarpIn();
@@ -2424,12 +2447,7 @@ export class Game extends withStation(withRewind(withSave(withEffects(class {}))
     // Missiles: home toward ship, age out.
     for (const m of this._missiles) {
       if (m.dead) continue;
-      let dx = this.ship.pos.x - m.pos.x;
-      let dy = this.ship.pos.y - m.pos.y;
-      if (dx >  this.bounds.width  / 2) dx -= this.bounds.width;
-      else if (dx < -this.bounds.width  / 2) dx += this.bounds.width;
-      if (dy >  this.bounds.height / 2) dy -= this.bounds.height;
-      else if (dy < -this.bounds.height / 2) dy += this.bounds.height;
+      const { x: dx, y: dy } = wrappedDelta(m.pos, this.ship.pos, this.bounds);
       const targetAngle = Math.atan2(dy, dx);
       let diff = targetAngle - m.angle;
       while (diff >  Math.PI) diff -= Math.PI * 2;
@@ -2445,7 +2463,7 @@ export class Game extends withStation(withRewind(withSave(withEffects(class {}))
       m.pos.x += m.vel.x * dt;
       m.pos.y += m.vel.y * dt;
       m.age   += dt;
-      wrap(m.pos, this.bounds.width, this.bounds.height);
+      wrap(m.pos, this.bounds);
       if (m.age >= BOMBER.missile.maxAge) {
         m.dead = true;
         this._spawnMissileParticles(m.pos);
@@ -2464,9 +2482,13 @@ export class Game extends withStation(withRewind(withSave(withEffects(class {}))
       b.distanceTraveled += Math.hypot(dx, dy);
       b.pos.x += dx;
       b.pos.y += dy;
-      wrap(b.pos, this.bounds.width, this.bounds.height);
+      wrap(b.pos, this.bounds);
       if (b.age >= b.maxAge || b.distanceTraveled >= b.maxDistance) b.dead = true;
     }
+    this._enemyBullets = this._enemyBullets.filter(b => !b.dead);
+
+    // Energized walls: whatever reached one bounces off it.
+    this._updateWalls(dt);
     this._enemyBullets = this._enemyBullets.filter(b => !b.dead);
 
     // Enemy bullets vs free civilians.
@@ -2654,7 +2676,7 @@ export class Game extends withStation(withRewind(withSave(withEffects(class {}))
         item.pos.y    += item.vel.y * dt;
         item.rotAngle += item.rotVel * dt;
         item.age      += dt;
-        wrap(item.pos, this.bounds.width, this.bounds.height);
+        wrap(item.pos, this.bounds);
       }
     }
 
@@ -2748,6 +2770,7 @@ export class Game extends withStation(withRewind(withSave(withEffects(class {}))
         touching(this.asteroids) ??
         touching(this._salvage) ?? // a wreck's hull is solid, and survives the ram
         touching(this._enemyBullets) ??
+        touching(this._strayBullets()) ?? // their own ricochets
         touching(this._enemies) ??
         touching(this._drones) ??
         touching(this._stealth) ?? // even while cloaked
@@ -2756,12 +2779,13 @@ export class Game extends withStation(withRewind(withSave(withEffects(class {}))
         touching(this._mulligans) ??
         touching(this._doppels.filter(d => !d.materialising)) ??
         // Boss hulls and their sub-parts (not while materialising or dying).
-        this._bosses.find(boss => boss.vulnerable &&
-          (boss.overlaps(this.ship, this.bounds) || touching(boss.parts.filter(p => !p.dead))));
+        this._bosses.find(boss => boss.vulnerable && !boss.harmless &&
+          (boss.overlaps(this.ship, this.bounds) || touching(boss.parts.filter(p => !p.dead && !p.harmless))));
       if (hit) {
         // A shot or missile is spent on the ship.
         this._enemyBullets = this._enemyBullets.filter(b => b !== hit);
         this._missiles     = this._missiles.filter(m => m !== hit);
+        this.bullets       = this.bullets.filter(b => b !== hit);
         this._killShip();
       }
     }
@@ -2887,6 +2911,9 @@ export class Game extends withStation(withRewind(withSave(withEffects(class {}))
     this._applyShake(ctx);
     this.starfield.draw(ctx, this._starZoom());
     this._applyCamera(ctx);
+    for (const b of this._bosses) b.drawBackdrop?.(ctx, this.bounds); // the Inquisitor's cathedral
+    this._renderWalls(ctx);
+    this._renderBankSight(ctx);
     for (const pc of this._plasmaClouds) pc.draw(ctx, this.bounds);
 
     ctx.strokeStyle = CANVAS.stroke;
@@ -3254,6 +3281,7 @@ export class Game extends withStation(withRewind(withSave(withEffects(class {}))
       this._exitWormhole.draw(ctx, 1);
     }
 
+    for (const b of this._bosses) b.drawOverlay?.(ctx, this.bounds);
     ctx.restore(); // world camera
     this._renderHUD(ctx);
     this._captureTape();

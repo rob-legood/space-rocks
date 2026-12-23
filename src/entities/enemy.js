@@ -26,7 +26,7 @@ export class Enemy {
     this.pos.y += this.vel.y * dt;
     if (this.hitFlash > 0) this.hitFlash = Math.max(0, this.hitFlash - dt);
     this.shotTimer -= dt;
-    wrap(this.pos, bounds.width, bounds.height);
+    wrap(this.pos, bounds);
   }
 
   // Returns a new enemy-bullet plain object if the shot timer fired, else null.

@@ -113,7 +113,7 @@ Its bullets and hull kill the ship. **Bosses block level completion** until the 
 
 | Boss option      | Type   | Default         | Description                                         |
 |------------------|--------|-----------------|-----------------------------------------------------|
-| `name`           | string | —               | `BOSS.roster` key: `wrangler`, `hollow`, `tug`, `officer`, `inquisitor`, `maxim`, `queen`, `architect`, `truth` |
+| `name`           | string | —               | `BOSS.roster` key: `wrangler`, `hollow`, `tug`, `officer`, `inquisitor`, `maxim`, `queen`, `architect`, `truth`, or the spare `jailer` |
 | `title`          | string | level title     | Name on the HP bar and banners                      |
 | `count`          | number | 1               | Number of bosses to schedule                        |
 | `hp`             | number | 50              | Hit points                                          |
@@ -169,6 +169,22 @@ Its bullets and hull kill the ship. **Bosses block level completion** until the 
 - **Payback:** § spilled from the vault come off what it owes first. When it dies it pays back whatever it still owes × `interest` (1.5), plus **exactly** the debt it booked (no interest, however the vault was spent, so debt can't be farmed), on top of its normal loot. The payback comes as coins, with part of it as platinum above `payoutMaxCoins`. Debt never fills the vault.
 - **Contact:** touching the hull or a part kills the ship.
 - **Music:** `bossOfficer` (lounge funk), switching to `bossOfficerHostile` at 66% and `bossOfficerLiquidation` at 33% (SONGS.md).
+
+**The Inquisitor** (`name: 'inquisitor'`, L25; `src/entities/bosses/inquisitor.js`, tunables in `INQUISITOR`, `CATHEDRAL` and `WALLS`): her flagship is a cathedral, and the fight has two halves: break out of it, then stop her rebuilding it. The entry's `size`, `speed` and `shotInterval` are ignored.
+- **Swallowed:** the cathedral materialises, its doors open, and a tractor beam reels in the ship and every rock (`beam.time`, 2.4 s). The player has no controls and can't be hurt. The doors shut over the screen and open on the nave.
+- **Inside:** the walls are energized: nothing wraps, everything bounces, missiles explode on them. The ship is thrown back unharmed. Bullets ricochet once with 460 px of fresh range; the player's hit for ×2 after a bounce, and never hurt the player here.
+- **Gargoyles:** eight (5 hp each). They sing the hymn (`hymn.notes`): each note lights one gargoyle's eyes, and two beats later it fires at the ship. At most 2 are lit at once, and with fewer than 5 left only half the notes are sung. Touching one is safe.
+- **Rocks as ammo:** a rock bouncing into a gargoyle damages it by size (`gargoyle.rockDamage`: small 2, medium 3, large 5). A purple rock going off does 4 to every gargoyle within 330 px.
+- **The doors:** she keeps swallowing. Every 4.5 s a door in a wall away from the ship glows for 1.2 s, then a rock comes in: first the ones from the field, then medium ones, every third one purple. At most 5 rocks at a time, 14 per fight.
+- **Sick:** a wall whose two gargoyles are gone goes dark and cracks. When the last one breaks, the nave heaves and throws the ship out of the front doors (safe for 2.5 s after). Rocks still inside are pulverised for a few coins.
+- **Outside:** the cathedral bursts into 10 pieces: 4 towers, 3 walls, the doors, the rose window and the bell. Two are still docked to her. She reels in 2 loose pieces at a time (3 once 5 are left). A docked tower shoots; the rest are armour. A piece the player breaks, loose or docked, is gone for good.
+- **Her pulpit** shrugs off shots while any piece is left, but a hit breaks her lines and stops her pulling for 1.4 s (at most every 4 s or so). Breaking the bell stuns her for 4 s.
+- **Rebuilt:** if every piece that's left is docked (3 or more), they gain 1 hp and she moves and shoots faster for the rest of the fight.
+- **Bare:** with no pieces left she runs, and 6 hits finish her.
+- **HP bar:** the whole fight: gargoyles are the first half, pieces most of the second.
+- **Music:** `bossInquisitor` (not written yet; it plays `enemy` until it is).
+
+**The Jailer** (`name: 'jailer'`; `src/entities/bosses/jailer.js`, tunables in `JAILER`): a spare boss, in no campaign level. It is the first version of the Inquisitor; see FUTURE.md, *Spare boss abilities*.
 
 **Doppel entries**: a printed copy of the player's ship, drawn in yellow. It uses the player's ship physics and the player's current THRUST POWER and RECHARGE SPEED upgrade values, so it keeps pace as the player upgrades. It materialises over `DOPPEL.warpInDuration`, facing the way the player faces (immune and harmless while a ring collapses onto it), then runs in one of two modes:
 - **Echo** (translucent, dashed outline): it records the player's left, right and thrust inputs and replays them `echoDelay` seconds later, firing exactly when the player fired. It flies the player's own arc, so the player can bait it into rocks or into their own crossfire.
@@ -280,7 +296,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 ## Current levels
 
-> **Boss behaviours are placeholders.** Every fifth level is a named boss fight: a `boss` entry with the shared HP bar, taunts and death sequence. So far L5's (the Wrangler), L10's (the Hollow), L15's (the Tug), L20's (the Acquisitions Officer) and L40's (the doppel Original) have their own behaviour. The others use the base `Boss` placeholder behaviour (drift and shoot) until their class is built (FUTURE.md, *Bosses*).
+> **Boss behaviours are placeholders.** Every fifth level is a named boss fight: a `boss` entry with the shared HP bar, taunts and death sequence. So far L5's (the Wrangler), L10's (the Hollow), L15's (the Tug), L20's (the Acquisitions Officer), L25's (the Inquisitor) and L40's (the doppel Original) have their own behaviour. The others use the base `Boss` placeholder behaviour (drift and shoot) until their class is built (FUTURE.md, *Bosses*).
 
 ### Act I — Last Captain Standing (L1–L10)
 
@@ -344,7 +360,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 | 22    | Stand Up           | 3 large · 2 dangerous (1 rifts in at 10–16 s) · 3 enemies (hp 2, spawns 6–12 s)           |
 | 23    | Marshals           | 2 large · 2 stealth · 3 enemies (hp 2, spawns 6–12 s)                                     |
 | 24    | The Vanguard       | 2 large · 2 stealth · 1 bomber · 4 enemies (hp 2, spawns 5–10 s)                          |
-| 25    | The Inquisitor     | 2 stealth · 2 bomber · 2 large · **boss** (hp 75, spawns 3–6 s, drops 50–80 coins + 12–18 ₧)|
+| 25    | The Inquisitor     | 2 large · **boss** (hp 60, spawns 3–6 s, drops 50–80 coins + 12–18 ₧)|
 | 26    | Wanted             | 3 large (1 rifts in at 12–18 s) · 4 enemies (hp 2, spawns 4–10 s)                          |
 | 27    | The Underground    | 2 large · 2 salvage · 1 civilian · 1 stealth                                               |
 | 28    | Off the Grid       | 3 large (1 rifts in at 10–16 s) · 2 dangerous · 4 mine                                     |
@@ -353,7 +369,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 **Notes:**
 - L23 introduces stealth enemies (not yet implemented; cloak between shots).
-- L25 is the Act III boss fight — The Inquisitor.
+- L25 is the Act III boss fight — The Inquisitor. Her cathedral swallows the ship: break the gargoyles to be thrown out, then break the pieces before she rebuilds it.
 - L28 introduces mine hazards (DONE — slow-drifting, shockwave on contact or shot).
 - L30 is the Act III climax boss — Admiral Maxim.
 

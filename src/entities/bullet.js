@@ -1,4 +1,4 @@
-import { BULLET, SHIP } from '../config.js';
+import { BULLET, SHIP, WALLS } from '../config.js';
 import { add, scale, fromAngle } from '../utils/vector.js';
 import { wrap } from '../utils/canvas.js';
 
@@ -21,7 +21,7 @@ export class Bullet {
     this.distanceTraveled += Math.hypot(dx, dy);
     this.pos.x += dx;
     this.pos.y += dy;
-    wrap(this.pos, bounds.width, bounds.height);
+    wrap(this.pos, bounds);
 
     if (this.age >= BULLET.maxAge || this.distanceTraveled >= BULLET.maxDistance) {
       this.dead = true;
@@ -29,8 +29,11 @@ export class Bullet {
   }
 
   draw(ctx) {
+    ctx.save();
+    if (this.banked) ctx.fillStyle = WALLS.bullet.color; // off a wall (src/walls.js)
     ctx.beginPath();
-    ctx.arc(this.pos.x, this.pos.y, BULLET.radius, 0, Math.PI * 2);
+    ctx.arc(this.pos.x, this.pos.y, this.banked ? WALLS.bullet.radius : BULLET.radius, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
   }
 }

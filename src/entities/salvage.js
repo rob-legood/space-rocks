@@ -97,7 +97,7 @@ export class Salvage {
     this.pos.y += this.vel.y * dt;
     this.angle += this.rotVel * dt;
     this._blink += dt * SALVAGE.coreBlinkHz;
-    wrap(this.pos, bounds.width, bounds.height);
+    wrap(this.pos, bounds);
   }
 
   draw(ctx, bounds) {

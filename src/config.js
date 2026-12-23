@@ -973,11 +973,44 @@ export const BOSS = {
         { at: 0.33, taunt: 'LIQUIDATION SALE. EVERYTHING MUST GO.', music: 'bossOfficerLiquidation' },
       ],
     },
-    inquisitor: { color: '#f6c', music: 'bossInquisitor' },
+    inquisitor: {
+      color:   '#f6c',
+      music:   'bossInquisitor',
+      arrival: 'The audit is holy. The audit is just. Come inside. (You may not adjust.)',
+      defeat:  'This is... a procedural... violation...',
+      inside:  'Welcome, sinner. Please be seated. The choir will see you now.',
+      // As each wall falls silent.
+      walls: [
+        'Do NOT bounce the exhibits!',
+        'That was a HISTORIC wall! It had a plaque!',
+        'I feel... unwell. Did somebody swallow a purple one?',
+      ],
+      sick:    'Oh no. Oh no no no. Everybody OUT.',
+      bell:    'NOT THE BELL! It\'s... so... LOUD...',
+      rebuilt: 'Inspected. Approved. REASSEMBLED.',
+      bare:    'That was the last of my cathedral. I would like to speak to your manager.',
+      phases: [
+        { at: 0.5, taunt: 'My CATHEDRAL! While one stone stands, so do I. Come back here, stones!' },
+      ],
+    },
     maxim:      { color: '#8cf', music: 'bossMaxim' },
     queen:      { color: '#c6f', music: 'bossQueen' },
     architect:  { color: '#6fc', music: 'bossArchitect' },
     truth:      { color: '#fff', music: 'bossTruth', title: 'The Truth Engine' },
+    // Spare bosses, not in the campaign (FUTURE.md, "Spare boss abilities").
+    jailer: {
+      color:   '#f6c',
+      title:   'The Jailer',
+      music:   'bossInquisitor',
+      arrival: 'The audit is holy. The audit is just. The doors are now closed, in accordance with trust.',
+      defeat:  'This is... a procedural... violation...',
+      organ:   'That organ was LOAD-BEARING!',            // the first organ breaks
+      organs:  'My walls! Those were inspected in SPRING!', // ... and the second
+      phases: [
+        { at: 0.66, taunt: 'You mock the choir? Then hear it louder. Let the organs play, in alphabetical order.' },
+        { at: 0.33, taunt: 'EXCOMMUNICATED! In triplicate!' },
+      ],
+    },
   },
 };
 
@@ -1329,6 +1362,238 @@ export const TUG = {
     ventAlpha: 0.15,
     inner:     0.6,  // × ring radius: where inbound motes vanish and outbound ones appear
   },
+};
+
+// Energized walls (src/walls.js): the world's edges stop wrapping and everything bounces.
+// The L25 Inquisitor raises them; any level or mode could.
+export const WALLS = {
+  inset:      34,       // px from the world's edge to a wall's face, when the raiser gives none
+  color:      '#7df',
+  pushSpeed:  260,      // px/s something caught inside a rising wall is pushed out at
+  slamShake:  9,        // px of screen shake as walls go up or down
+  glowWidth:  7,        // px
+  glowAlpha:  0.18,
+  arcWidth:   1.5,
+  arcAlpha:   0.85,
+  arcStep:    16,       // px between the current's kinks
+  arcJitter:  3.5,      // px
+  ship: {
+    restitution: 0.6,   // share of its speed into the wall the ship keeps
+    minKick:     150,   // px/s it is thrown back at, at least
+    sparks:      12,
+    shake:       3,     // px
+  },
+  zap:  { life: 0.3, radius: 22, width: 2, sparks: 2 }, // flare where something hit
+  bullet: {
+    bounces:    1,      // ricochets before a shot is spent (the player's and theirs)
+    range:      460,    // px of range after a bounce
+    damageMult: 2,      // a banked shot hits this much harder
+    armTime:    0.15,   // s after the bounce before the player's own shot can hit them (raised with `strays`)
+    color:      '#fd6', // the player's banked shots
+    radius:     3,      // drawn radius px
+  },
+  hudPlate: 'rgba(0,0,0,0.75)', // behind the HUD text that sits over the top wall
+  // Dotted line showing where a shot would go, bounce included, while walls raised with `sight` are up.
+  sight: {
+    step:      4,       // px per simulated step
+    every:     4,       // a dot every this many steps
+    maxDots:   400,     // cap on steps
+    dot:       1.8,     // px
+    color:     '#9cf',
+    alpha:     0.65,
+    hurtColor: '#6f9',  // the shot would hurt the boss
+    hurtAlpha: 0.9,
+    endRadius: 6,       // px: ring where it meets the boss
+  },
+};
+
+// The inside of the Inquisitor's cathedral (src/entities/bosses/cathedral.js).
+export const CATHEDRAL = {
+  inset:       34,    // px: depth of the masonry, and where its energized walls stand
+  closeTime:   2.6,   // s the Jailer's walls take to slide in
+  fallTime:    1.5,   // s fallen walls take to drift apart (keep ≤ BOSS.death.duration)
+  bay:         100,   // px: roughly one bay of the walls
+  stoneColor:  '#86789a',
+  stoneFill:   '#0d0a14',
+  glass:       ['#f6c', '#fd6', '#6cf', '#a7f', '#6fb'],
+  glassAlpha:  0.5,
+  floorRadius: 300,
+  floorAlpha:  0.13,
+  floorSpin:   0.03,  // rad/s
+  closeFrom:   70,    // px outside the arena the walls slide in from
+  fallDrift:   110,   // px they drift out as they fall
+  fallTilt:    0.05,  // rad
+  fallSpread:  0.12,  // share the bays move apart
+  fallTwist:   0.5,   // rad each bay turns
+  window:      { color: '#f6c', radius: 0.4, spin: 0.6, pulse: 5 }, // rose window in the pulpit's back; radius × its own
+  darkGlass:   0.85,  // share of the glass's light lost once a wall goes dark
+  crackColor:  '#f6c',
+};
+
+// L25 boss (src/entities/bosses/inquisitor.js): her cathedral swallows the ship; break the
+// gargoyles inside to be thrown out, then stop her rebuilding it. Taunts: BOSS.roster.inquisitor.
+export const INQUISITOR = {
+  // --- swallowed ---
+  facade: {
+    radius:   190,    // px, the cathedral seen from outside
+    at:       0.34,   // its centre down the field (fraction of the height)
+    openTime: 1.0,    // s the doors take to open
+    hitScale: 0.6,    // × radius that stops shots
+  },
+  beam: {
+    time:      2.4,   // s to reel the ship in
+    spins:     1.5,   // turns the ship makes on the way
+    shrink:    0.3,   // the ship's drawn size at the doors
+    rockSpeed: 420,   // px/s every rock is drawn in at
+    rockSteer: 2.5,   // per s
+    alpha:     0.2,
+    gulp:      70,    // px from the doorway at which a rock is swallowed
+    color:     '#fd6',
+    nearWidth: 34, farWidth: 26, // px half-widths, at the doors and at the ship
+    rings:     5,
+    ringRate:  1.2,   // per s
+  },
+  swallow: {
+    shut: 0.6, dark: 0.5, open: 0.8, // s: the doors close over the screen, stay shut, open on the nave
+    shipFrom: 130,    // px above the bottom edge the ship starts at
+    grace:    2,      // s of invulnerability after the doors open
+    bands:    4,      // iron bands across each door
+  },
+  // --- inside ---
+  // Semitones above the root, null = rest. Each note is a gargoyle's shot.
+  hymn: {
+    first:     2,     // s before the first note
+    beat:      0.5,   // s
+    tellBeats: 2,     // beats its eyes glow before it fires
+    maxVoices: 2,     // gargoyles lit at once
+    fullChoir: 5,     // fewer than this: only half the notes are sung
+    shotSpeed: 165,   // px/s
+    notes: [0, null, 7, null, 5, 3, null, null, 3, null, 10, null, 8, 7, null, null],
+  },
+  gargoyle: {
+    at:         [0.25, 0.75], // spots along each wall (fractions of its length)
+    radius:     17,
+    hp:         5,
+    color:      '#b9c',
+    eyeColor:   '#f6c',
+    shotColor:  '#f8a',
+    rockDamage: { tiny: 1, small: 2, medium: 3, large: 5, massive: 5, fragile: 2, dangerous: 5 }, // from a rock bouncing off it
+    loot:       { minCoins: 2, maxCoins: 3 },
+    darkTime:   0.8,  // s a wall takes to go dark once both of its are gone
+    wallShake:  8,    // px
+  },
+  door: {
+    first:        1.5, // s before the first rock comes in
+    interval:     4.5, // s between them
+    glow:         1.2, // s it glows before it opens
+    open:         0.7, // s it stays open
+    width:        96,  // px
+    speed:        80,  // px/s the rock comes in at
+    spread:       0.9, // rad either way it can veer, in all
+    clear:        220, // px from the ship at least
+    maxRocks:     5,   // in the nave before she stops swallowing
+    budget:       14,  // rocks per fight
+    purpleEvery:  3,   // every Nth is purple
+    purpleShards: 3,   // small rocks one breaks into in here
+    size:         'medium', // once she has run out of the ones from the field
+    color:        '#fd6',
+    blink:        6,
+    spill:        90,  // px the light reaches
+  },
+  purple: { reach: 330, damage: 4, sparks: 40, shake: 10 }, // its blast against gargoyles
+  eject: {
+    heave: 1.6, time: 0.9,       // s: she heaves, then the ship is dragged to the front doors
+    heaveRate: 14, heaveScale: 0.02,
+    shake: 9,                    // px
+    flash: 0.7,                  // s the white takes to clear
+    shipAt: 0.82, speed: 70,     // where the ship comes out (fraction of the height), px/s
+    grace: 2.5,                  // s of invulnerability
+  },
+  // --- outside ---
+  pulpit: {
+    radius: 32, at: 0.36,        // px; where she is thrown to (fraction of the height)
+    hp: 6,                       // hits she takes once she is bare
+    speed: 35, rebuiltSpeed: 60, bareSpeed: 130, // px/s
+    steer: 1.5, turn: 4,         // per s
+    standoff: 330, band: 90, strafe: 0.7,
+    stunJitter: 3,               // px
+    wardColor: '#fd6',
+  },
+  pieces: {
+    kinds: ['tower', 'wall', 'bell', 'tower', 'wall', 'tower', 'doors', 'tower', 'rose', 'wall'],
+    kept: [0, 6],                // the ones still docked to her when it bursts (indexes into kinds)
+    radius: 24,
+    from: 70, minSpeed: 170, maxSpeed: 300, cruise: 30, // px out, px/s thrown at, px/s they settle to
+    blast: 90,                   // px
+    rockLoot: { minCoins: 1, maxCoins: 2 }, // for each rock that was still in the nave
+    tower: { hp: 3, color: '#c9b8e0', loot: { minCoins: 1, maxCoins: 2 } },
+    wall:  { hp: 3, color: '#9a8cb0', loot: { minCoins: 1, maxCoins: 2 } },
+    doors: { hp: 4, color: '#d0a070', loot: { minCoins: 2, maxCoins: 3 } },
+    rose:  { hp: 2, color: '#f6c',    loot: { minCoins: 3, maxCoins: 4, minPlatinum: 1, maxPlatinum: 2 } },
+    bell:  { hp: 2, color: '#fd6',    loot: { minCoins: 2, maxCoins: 3 } },
+  },
+  pull: {
+    first: 2, cooldown: 1,       // s before her first line, and between lines
+    lines: 2, lateLines: 3, hasteAt: 5, // lines at once; the late number once this few pieces are left
+    speed: 125, steer: 2.5,      // px/s
+    dock: 14,                    // px from the ring at which a piece docks
+    stun: 1.4,                   // s a hit on the pulpit stops her pulling
+    calm: 4,                     // s before a hit can interrupt her again
+    color: '#fd6',
+  },
+  dock:    { gap: 30, perPiece: 2, spin: 0.5, settle: 4 }, // the ring of docked pieces
+  shot:    { interval: 3, tell: 0.7, speed: 200, color: '#f6c' }, // the pulpit's own
+  tower:   { interval: 3.4, tell: 0.6, speed: 180, color: '#f8a' }, // a docked tower's
+  bell:    { stun: 4, shake: 8 },
+  rebuilt: { min: 3, hp: 1, pace: 0.7 }, // at least this many docked and none loose: +hp each, shots this much closer together
+};
+
+// Spare boss (src/entities/bosses/jailer.js), not in the campaign: the first version of the
+// L25 Inquisitor. Look, phases and taunts: BOSS.roster.jailer.
+export const JAILER = {
+  move: {
+    speed:      55,     // px/s
+    looseSpeed: 125,    // px/s after 33%
+    steer:      1.6,    // per s: how quickly she changes course
+    standoff:   270,    // px she keeps from the ship
+    band:       90,     // px either side over which she eases off
+    strafe:     0.8,    // share of her speed spent circling
+    swap:       6,      // s between changes of circling direction
+    wallMargin: 90,     // px from a wall where she starts to lean away
+    wallPush:   1.4,
+  },
+  shield: {
+    halfArc:     1.95,  // rad either side of her facing that is covered (~110°)
+    scale:       1.45,  // × radius
+    turnRate:    1.7,   // rad/s it turns to face the ship
+    color:       '#fd6',
+    width:       3,
+    staggerTime: 4,     // s it is down after an organ breaks
+    staggerTurn: 0.5,   // rad/s she turns meanwhile
+    warn:        1,     // s it flickers before it returns
+    flicker:     14,    // Hz
+    breakSparks: 30,
+  },
+  // The hymn: semitones above its root, null = rest. Each note is a gargoyle's shot.
+  hymn: {
+    beat:      0.42,    // s
+    tellBeats: 2,       // beats its eyes glow before it fires
+    shotSpeed: 190,     // px/s
+    notes: [0, null, 7, null, 5, 3, 0, null, null, null, 3, null, 10, null, 8, 7, 3, null, null, null],
+  },
+  gargoyle: {
+    at:        [0.25, 0.75], // spots along each wall (fractions of its length)
+    radius:    16,
+    hp:        3,
+    color:     '#b9c',
+    eyeColor:  '#f6c',
+    shotColor: '#f8a',
+    loot:      { minCoins: 2, maxCoins: 3 },
+  },
+  fan: { interval: 5, tell: 0.8, shots: 3, lateShots: 5, gap: 0.22, speed: 230, color: '#fd6' }, // gap: rad between shots
+  organ: { radius: 30, hp: 10, pipes: 7, color: '#fd6', pulse: 4 },
+  ring:  { first: 2.5, interval: 2.8, shots: 12, speed: 170, color: '#f6c' }, // after 33%
+  masonry: { rocks: 2, size: 'medium', speed: 60, spread: 0.8 }, // blown off as the last walls fall
 };
 
 // L20 boss (src/entities/bosses/officer.js): the CEO's yacht. It cruises broadside

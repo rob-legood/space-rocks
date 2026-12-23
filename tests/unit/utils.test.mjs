@@ -39,10 +39,10 @@ test('vector helpers', () => {
 
 test('wrap: moves off-screen positions to the opposite edge, in place', () => {
   const p = { x: -5, y: 610 };
-  wrap(p, 800, 600);
+  wrap(p, bounds);
   assert.deepEqual(p, { x: 795, y: 10 });
   const inside = { x: 400, y: 300 };
-  wrap(inside, 800, 600);
+  wrap(inside, bounds);
   assert.deepEqual(inside, { x: 400, y: 300 });
 });
 

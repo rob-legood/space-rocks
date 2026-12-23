@@ -60,7 +60,7 @@ export class Stealth {
     this.pos.x += this.vel.x * dt;
     this.pos.y += this.vel.y * dt;
     if (this.hitFlash > 0) this.hitFlash = Math.max(0, this.hitFlash - dt);
-    wrap(this.pos, bounds.width, bounds.height);
+    wrap(this.pos, bounds);
   }
 
   // Returns a bullet plain object when the uncloak fires, else null.

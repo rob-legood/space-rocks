@@ -91,7 +91,7 @@ export class Civilian {
 
     this.pos.x += this.vel.x * dt;
     this.pos.y += this.vel.y * dt;
-    wrap(this.pos, bounds.width, bounds.height);
+    wrap(this.pos, bounds);
   }
 
   // Returns true when the final life is gone (caller should spawn explosion + sound).

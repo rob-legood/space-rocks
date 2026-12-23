@@ -1,6 +1,7 @@
 import { OFFICER, BOSS, PLATINUM, CANVAS } from '../../config.js';
 import { Boss, BossPart } from '../boss.js';
 import { drawAtWrappedPositions, wrap } from '../../utils/canvas.js';
+import { wrappedDelta as delta } from '../../utils/collision.js';
 
 // L20 boss: the Acquisitions Officer, the CEO's yacht (see LEVELS.md / FUTURE.md).
 //  - It flies where it faces, cruising broadside around the ship at a standoff.
@@ -271,14 +272,14 @@ export class Officer extends Boss {
     for (let i = 0; i < 12 && !at; i++) {
       const a = Math.random() * Math.PI * 2;
       const p = { x: this.pos.x + Math.cos(a) * S.orderDist, y: this.pos.y + Math.sin(a) * S.orderDist };
-      wrap(p, bounds.width, bounds.height);
+      wrap(p, bounds);
       if (!target || dist(delta(p, target.pos, bounds)) >= S.minShipDist) at = p;
     }
     if (!at) {
       // Every spot near the yacht is too close: send it in from the far side.
       const away = target ? Math.atan2(this.pos.y - target.pos.y, this.pos.x - target.pos.x) : 0;
       at = { x: this.pos.x + Math.cos(away) * S.orderDist, y: this.pos.y + Math.sin(away) * S.orderDist };
-      wrap(at, bounds.width, bounds.height);
+      wrap(at, bounds);
     }
     this.emit({ type: 'warpHostile', kind: item.kind, at, entry: { ...item.entry, owner: this } });
     this.emit({ type: 'sfx', name: 'kaching' });
@@ -304,7 +305,7 @@ export class Officer extends Boss {
     // A coin knocked loose somewhere along the hull. Free money: not from the vault.
     const t = (Math.random() * 2 - 1) * this.radius * OFFICER.hullSpine;
     const at = { x: this.pos.x + Math.cos(this.angle) * t, y: this.pos.y + Math.sin(this.angle) * t };
-    wrap(at, this._bounds.width, this._bounds.height);
+    wrap(at, this._bounds);
     this.emit({ type: 'loot', at, loot: { minCoins: 1, maxCoins: 1 } });
   }
 
@@ -666,16 +667,6 @@ function pickWeighted(items) {
 
 function angleDiff(a, b) {
   return Math.atan2(Math.sin(a - b), Math.cos(a - b));
-}
-
-// Shortest toroidal offset from a to b.
-function delta(a, b, bounds) {
-  let dx = b.x - a.x, dy = b.y - a.y;
-  if (dx >  bounds.width  / 2) dx -= bounds.width;
-  else if (dx < -bounds.width  / 2) dx += bounds.width;
-  if (dy >  bounds.height / 2) dy -= bounds.height;
-  else if (dy < -bounds.height / 2) dy += bounds.height;
-  return { x: dx, y: dy };
 }
 
 function dist(d) {

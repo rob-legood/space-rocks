@@ -1,8 +1,24 @@
+// Distances in the toroidal world. bounds: { width, height, walls? }. walls: { x, y, inset }
+// while the edges are energized (src/walls.js): an axis with its walls up doesn't wrap, so
+// nothing reaches across that edge.
+
+// Shortest offset from a to b.
+export function wrappedDelta(a, b, bounds) {
+  let x = b.x - a.x;
+  let y = b.y - a.y;
+  if (!bounds.walls?.x) {
+    if (x >  bounds.width  / 2) x -= bounds.width;
+    else if (x < -bounds.width  / 2) x += bounds.width;
+  }
+  if (!bounds.walls?.y) {
+    if (y >  bounds.height / 2) y -= bounds.height;
+    else if (y < -bounds.height / 2) y += bounds.height;
+  }
+  return { x, y };
+}
+
 export function circlesOverlap(a, b, bounds) {
-  let dx = Math.abs(a.pos.x - b.pos.x);
-  let dy = Math.abs(a.pos.y - b.pos.y);
-  if (dx > bounds.width  / 2) dx = bounds.width  - dx;
-  if (dy > bounds.height / 2) dy = bounds.height - dy;
+  const { x, y } = wrappedDelta(a.pos, b.pos, bounds);
   const rSum = a.radius + b.radius;
-  return dx * dx + dy * dy < rSum * rSum;
+  return x * x + y * y < rSum * rSum;
 }

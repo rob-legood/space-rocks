@@ -28,7 +28,7 @@ The beacon (v0.21) pays a draining jackpot. A second reward idea to layer on:
 
 ## Bosses
 
-Every fifth level is a boss fight, named in the level title, and the story builds each one up in the level before and pays it off in the level after. The shared boss framework is built (v0.30: `boss` spawn type, HP bar, phases with taunts, music hook, death sequence, sub-parts; see LEVELS.md and docs/ARCHITECTURE.md). Each boss level has a `boss` entry, but only L5's (the Wrangler, v0.31), L10's (the Hollow, v0.38), L15's (the Tug), L20's (the Acquisitions Officer) and L40's (the doppel Original) have their own behaviour: the rest use the base `Boss` placeholder behaviour until their class is written and registered in `src/entities/bosses/index.js`. The ideas below come from each boss's story text; the quotes are lines from `levels.js`.
+Every fifth level is a boss fight, named in the level title, and the story builds each one up in the level before and pays it off in the level after. The shared boss framework is built (v0.30: `boss` spawn type, HP bar, phases with taunts, music hook, death sequence, sub-parts; see LEVELS.md and docs/ARCHITECTURE.md). Each boss level has a `boss` entry, but only L5's (the Wrangler, v0.31), L10's (the Hollow, v0.38), L15's (the Tug), L20's (the Acquisitions Officer), L25's (the Inquisitor) and L40's (the doppel Original) have their own behaviour: the rest use the base `Boss` placeholder behaviour until their class is written and registered in `src/entities/bosses/index.js`. The ideas below come from each boss's story text; the quotes are lines from `levels.js`.
 
 ### Boss framework follow-ups
 - **A unique music track for every boss**, playing for the whole fight in place of the `enemy` track (L20 literally opens with "Boss music time"). The hook is built: each `BOSS.roster` entry names its track (`bossTug` … `bossTruth`; the Wrangler's, the Hollow's and the Officer's are done), and the game plays it as soon as it exists in `TRACKS`. A phase can name a faster or heavier variant (`phases[].music`). Use the `add-music-track` skill, and add each track to SONGS.md. Starting points:
@@ -41,7 +41,7 @@ Every fifth level is a boss fight, named in the level title, and the story build
   - **Truth Engine:** a collage of fragments from the earlier boss themes, rewritten and colliding, that resolves for the finale.
 - **Per-boss death flavours** (listed under each boss below): the shared sequence is chained blasts → explosion → slow-mo → loot. A boss's `onDeath()` hook and its `blast` events are where its own flavour goes (e.g. the Queen dissolving like ink).
 - **The doppel Original** gets the HP bar but not the framework's taunts or death sequence. Moving it onto the framework (or giving it the same hooks) would make L40 match the other fights. Its defeat taunt is already written by L41: "thank you, finally." (it surrenders and drifts at the end, which fits).
-- **Arrival taunts** for the bosses other than the Wrangler, the Hollow, the Tug and the Officer: each roster entry can take `arrival`, `defeat` and phase taunts. They show "Hostile signature inbound." until they're written.
+- **Arrival taunts** for the bosses other than the Wrangler, the Hollow, the Tug, the Officer and the Inquisitor: each roster entry can take `arrival`, `defeat` and phase taunts. They show "Hostile signature inbound." until they're written.
 - **L35 / L45 / L50 also list a `mothership`** (planned). When it's built, decide whether L35's Queen *is* the mothership, replacing the `queen` boss entry, or rides alongside it.
 
 ### L5 The Wrangler (shipped in v0.31)
@@ -79,12 +79,25 @@ The CEO's yacht is built: the takeover beam that drains the bank, the vault and 
 - **Contractors after the kill:** live contractors stay and have to be cleared. They could instead warp out ("contract terminated") when the yacht dies.
 - **Death flavour:** the hull uses the shared blasts. The yacht could break in two at the superstructure, with the vault tumbling free and bursting.
 
-### L25 The Inquisitor: the flying cathedral
-"The flagship is shaped like a cathedral … guns where the gargoyles should be." Her sermon is "about 'the holiness of the audit.' … It rhymed in places." L24's vanguard "believe formation is sacred."
-- **Gargoyle turrets** as sub-parts. Destroy them to expose the core.
-- **Hymn-rhythm volleys:** bursts of fire on the beat of the music, so you can learn the rhythm.
-- **The audit beam:** a sweeping searchlight cone. If it catches you, you're marked: every hostile targets you for a few seconds, or it fines you coins.
-- **Escorts fly in formation** and re-form when broken. The level's stealth ships also suit "procedural violation."
+### L25 The Inquisitor (built, second version)
+Swallowed by the cathedral, the gargoyles, the swallowed rocks as ammo, the ejection and the rebuild race are built (LEVELS.md). The first version was far too hard and is kept as a spare (below). Follow-ups:
+- **Playtest and retune:** gargoyle hp (5), rock and purple damage, the hymn's density, the door interval, piece hp, how fast she reels pieces in (125 px/s, 2 at a time) and the interrupt (1.4 s, 4 s apart) are first guesses. Watch whether the rebuild feels like a race: she should win some pieces.
+- **Music:** `bossInquisitor` isn't written. It should share the hymn's beat (`INQUISITOR.hymn.beat`, 0.5 s), so the gargoyles fire in time with it, with a second version for outside (`phases[0].music`).
+- **Swallowed twice:** a full rebuild could swallow the ship again. Decided against for L25 (it loses progress); a candidate for Endless Mode.
+
+### Spare boss abilities
+Built or designed, and not used in the campaign. For later bosses, or as Endless Mode modifiers.
+- **The Jailer** (`src/entities/bosses/jailer.js`, `JAILER`, tested in `tests/unit/jailer.test.mjs`): a complete, working boss, the first version of the Inquisitor. To play it, uncomment its line in `LEVEL_ZERO` and press Shift+0 on the title screen. Its parts:
+  - **The turning shield:** covers ~220° and turns to face the ship, so only a shot in the back hurts (`shield`, `armoured()`, `overlaps()`).
+  - **The bank sight:** a dotted line showing where a shot will go, bounce included, green when it would hurt the boss. Raise the walls with `sight: true` (`src/walls.js`).
+  - **Lethal ricochets:** the player's own banked shots can kill them. Raise the walls with `strays: true`.
+  - **Organs:** parts that open mid-fight; breaking one drops the shield, breaking both brings down a pair of walls, so the field wraps one way only (`dropWalls` with an `axis`).
+  - **The sermon fan:** a telegraphed spread of shots. **Rings:** full circles with gaps that turn each time.
+  - **Closing doors:** the walls slide in round the arena as the boss arrives.
+- **Edicts** (not built): the boss proclaims a rhyming rule for a few seconds ("Thou shalt not thrust. In stillness, trust."). Obeying is safe but it stays armoured; breaking it opens the weak spot and brings down judgment.
+- **The searchlight** (not built): a sweeping beam that marks you for every gun. Rocks cast shadows, so they're cover you'd rather not destroy.
+- **The closing cell** (not built): the walls move in at each phase.
+- **Escorts in formation** (not built) that re-form when broken. Best suited to Admiral Maxim's fleet orders.
 
 ### L30 Admiral Maxim: The Necessary Order
 "They WANT us to swing first." Maxim gave "a forty-minute pre-battle speech."
@@ -228,6 +241,7 @@ A second mode alongside the campaign. **ENDLESS MODE** is already on the title s
 - **Draft upgrades:** instead of the station's fixed tier shop, offer a pick-one-of-three upgrade after a sector, including build-changing ones (spread shot, piercing, orbiting drones) that stack in odd ways.
 - **Elites and bosses:** a boss sector every N sectors (mothership, once built), and elite variants with a modifier such as shielded, fast or splitting.
   - **Boss ability modifiers:** random boss encounters can add an extra ability on top of a boss's campaign kit. The Wrangler ideas held back from L5 are a starting point: a large-rock flail, and a shield that holds while any tether does.
+- **Walled sectors:** energized walls (`src/walls.js`, built for L25) as a sector modifier: everything bounces, shots bank. They can be up on one axis only, and could switch on and off mid-sector.
 - **Meta progression (optional):** a small persistent currency earned per run that unlocks new starting ships or upgrades for the pool, kept small so skill matters more than grind.
 - **Seeds:** show the run's seed so a run can be replayed or shared.
 

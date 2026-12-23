@@ -2,6 +2,7 @@ import { HOLLOW, ASTEROID, CANVAS } from '../../config.js';
 import { Boss } from '../boss.js';
 import { Asteroid } from '../asteroid.js';
 import { wrap } from '../../utils/canvas.js';
+import { wrappedDelta as delta } from '../../utils/collision.js';
 
 // L10 boss: the mining vessel that eats rocks (see FUTURE.md / LEVELS.md).
 //  - Chase: it flies at the ship with its maw shut. Shut, it is armoured all over.
@@ -174,7 +175,7 @@ export class Hollow extends Boss {
   _local(x, y, bounds) {
     const p = rotate({ x: x * this.radius, y: y * this.radius }, this.angle);
     const w = { x: this.pos.x + p.x, y: this.pos.y + p.y };
-    wrap(w, bounds.width, bounds.height);
+    wrap(w, bounds);
     return w;
   }
 
@@ -230,7 +231,7 @@ export class Hollow extends Boss {
   mouth(bounds = this._bounds) {
     const r = this.radius * HOLLOW.mawOffset;
     const p = { x: this.pos.x + Math.cos(this.angle) * r, y: this.pos.y + Math.sin(this.angle) * r };
-    wrap(p, bounds.width, bounds.height);
+    wrap(p, bounds);
     return p;
   }
 
@@ -555,16 +556,6 @@ function rotateAbout([x, y], [cx, cy], a) {
   const cos = Math.cos(a), sin = Math.sin(a);
   const dx = x - cx, dy = y - cy;
   return [cx + cos * dx - sin * dy, cy + sin * dx + cos * dy];
-}
-
-// Shortest toroidal offset from a to b.
-function delta(a, b, bounds) {
-  let dx = b.x - a.x, dy = b.y - a.y;
-  if (dx >  bounds.width  / 2) dx -= bounds.width;
-  else if (dx < -bounds.width  / 2) dx += bounds.width;
-  if (dy >  bounds.height / 2) dy -= bounds.height;
-  else if (dy < -bounds.height / 2) dy += bounds.height;
-  return { x: dx, y: dy };
 }
 
 function dist(d) {

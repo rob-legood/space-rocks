@@ -3,6 +3,8 @@ import { Wrangler } from './wrangler.js';
 import { Hollow } from './hollow.js';
 import { Tug } from './tug.js';
 import { Officer } from './officer.js';
+import { Inquisitor } from './inquisitor.js';
+import { Jailer } from './jailer.js';
 
 // Boss registry: BOSS.roster name → Boss subclass. To build a boss, add its class
 // file here (extending Boss: think(), drawBody(), onPhase(), onPartDestroyed(),
@@ -14,6 +16,8 @@ export const BOSS_CLASSES = {
   hollow:   Hollow,
   tug:      Tug,
   officer:  Officer,
+  inquisitor: Inquisitor,
+  jailer:   Jailer, // spare: not in the campaign
 };
 
 export function createBoss(name, x, y, opts = {}) {

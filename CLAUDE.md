@@ -18,7 +18,7 @@ npm run build          # production bundle to dist/
 ## Rules
 - **Every tunable lives in `src/config.js`.** Entity files import their config block; they never hard-code speeds, sizes, timers or colours.
 - **Frame-rate independence:** scale motion by `dt` (at most 1/90 s; a frame may run several updates, see `LOOP`). Use `Math.pow(x, dt)` for decay.
-- **Toroidal world:** wrap with `wrap()`, draw with `drawAtWrappedPositions()`, and collide with `circlesOverlap(a, b, this.bounds)`.
+- **Toroidal world:** wrap with `wrap(pos, bounds)`, draw with `drawAtWrappedPositions()`, collide with `circlesOverlap(a, b, this.bounds)` and aim with `wrappedDelta(a, b, bounds)`. Never hand-write the wrap: energized walls (`bounds.walls`) switch it off. Add new entity arrays to `_updateWalls` in `src/walls.js`.
 - **Input:** consume one-shot keys every frame in every state, even ones the state ignores, so presses don't replay later.
 - **Canvas state:** wrap any style change (stroke colour, alpha, font) in `ctx.save()` / `ctx.restore()`.
 - **New state arrays** are initialised in `Game._clearField()`, which runs for a new game, a new level and GAME OVER. The smoke test fails if one is missing there.
@@ -43,6 +43,7 @@ src/
   station-scene.js the station's scenery: dock pane art, decks, crew, the cat, and each door's room (ROOM_PROPS)
   effects.js       Game mixin: particles, debris, explosions, the salvage beam
   rewind.js        Game mixin: the DO-OVER rewind (snapshot, screen recording, playback)
+  walls.js         Game mixin: energized walls (edges that bounce instead of wrapping), bank shots, the bank sight
   save.js          Game mixin: SAVE & QUIT at the station, CONTINUE on the title screen
   intro.js         campaign intro: captain's log text box, scripted cinematic, title card
   config.js        all tunables, one UPPERCASE export per system
@@ -54,8 +55,9 @@ src/
   entities/        ship, bullet, asteroid, enemy, drone, stealth, bomber, cargo, mine,
                    comet, blackhole, plasmacloud, civilian, wormhole, starfield, doppel, mulligan,
                    salvage, beacon, shield (a component others wear),
-                   boss (shared boss framework), bosses/ (per-boss classes + registry)
-  utils/           vector.js, canvas.js (drawPolygon, drawAtWrappedPositions, wrap), collision.js,
+                   boss (shared boss framework), bosses/ (per-boss classes + registry; cathedral.js is the Inquisitor's scenery,
+                   jailer.js a spare boss)
+  utils/           vector.js, canvas.js (drawPolygon, drawAtWrappedPositions, wrap), collision.js, walls.js (bounceOffWalls),
                    save-data.js (checks a stored save), story.js (the story`` tag for level text)
 scripts/           check-levels.mjs, level-data.mjs, screenshot.mjs
 tests/             unit/*.test.mjs (node:test), smoke.mjs, harness.mjs (Playwright + Vite)

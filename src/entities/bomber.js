@@ -1,5 +1,6 @@
 import { BOMBER } from '../config.js';
 import { drawAtWrappedPositions, wrap } from '../utils/canvas.js';
+import { wrappedDelta } from '../utils/collision.js';
 
 let _nextId = 0;
 
@@ -32,7 +33,7 @@ export class Bomber {
     this.pos.y += this.vel.y * dt;
     this.shotTimer -= dt;
     if (this.hitFlash > 0) this.hitFlash = Math.max(0, this.hitFlash - dt);
-    wrap(this.pos, bounds.width, bounds.height);
+    wrap(this.pos, bounds);
   }
 
   // Returns a missile plain object aimed toward shipPos, or null if not ready.
@@ -41,12 +42,7 @@ export class Bomber {
     this.shotTimer += this.shotInterval;
 
     // Launch toward ship via toroidal shortest path.
-    let dx = shipPos.x - this.pos.x;
-    let dy = shipPos.y - this.pos.y;
-    if (dx >  bounds.width  / 2) dx -= bounds.width;
-    else if (dx < -bounds.width  / 2) dx += bounds.width;
-    if (dy >  bounds.height / 2) dy -= bounds.height;
-    else if (dy < -bounds.height / 2) dy += bounds.height;
+    const { x: dx, y: dy } = wrappedDelta(this.pos, shipPos, bounds);
 
     const launchAngle = Math.atan2(dy, dx);
     const initSpeed   = BOMBER.missile.speed * 0.5;

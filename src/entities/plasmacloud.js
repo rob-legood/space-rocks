@@ -1,6 +1,7 @@
 import { PLASMACLOUD } from '../config.js';
 import { wrap, drawAtWrappedPositions } from '../utils/canvas.js';
 import { fromAngle } from '../utils/vector.js';
+import { wrappedDelta } from '../utils/collision.js';
 
 // Drifting, shape-shifting environmental cloud. Indestructible — bullets
 // pass straight through. Boundary is a circle deformed by a sum of travelling
@@ -57,12 +58,7 @@ export class PlasmaCloud {
   // True if point p lies inside the current (morphed) boundary, measured
   // toroidally so the test matches the wrapped rendering.
   contains(p, bounds) {
-    let dx = p.x - this.pos.x;
-    let dy = p.y - this.pos.y;
-    if (dx >  bounds.width  / 2) dx -= bounds.width;
-    if (dx < -bounds.width  / 2) dx += bounds.width;
-    if (dy >  bounds.height / 2) dy -= bounds.height;
-    if (dy < -bounds.height / 2) dy += bounds.height;
+    const { x: dx, y: dy } = wrappedDelta(this.pos, p, bounds);
     return Math.hypot(dx, dy) < this._edgeRadius(Math.atan2(dy, dx));
   }
 
@@ -91,7 +87,7 @@ export class PlasmaCloud {
     this.age   += dt;
     this.pos.x += this.vel.x * dt;
     this.pos.y += this.vel.y * dt;
-    wrap(this.pos, bounds.width, bounds.height);
+    wrap(this.pos, bounds);
 
     for (const b of this._blobs) b.angle += b.angSpeed * dt;
 

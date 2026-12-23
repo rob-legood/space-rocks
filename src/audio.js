@@ -369,6 +369,73 @@ export function playBeamLock() {
   sweep('sawtooth', 660, 330, 0.4, 0.07);
 }
 
+// ── Energized walls and the Inquisitor ────────────────────────────────────────
+
+export function playWallsUp() {
+  // Heavy doors slam and the current catches.
+  sweep('triangle', 120, 38, 0.6, 0.45);
+  noiseBurst(300, 0.7, 0.5, 0.5);
+  sweep('sawtooth', 90, 720, 0.5, 0.08);
+}
+
+export function playWallsDown() {
+  // The current dies as the stone gives way.
+  sweep('sawtooth', 720, 50, 0.7, 0.10);
+  noiseBurst(180, 0.6, 1.1, 0.6);
+}
+
+export function playWallZap() {
+  // The ship thrown off a wall.
+  sweep('sawtooth', 900, 120, 0.16, 0.14);
+  noiseBurst(3200, 1.5, 0.12, 0.35);
+}
+
+export function playRicochet() {
+  // A shot banking off a wall: a small rising ping.
+  sweep('triangle', 900, 2100, 0.07, 0.09);
+}
+
+export function playDoorsClose(duration = 2) {
+  // Stone grinding shut, all the way to the slam.
+  noiseBurst(140, 0.8, duration, 0.5);
+  sweep('sawtooth', 40, 75, duration, 0.10);
+}
+
+export function playHymnNote(semitones = 0) {
+  // One organ pipe: a root and its octave.
+  const f = 220 * Math.pow(2, semitones / 12);
+  sweep('triangle', f, f, 0.55, 0.16);
+  sweep('sine', f * 2, f * 2, 0.45, 0.07);
+}
+
+export function playStoneKnock() {
+  // Rock on carved stone: a dull crack.
+  sweep('triangle', 260, 70, 0.12, 0.35);
+  noiseBurst(1400, 1.2, 0.09, 0.45);
+}
+
+export function playBell() {
+  // The great bell, struck: its partials ring on.
+  for (const [f, v, d] of [[131, 0.30, 3.2], [262, 0.18, 2.6], [314, 0.14, 2.2], [392, 0.10, 1.6], [524, 0.08, 1.2]]) sweep('sine', f, f, d, v);
+  noiseBurst(2600, 2, 0.08, 0.4);
+}
+
+export function playSermon() {
+  // She draws breath: a swelling open fifth.
+  sweep('triangle', 147, 165, 0.7, 0.12);
+  sweep('triangle', 220, 247, 0.7, 0.10);
+}
+
+export function playOrganOpen() {
+  // Every stop pulled out at once.
+  for (const f of [110, 131, 165, 220]) sweep('sawtooth', f, f, 1.2, 0.06);
+}
+
+export function playPulpitShield(up = true) {
+  if (up) sweep('sine', 400, 1200, 0.25, 0.18);
+  else { sweep('sine', 1600, 200, 0.45, 0.22); noiseBurst(3600, 3, 0.3, 0.2); }
+}
+
 export function playKaching() {
   // The Officer spends from its vault: a cash-register bell over a drawer clunk.
   const c = ac();

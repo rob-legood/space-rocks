@@ -442,7 +442,7 @@ export const withEffects = (Base) => class extends Base {
       f.pos.y += f.vel.y * dt;
       f.angle += f.rotVel * dt;
       f.age   += dt;
-      wrap(f.pos, this.bounds.width, this.bounds.height);
+      wrap(f.pos, this.bounds);
     }
     this[key] = this[key].filter(f => f.age < (f.maxAge ?? maxAge));
   }

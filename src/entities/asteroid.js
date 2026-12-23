@@ -102,7 +102,7 @@ export class Asteroid {
       this.pos.x += this.vel.x * k;
       this.pos.y += this.vel.y * k;
       this.angle += this.rotVel * k;
-      wrap(this.pos, bounds.width, bounds.height);
+      wrap(this.pos, bounds);
       return;
     }
     // A rock thrown out of a rift eases from its emerge speed down to its cruise speed.
@@ -118,7 +118,7 @@ export class Asteroid {
     if (this.hitFlash > 0) this.hitFlash = Math.max(0, this.hitFlash - dt);
     if (this.dying) this.dyingTimer = Math.max(0, this.dyingTimer - dt);
     if (this.maxAge !== null) this.age += dt;
-    wrap(this.pos, bounds.width, bounds.height);
+    wrap(this.pos, bounds);
   }
 
   // Counting down to blowing itself up: { elapsed, duration } in seconds, or null.

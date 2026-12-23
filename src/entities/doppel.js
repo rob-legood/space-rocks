@@ -1,6 +1,7 @@
 import { DOPPEL, SHIP } from '../config.js';
 import { Ship, SHIP_SHAPE, FLAME_SHAPE } from './ship.js';
 import { drawPolygon, drawAtWrappedPositions } from '../utils/canvas.js';
+import { wrappedDelta } from '../utils/collision.js';
 
 // A printed copy of the player's ship. It flies with the player's physics (it IS a
 // Ship) and starts as an ECHO: it records the player's inputs each frame and replays
@@ -117,12 +118,7 @@ export class Doppel extends Ship {
 
     if (target) {
       // Toroidal delta to the player, then lead it by the bullet's flight time.
-      let dx = target.pos.x - this.pos.x;
-      let dy = target.pos.y - this.pos.y;
-      if (dx >  bounds.width  / 2) dx -= bounds.width;
-      else if (dx < -bounds.width  / 2) dx += bounds.width;
-      if (dy >  bounds.height / 2) dy -= bounds.height;
-      else if (dy < -bounds.height / 2) dy += bounds.height;
+      const { x: dx, y: dy } = wrappedDelta(this.pos, target.pos, bounds);
       const dist = Math.hypot(dx, dy);
       const t = dist / DOPPEL.bullet.speed;
       const aim = Math.atan2(dy + target.vel.y * t, dx + target.vel.x * t);
@@ -174,12 +170,7 @@ export class Doppel extends Ship {
   _nearestRock(bounds, asteroids) {
     let best = null, bestGap = DOPPEL.avoidMargin;
     for (const a of asteroids) {
-      let dx = this.pos.x - a.pos.x;
-      let dy = this.pos.y - a.pos.y;
-      if (dx >  bounds.width  / 2) dx -= bounds.width;
-      else if (dx < -bounds.width  / 2) dx += bounds.width;
-      if (dy >  bounds.height / 2) dy -= bounds.height;
-      else if (dy < -bounds.height / 2) dy += bounds.height;
+      const { x: dx, y: dy } = wrappedDelta(a.pos, this.pos, bounds);
       const gap = Math.hypot(dx, dy) - a.radius - this.radius;
       if (gap < bestGap) { bestGap = gap; best = { dx, dy }; }
     }

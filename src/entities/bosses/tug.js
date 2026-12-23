@@ -2,6 +2,7 @@ import { TUG, BOSS, CANVAS } from '../../config.js';
 import { Boss, BossPart } from '../boss.js';
 import { Asteroid } from '../asteroid.js';
 import { wrap, drawAtWrappedPositions } from '../../utils/canvas.js';
+import { wrappedDelta as delta } from '../../utils/collision.js';
 
 // L15 boss: a gravity structure (see FUTURE.md / LEVELS.md). No guns: it fights with forces.
 //  - The field breathes: PULL → VENT → PUSH → VENT (TUG.cycle). PULL draws the ship, free
@@ -283,7 +284,7 @@ export class Tug extends Boss {
     if (s > maxSpeed) { h.vel.x *= maxSpeed / s; h.vel.y *= maxSpeed / s; }
     h.pos.x += h.vel.x * dt;
     h.pos.y += h.vel.y * dt;
-    wrap(h.pos, bounds.width, bounds.height);
+    wrap(h.pos, bounds);
   }
 
   // Fewer than trawl.floor rocks left: haul one in from the edge of the field.
@@ -359,7 +360,7 @@ export class Tug extends Boss {
     this.towing = false;
     const d = delta(this.pos, this.hole.pos, this._bounds);
     const mid = { x: this.pos.x + d.x / 2, y: this.pos.y + d.y / 2 };
-    wrap(mid, this._bounds.width, this._bounds.height);
+    wrap(mid, this._bounds);
     this.emit({ type: 'sparks', at: mid, count: TUG.tow.snapSparks, color: TUG.sparkColor });
     this.emit({ type: 'sfx', name: 'tetherSnap' });
   }
@@ -405,7 +406,7 @@ export class Tug extends Boss {
       } else {
         h.pos.x += h.vel.x * dt;
         h.pos.y += h.vel.y * dt;
-        wrap(h.pos, bounds.width, bounds.height);
+        wrap(h.pos, bounds);
       }
     }
   }
@@ -601,16 +602,6 @@ function edgePoint(bounds) {
     case 2:  return { x: 0, y: t * bounds.height };
     default: return { x: bounds.width, y: t * bounds.height };
   }
-}
-
-// Shortest toroidal offset from a to b.
-function delta(a, b, bounds) {
-  let dx = b.x - a.x, dy = b.y - a.y;
-  if (dx >  bounds.width  / 2) dx -= bounds.width;
-  else if (dx < -bounds.width  / 2) dx += bounds.width;
-  if (dy >  bounds.height / 2) dy -= bounds.height;
-  else if (dy < -bounds.height / 2) dy += bounds.height;
-  return { x: dx, y: dy };
 }
 
 function dist(d) {
