@@ -7,10 +7,10 @@ import { wrappedDelta } from '../../utils/collision.js';
 
 // L25 boss: the Inquisitor, whose flagship is a cathedral (see LEVELS.md / FUTURE.md).
 // The fight runs through `act`:
-//  'arrive'   she appears as the second half shows her fully rebuilt: the pulpit with
-//             every piece circling it, at that size. Nothing is dangerous.
-//  'beam'     she grows, the pieces closing up into a cathedral with its doors open, as
-//             its tractor beam reels in the ship (`gripping`: the game hands over the
+//  'arrive'   the cathedral appears, small and far off, its doors shut. Nothing is
+//             dangerous.
+//  'beam'     the doors open and it grows until it fills the screen, as its tractor beam
+//             reels in the ship (`gripping`: the game hands over the
 //             controls and nothing can kill it) and every rock near the doors.
 //  'swallow'  the doors shut over the screen and open again on the nave.
 //  'inside'   the edges of the world are its walls (src/walls.js): everything bounces.
@@ -38,6 +38,7 @@ export class Inquisitor extends Boss {
     this._clock = 0;
     this._cover = 0;      // 0..1: how far the doors are shut over the screen
     this._white = 0;      // 0..1: the flash as the ship is thrown out
+    this._cue   = null;   // { t, ship } while the ship is pointed out after that
     this._bounds = { width: CANVAS.width, height: CANVAS.height };
 
     // Inside
@@ -108,21 +109,18 @@ export class Inquisitor extends Boss {
       case 'outside': this._outside(dt, bounds, target, asteroids, bullets); break;
     }
     this._white = Math.max(0, this._white - dt / INQUISITOR.eject.flash);
+    if (this._cue && ((this._cue.t += dt) >= INQUISITOR.eject.cue.time || !target)) this._cue = null;
   }
 
   // --- swallowed ---------------------------------------------------------------
 
-  // How far she has grown into the cathedral, 0 → 1. Its doorway stays at `pos`.
+  // How far the cathedral has grown, 0 → 1. Its doorway stays at `pos`.
   get grown() {
     if (this.act === 'arrive') return 0;
     return this.act === 'beam' ? Math.min(1, this.actT / INQUISITOR.beam.time) : 1;
   }
 
   _arrive(target, bounds) {
-    if (target) {
-      const d = wrappedDelta(this.pos, target.pos, bounds);
-      this.facing = Math.atan2(d.y, d.x);
-    }
     if (this.actT < INQUISITOR.facade.holdTime || !target) return;
     this._go('beam');
     this._seize(target, this.pos, bounds);
@@ -372,6 +370,7 @@ export class Inquisitor extends Boss {
     target.vel.y = E.speed;
     target.angle = -Math.PI / 2;
     this.emit({ type: 'protectShip', time: E.grace });
+    this._cue = { t: 0, ship: target };
 
     this.parts  = [];
     this.radius = INQUISITOR.pulpit.radius;
@@ -923,43 +922,39 @@ export class Inquisitor extends Boss {
     ctx.restore();
   }
 
-  // From the pulpit and its ring of pieces to the whole cathedral: everything swells while
-  // each piece slides from the ring to its place, and the facade fades in behind them.
+  // The cathedral seen from outside: small at first, then rushing up, its doors swinging
+  // open as the beam takes hold.
   _drawGrowing(ctx) {
-    const F = INQUISITOR.facade, P = INQUISITOR.pieces;
+    const F = INQUISITOR.facade;
     const k = this.grown;
-    const solid = 1 - this.warpTimer / BOSS.warpInDuration;
-    const size  = F.startRadius + (F.radius - F.startRadius) * k * k; // slow, then rushing up
-    const built = ease(between(k, 0.05, 0.6));
-    const wall  = ease(between(k, 0.35, 0.75));
-    const loose = solid * (1 - ease(between(k, 0.6, 0.85)));
-    if (wall > 0) this._drawFacade(ctx, size, solid * wall, ease(between(k, 0.45, 0.8)));
-    if (loose <= 0) return;
+    const size = F.startRadius + (F.radius - F.startRadius) * k * k;
+    this._drawFacade(ctx, size, 1 - this.warpTimer / BOSS.warpInDuration, ease(Math.min(1, k / F.doorsOpen)));
+  }
 
-    const { x, y } = this.pos;
+  // Rings closing in on the ship, and arrows pointing at it: here is where you came out.
+  _drawCue(ctx, bounds) {
+    const C = INQUISITOR.eject.cue;
+    const { t, ship } = this._cue;
+    const fade = Math.min(1, (C.time - t) / C.fade);
     ctx.save();
-    ctx.globalAlpha = loose;
-    ctx.lineWidth = CANVAS.lineWidth;
-    const swell = size / F.startRadius;
-    const ring = (INQUISITOR.pulpit.radius + INQUISITOR.dock.gap + this.total * INQUISITOR.dock.perPiece) * swell;
-    const seen = {};
-    P.kinds.forEach((kind, i) => {
-      const [sx, sy] = FACADE_SLOTS[kind][seen[kind] = (seen[kind] ?? -1) + 1];
-      const turn = this._clock * INQUISITOR.dock.spin + (i / this.total) * Math.PI * 2;
-      const tilt = Math.atan2(Math.sin(turn + Math.PI / 2), Math.cos(turn + Math.PI / 2)); // tops outward → upright
-      const mix = (a, b) => a + (b - a) * built;
-      ctx.save();
-      ctx.translate(x + mix(Math.cos(turn) * ring, sx * size), y + mix(Math.sin(turn) * ring, (sy - FACADE_DOOR) * size));
-      ctx.rotate(tilt * (1 - built));
-      ctx.strokeStyle = P[kind].color;
-      ctx.fillStyle = CANVAS.background;
-      drawPiece(ctx, kind, mix(P.radius * swell, F.pieceScale * size));
-      ctx.restore();
+    ctx.strokeStyle = C.color;
+    ctx.lineWidth = 2;
+    drawAtWrappedPositions(ship.pos, C.radius, bounds, (x, y) => {
+      for (let i = 0; i < C.rings; i++) {
+        const k = (t * C.rate + i / C.rings) % 1;
+        ctx.globalAlpha = fade * k;
+        ctx.beginPath(); ctx.arc(x, y, C.near + (C.radius - C.near) * (1 - k), 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.globalAlpha = fade;
+      const r = C.near + C.bob * Math.abs(Math.sin(t * C.rate * Math.PI));
+      for (let i = 0; i < 4; i++) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate((i + 0.5) * Math.PI / 2);
+        ctx.beginPath(); ctx.moveTo(r + 12, -9); ctx.lineTo(r, 0); ctx.lineTo(r + 12, 9); ctx.stroke();
+        ctx.restore();
+      }
     });
-    // She draws back into the building as it closes round her.
-    ctx.globalAlpha = loose * (1 - built);
-    ctx.strokeStyle = this.color;
-    if (built < 1) drawPulpit(ctx, x, y, INQUISITOR.pulpit.radius * swell, { facing: this.facing, clock: this._clock });
     ctx.restore();
   }
 
@@ -1078,22 +1073,11 @@ export class Inquisitor extends Boss {
       ctx.fillRect(-20, -20, w + 40, h + 40);
       ctx.restore();
     }
+    if (this._cue) this._drawCue(ctx, bounds);
   }
 }
 
 const FACADE_DOOR = 0.5; // the doorway's centre below the middle, × radius
-
-// Where each piece sits in the facade, × radius from its middle.
-const FACADE_SLOTS = {
-  tower: [[-0.49, -0.55], [0.49, -0.55], [-0.49, 0.3], [0.49, 0.3]],
-  wall:  [[-0.85, 0.5], [0.85, 0.5], [0, 0.12]],
-  doors: [[0, 0.48]],
-  rose:  [[0, -0.14]],
-  bell:  [[0, -0.5]],
-};
-
-// How far t is from a to b, 0 → 1.
-function between(t, a, b) { return Math.max(0, Math.min(1, (t - a) / (b - a))); }
 
 // A piece's outline, filled, at the origin with its top up. Colours are set.
 function drawPiece(ctx, kind, r) {

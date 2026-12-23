@@ -81,7 +81,7 @@ The CEO's yacht is built: the takeover beam that drains the bank, the vault and 
 
 ### L25 The Inquisitor (built, second version)
 Swallowed by the cathedral, the gargoyles, the swallowed rocks as ammo, the ejection and the rebuild race are built (LEVELS.md). The first version was far too hard and is kept as a spare (below). Follow-ups:
-- **Playtest and retune:** gargoyle hp (5), rock and purple damage, the hymn's density, the door interval, piece hp, the flyers (how many, how fast they carry, how often they dive) and the bell and rose window's timers are first guesses. Watch whether the rebuild feels like a race: she should win some pieces, and the bell should toll in most fights.
+- **Playtest and retune:** gargoyle hp (5), rock and purple damage, the hymn's density, the door interval, piece hp, the flyers (how many, how fast they carry, how often they dive) and the bell and rose window's timers are first guesses. Watch whether the rebuild feels like a race: she should win some pieces, and the bell should toll in most fights. The second half is busy; that's kept on purpose until the balance pass, when the ship will likely have more abilities. If it's still too much then, start with two flyers awake at the burst instead of three (`flyer.start`) and hold off the first dive for a few seconds.
 - **Music:** `bossInquisitor` isn't written. It should share the hymn's beat (`INQUISITOR.hymn.beat`, 0.5 s), so the gargoyles fire in time with it, with a second version for outside (`phases[0].music`).
 - **Swallowed twice:** a full rebuild could swallow the ship again. Decided against for L25 (it loses progress); a candidate for Endless Mode.
 

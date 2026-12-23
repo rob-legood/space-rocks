@@ -1437,9 +1437,9 @@ export const CATHEDRAL = {
 export const INQUISITOR = {
   // --- swallowed ---
   facade: {
-    startRadius: 95,   // px: the pulpit and its ring of pieces, as big as when she is rebuilt
-    radius:      420,  // px: the cathedral she has grown into as the ship goes in
-    pieceScale:  0.3,  // a piece's size once it is in place, × the cathedral's
+    startRadius: 120,  // px: the cathedral as it appears
+    radius:      420,  // px: grown, as the ship goes in
+    doorsOpen:   0.35, // its doors are open this far into the beam (fraction of beam.time)
     at:          0.45, // where she appears (fraction of the height)
     holdTime:    1.4,  // s she shows herself before the beam
   },
@@ -1510,8 +1510,10 @@ export const INQUISITOR = {
     heaveRate: 14, heaveScale: 0.02,
     shake: 9,                    // px
     flash: 0.7,                  // s the white takes to clear
-    shipAt: 0.82, speed: 70,     // where the ship comes out (fraction of the height), px/s
+    shipAt: 0.68, speed: 35,     // where the ship comes out (fraction of the height, clear of the taunt), px/s
     grace: 2.5,                  // s of invulnerability
+    // Rings and arrows that point out the ship once it is out.
+    cue: { time: 2.4, fade: 0.5, radius: 170, near: 30, rings: 3, rate: 1.1, bob: 8, color: '#4ff' },
   },
   // --- outside ---
   pulpit: {

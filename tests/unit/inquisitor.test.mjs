@@ -245,3 +245,11 @@ test('Inquisitor: the dev key can take her all the way down', () => {
   for (let i = 0; i < 40 && !w.boss.dying; i++) { w.boss.hit(6, { force: true }); w.drain(); w.step(1 / 60); }
   assert.equal(w.boss.dying, true);
 });
+
+test('Inquisitor: the ship is pointed out for a while after it is thrown clear', () => {
+  const w = world();
+  w.outside();
+  assert.equal(w.boss._cue.ship, w.target);
+  w.step(I.eject.cue.time + 0.1);
+  assert.equal(w.boss._cue, null);
+});
