@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { Tug } from '../../src/entities/bosses/tug.js';
 import { createBoss } from '../../src/entities/bosses/index.js';
 import { Asteroid } from '../../src/entities/asteroid.js';
+import { hasTrack } from '../../src/music.js';
 import { TUG, BOSS } from '../../src/config.js';
 
 const bounds = { width: 1200, height: 900 };
@@ -28,7 +29,7 @@ function world({ rocks = [], holes = [], target = null, trawl = false } = {}) {
   w.step = (seconds, dt = 1 / 60) => {
     for (let t = 0; t < seconds - 1e-9; t += dt) {
       for (const r of w.rocks) r.update(dt, bounds);
-      boss.update(dt, bounds, { target: w.target, asteroids: w.rocks, bullets: w.bullets, blackholes: w.holes });
+      boss.update(dt, bounds, { target: w.target, asteroids: w.rocks, bullets: w.bullets, blackholes: w.holes, music: w.music });
       w.drain();
     }
   };
@@ -155,4 +156,36 @@ test('Tug: death crushes the ring and the black hole, which goes harmless at onc
   assert.equal(w.boss.finished, true);
   assert.deepEqual([w.rocks.length, w.holes.length], [0, 0]);
   assert.ok(w.events.some(e => e.type === 'loot'));
+});
+
+test('Tug: the music follows the fight', () => {
+  const w = world();
+  const heard = [w.boss.music];
+  const listen = (s) => { for (let t = 0; t < s; t += 1 / 60) { w.step(1 / 60); if (heard.at(-1) !== w.boss.music) heard.push(w.boss.music); } };
+  listen(0.1);
+  w.boss.hit(40, { force: true });
+  listen(0.1);
+  w.boss.hit(30, { force: true });
+  listen(10);
+  const B = 'bossTug';
+  assert.deepEqual(heard, [B, B + 'Haul', B + 'Rowdy', B + 'Runaway', B + 'Runaway1', B + 'Runaway2']);
+  assert.ok(heard.every(hasTrack));
+  w.boss.hit(999, { force: true });
+  w.drain();
+  assert.ok(w.events.some(e => e.type === 'music' && e.track === 'silence'));
+});
+
+test('Tug: the PUSH keeps time with the music, and a big gap moves the music instead', () => {
+  const w = world();
+  let time = 0.3, seeks = 0; // the music starts 0.3 s ahead
+  w.music = () => ({ time, seek: (t) => { time = t; seeks++; } });
+  const pushes = [];
+  const run = (s) => { for (let t = 0; t < s; t += 1 / 60) { const was = w.boss.mode; time += 1 / 60; w.step(1 / 60); if (w.boss.mode === 'push' && was !== 'push') pushes.push(time % 10); } };
+  run(25);
+  assert.equal(seeks, 0);
+  time += 4; // paused
+  run(20);
+  assert.equal(seeks, 1);
+  assert.ok(pushes.length >= 4);
+  for (const p of pushes) assert.ok(Math.abs(p - (C.pull + C.vent)) < 0.05, `push at ${p}`);
 });

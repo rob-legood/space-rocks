@@ -2,7 +2,7 @@
 // Uses a look-ahead scheduler for drift-free, gap-free looping.
 // All tones are synthesised — no audio files.
 
-import { INQUISITOR } from './config.js';
+import { INQUISITOR, TUG } from './config.js';
 
 let _ctx = null;
 let _bus = null;
@@ -298,6 +298,128 @@ function officerSteps(stepTime, layer) {
   return steps;
 }
 
+// ── The Tug (L15 boss) ────────────────────────────────────────────────────────
+// A haunted hauling shanty in D minor, in triplets (3 steps a beat). Its field's cycle
+// (TUG.cycle) is 20 beats long, and the shanty is that cycle: PULL is the heave (10
+// beats: the call), VENT a creak, static and a pickup (3), PUSH the "HO!" (4), VENT
+// again (3). Two verses, so 40 beats (120 steps).
+//   'haul'  120 BPM
+//   'rowdy' after 66%, at the overclocked cycle's 171 BPM: stomps, claps and an accordion
+
+const TUG_BEAT = 0.5; // s; every stage of the cycle is a whole number of these
+const reed = (semitones) => 293.66 * Math.pow(2, semitones / 12); // semitones from D4
+const REEDS = { Dm: [-12, -5, -9], C: [-14, -7, -10], F: [-9, -5, -12] };
+
+function tugSteps(stepTime, layer) {
+  const rowdy = layer === 'rowdy';
+  const _ = null;
+  // The call, three steps a beat. 'x' is a note lost to static.
+  const verses = [
+    { call: [0, _, 0,  3, _, 5,  7, _, 7,  5, _, 3,  5, _, 5,  3, _, 2,  0, _, 3,  2, _, 'x',  0, _, _,  _, _, _],
+      chords: ['Dm', 'Dm', 'Dm', 'Dm', 'C', 'C', 'Dm', 'C', 'Dm', 'Dm'] },
+    { call: [7, _, 7,  10, _, 7,  12, _, 10,  7, _, 5,  3, _, 'x',  5, _, 3,  2, _, 0,  -2, _, 2,  0, _, _,  _, _, _],
+      chords: ['Dm', 'Dm', 'Dm', 'Dm', 'F', 'F', 'C', 'C', 'Dm', 'Dm'] },
+  ];
+  const ho = [[7, 'Dm'], [5, 'C'], [3, 'F'], [0, 'Dm']]; // the crew's answer, a shout a beat
+  const steps = [];
+  const crackle = (step, vol) => step.push([3800, stepTime * 0.5, vol, 'noise'], [2300, stepTime * 0.9, vol * 0.7, 'noise']);
+
+  for (const { call, chords } of verses) {
+    // The heave: the bass and the drone lean in harder as it goes.
+    for (let i = 0; i < 30; i++) {
+      const step = [];
+      const beat = Math.floor(i / 3), sub = i % 3;
+      const strain = 0.6 + 0.4 * (i / 29);
+      const chord = REEDS[chords[beat]];
+      if (sub === 0) {
+        step.push([reed(chord[0] - 12), stepTime * 2.2, 0.20 * strain, 'triangle']);
+        step.push([reed(chord[0] - 12), stepTime * 1.6, 0.05 * strain, 'sawtooth']);
+        for (const s of [-12, -5]) { // the squeezebox drone, two reeds a hair apart
+          step.push([reed(s), stepTime * 3.05, 0.018 * strain, 'sawtooth', true]);
+          step.push([reed(s) * 1.006, stepTime * 3.05, 0.014 * strain, 'square', true]);
+        }
+        if (beat % 2 === 0 || rowdy) step.push([58, 0.16, 0.26, 'sine']);
+      }
+      if (rowdy && sub === 2) for (const s of chord) step.push([reed(s + 12), stepTime * 0.6, 0.03, 'square']);
+      if (rowdy && sub === 0 && beat % 2 === 1) step.push([1700, stepTime * 0.8, 0.22, 'noise']);
+      const note = call[i];
+      if (note === 'x') crackle(step, 0.09);
+      else if (note !== null) {
+        const next = call.findIndex((n, j) => j > i && n !== null);
+        const dur = stepTime * ((next < 0 ? 28 : next) - i) * 0.92;
+        step.push([reed(note), dur, 0.075, 'triangle', true]);
+        step.push([reed(note) * (rowdy ? 1.012 : 1.004), dur, 0.028, 'sawtooth', true]);
+        if (rowdy) step.push([reed(note + 12), dur, 0.025, 'square', true]);
+      }
+      steps.push(step);
+    }
+    steps.push(...pause([-5, -3, -1]));  // rising to the shove
+    ho.forEach(([note, name], b) => {
+      const shout = [[52, 0.22, 0.36, 'sine'], [900, stepTime * 1.4, 0.24, 'noise']];
+      for (const s of REEDS[name]) shout.push([reed(s), stepTime * 1.7, 0.035, 'sawtooth', true]);
+      for (const f of [reed(note), reed(note) * 1.01, reed(note - 12)]) shout.push([f, stepTime * 1.7, 0.045, 'square', true]);
+      steps.push(shout, [], rowdy || b % 2 ? [[58, 0.12, 0.2, 'sine'], [2600, stepTime * 0.6, 0.1, 'noise']] : []);
+    });
+    steps.push(...pause([7, 5, 2])); // falling back into the heave
+  }
+  return steps;
+
+  // Three beats with nothing but a rope creaking, a bad radio, and the pickup.
+  function pause(pickup) {
+    return pickup.flatMap((note, b) => {
+      const beat = [[[reed(note), stepTime * 1.8, 0.06 + 0.02 * b, 'triangle', true], [reed(note - 12), stepTime * 1.8, 0.05, 'triangle', true]], [], []];
+      if (b === 0) { crackle(beat[0], 0.07); beat[2].push([4600, stepTime * 0.3, 0.05, 'noise']); }
+      if (b === 1) [0, 1, 2].forEach(j => beat[j].push([150 - j * 14, stepTime * 0.7, 0.045, 'sawtooth', true])); // creak
+      if (rowdy) beat[0].push([58, 0.14, 0.2, 'sine']);
+      return beat;
+    });
+  }
+}
+
+// It appears: a foghorn out of the static. 24 steps of 1/6 s (4 s).
+function tugFoghorn(stepTime) {
+  const steps = Array.from({ length: 24 }, () => []);
+  for (const f of [reed(-24), reed(-24) * 1.01, reed(-17)]) steps[0].push([f, stepTime * 7, 0.07, 'sawtooth', true]);
+  steps[0].push([reed(-12), stepTime * 7, 0.06, 'triangle', true]);
+  for (const i of [0, 1, 6, 8, 9, 14, 19]) steps[i].push([3200 + (i % 4) * 500, stepTime * 0.6, 0.07, 'noise']);
+  return steps;
+}
+
+// 33%, runaway: the field sticks on PULL, so the "HO!" never comes. The first line of the
+// call goes round and round, three semitones higher each time, under a siren that seems
+// to rise for ever: octaves climbing together, the top one fading out as a new one fades
+// in at the bottom. It all climbs an octave per loop of 16 beats (48 steps), which lands
+// it back where it began. layer: 0-2, piling on as the pull grows.
+function tugRunaway(stepTime, layer) {
+  const heave = [0, null, 0, 3, null, 5, 7, null, 7, 8, null, 7];
+  const steps = [];
+  for (let i = 0; i < 48; i++) {
+    const step = [];
+    const root = Math.floor(i / 12) * 3, sub = i % 3;
+    for (let o = 0; o < 5; o++) {
+      const at = o + i / 48; // octaves up, 0 → 5
+      const vol = 0.045 * Math.pow(Math.sin((at / 5) * Math.PI), 2);
+      if (vol > 0.002) step.push([reed(-24 + at * 12), stepTime * 1.1, vol, 'triangle', true]);
+    }
+    if (sub === 0) {
+      step.push([reed(root - 24), stepTime * 2.2, 0.16, 'triangle'], [reed(root - 24), stepTime * 1.6, 0.05, 'sawtooth']);
+      step.push([58, 0.14, 0.22, 'sine']);
+    } else step.push([reed(root - 24), stepTime * 0.8, 0.08, 'square']);
+    const note = heave[i % 12];
+    if (note !== null) {
+      step.push([reed(root + note - 12), stepTime * 1.3, 0.05, 'sawtooth', true]);
+      if (layer >= 2) step.push([reed(root + note), stepTime * 1.3, 0.035, 'square', true]);
+    }
+    if (layer >= 1) {
+      step.push([7000, stepTime * 0.4, sub === 0 ? 0.07 : 0.045, 'noise']);
+      if (i % 6 === 3) step.push([1800, stepTime * 1.2, 0.26, 'noise']);
+    }
+    if (layer >= 2 && sub === 2) step.push([58, 0.10, 0.18, 'sine']);
+    steps.push(step);
+  }
+  return steps;
+}
+
 // ── The Inquisitor (L25 boss) ─────────────────────────────────────────────────
 // One hymn in A minor, four bars long, told four ways. Its tune is INQUISITOR.hymn.notes
 // (config.js), the same notes the gargoyles sing as they fire, so inside the cathedral
@@ -452,10 +574,12 @@ function inquisitorFairground(stepTime) {
 //
 // Each step is an array of note tuples: [freq, dur, vol, type, held].
 // An empty array [] is a rest. Steps loop continuously while the track plays.
-// Optional: `group`, tracks that swap without losing their place (layers of one piece:
-// same stepTime and length), and `beat` (steps) and `bar` (beats), for musicClock().
+// Optional: `group`, tracks that swap without losing their place (versions of one piece,
+// with the same number of steps; the tempo may differ), and `beat` (steps) and `bar` (beats), for musicClock().
 
 const CHOIR = { stepTime: INQUISITOR.hymn.beat / 2, group: 'choir', beat: 2, bar: 4 };
+
+const TUG_STEP = TUG_BEAT / 3, TUG_FAST = TUG_STEP * TUG.overclock;
 
 export const TRACKS = {
 
@@ -472,6 +596,15 @@ export const TRACKS = {
   // 64 sixteenth steps (4 bars): 84 BPM → 96 BPM.
   bossHollow:     { stepTime: 60 / 84 / 4, steps: hollowSteps(60 / 84 / 4, 'base') },
   bossHollowVent: { stepTime: 60 / 96 / 4, steps: hollowSteps(60 / 96 / 4, 'vent') },
+
+  // The Tug's fight (BOSS.roster.tug): the foghorn, the shanty in time with its field
+  // (120 BPM, 171 after 66%), then the runaway at 33%, with 0-2 more layers.
+  bossTug:         { stepTime: TUG_STEP, steps: tugFoghorn(TUG_STEP) },
+  bossTugHaul:     { stepTime: TUG_STEP, group: 'shanty', beat: 3, bar: 2, steps: tugSteps(TUG_STEP, 'haul') },
+  bossTugRowdy:    { stepTime: TUG_FAST, group: 'shanty', beat: 3, bar: 2, steps: tugSteps(TUG_FAST, 'rowdy') },
+  bossTugRunaway:  { stepTime: TUG_FAST, group: 'runaway', steps: tugRunaway(TUG_FAST, 0) },
+  bossTugRunaway1: { stepTime: TUG_FAST, group: 'runaway', steps: tugRunaway(TUG_FAST, 1) },
+  bossTugRunaway2: { stepTime: TUG_FAST, group: 'runaway', steps: tugRunaway(TUG_FAST, 2) },
 
   // The Acquisitions Officer's fight (BOSS.roster.officer): lounge funk, the hostile
   // groove at 66%, the liquidation at 33%. 64 sixteenth steps: 100 → 112 → 128 BPM.
@@ -665,7 +798,8 @@ export function playMusic(name) {
   const carryOn = group && group === TRACKS[name]?.group;
   _stopScheduler();
   _currentTrack = name;
-  if (!carryOn) {
+  if (carryOn) _startedAt = _nextStepAt - _stepIndex * TRACKS[name].stepTime; // the tempo may have changed
+  else {
     _stepIndex  = 0;
     _nextStepAt = _startedAt = ac().currentTime + 0.05;
   }
@@ -673,13 +807,28 @@ export function playMusic(name) {
 }
 
 // Where `name` has got to, for things that move in time with it: { time, beat, bar }, all
-// in seconds. Null if it isn't the track playing, has no beat, or there is no sound.
+// in seconds, and seek(time) to move it. Null if it isn't the track playing, has no beat, or there is no sound.
 export function musicClock(name) {
   const track = TRACKS[name];
   if (!track?.beat || _currentTrack !== name || _ctx?.state !== 'running') return null;
   const time = _ctx.currentTime - _startedAt;
   const beat = track.beat * track.stepTime;
-  return time < 0 ? null : { time, beat, bar: beat * track.bar };
+  return time < 0 ? null : { time, beat, bar: beat * track.bar, seek: _seek };
+}
+
+// Jump the current track to `time` s from its start.
+function _seek(time) {
+  const track = TRACKS[_currentTrack];
+  const loop = track.steps.length * track.stepTime;
+  const at = ((time % loop) + loop) % loop;
+  _startedAt  = _ctx.currentTime - at;
+  _stepIndex  = Math.ceil(at / track.stepTime);
+  _nextStepAt = _startedAt + _stepIndex * track.stepTime;
+}
+
+// The track playing, or null.
+export function currentMusic() {
+  return _currentTrack;
 }
 
 // True if `name` is a track (boss tracks fall back to 'enemy' until they exist).

@@ -17,11 +17,12 @@ A single master gain node (`_bus`) sits between all note nodes and the destinati
 | `playMusic(name)` | Start a named track; no-ops if already on that track   |
 | `stopMusic()`     | Stop the scheduler immediately (notes already scheduled will play out naturally) |
 | `hasTrack(name)`  | True if `name` is in `TRACKS`                           |
-| `musicClock(name)` | `{ time, beat, bar }` in seconds, for things that move in time with a track. Null if it isn't playing, has no `beat`, or there's no sound |
+| `currentMusic()`  | The name of the track playing, or null                 |
+| `musicClock(name)` | `{ time, beat, bar }` in seconds, for things that move in time with a track, and `seek(time)` to move the track. Null if it isn't playing, has no `beat`, or there's no sound |
 
-**Groups.** Tracks that share a `group` (same `stepTime` and length) swap without losing their place, so one piece can gain and lose layers. `beat` (steps) and `bar` (beats) are only needed by `musicClock()`.
+**Groups.** Tracks that share a `group` (versions of one piece with the same number of steps; the tempo may differ) swap without losing their place, so one piece can gain and lose layers. `beat` (steps) and `bar` (beats) are only needed by `musicClock()`.
 
-**Boss tracks.** Each `BOSS.roster` entry in `src/config.js` names a track (`bossWrangler`, `bossHollow`, … `bossTruth`), and a phase can name another. Only the Wrangler's, the Hollow's, the Officer's and the Inquisitor's are written so far; the other bosses play `enemy`. Add a track to `TRACKS` under the roster's name and the game plays it for that boss's fight with no other change (`_combatMusic()` in `game.js`). A boss can also change its own `music` and emit a `music` event; `silence` is an empty track for when it wants quiet.
+**Boss tracks.** Each `BOSS.roster` entry in `src/config.js` names a track (`bossWrangler`, `bossHollow`, … `bossTruth`), and a phase can name another. Only the Wrangler's, the Hollow's, the Tug's, the Officer's and the Inquisitor's are written so far; the other bosses play `enemy`. Add a track to `TRACKS` under the roster's name and the game plays it for that boss's fight with no other change (`_combatMusic()` in `game.js`). A boss can also change its own `music` and emit a `music` event; `silence` is an empty track for when it wants quiet.
 
 ### Adding a new track
 
@@ -173,6 +174,24 @@ A slow industrial grind in C Phrygian, built by `hollowSteps()` in `music.js`. A
 | Lead       | Sine terminal beeps; triangle music box (two detuned voices) in bars 3–4 (all bars in Vent) |
 | Percussion | Noise-and-square clank on 2 and 4 (every beat in Vent); noise ratchet on off-steps; Vent adds a square klaxon (740 / 523 Hz) in bars 1 and 3 |
 | Trigger    | The Hollow arrives (`_combatMusic()`); its 50% phase switches to `bossHollowVent` |
+
+---
+
+### `bossTug` — The Tug (L15 boss), plus `bossTugHaul`, `bossTugRowdy` and `bossTugRunaway` (and `…Runaway1`, `2`)
+
+> A foghorn as it warps in, then a haunted hauling shanty that is its gravity cycle.
+
+An original shanty in D minor, built by `tugSteps()`. The field's cycle (`TUG.cycle`, 10 s) is exactly 20 beats, and the shanty follows it: **PULL is the heave** (10 beats: the tune over a squeezebox drone and a bass that leans in harder and harder), **VENT** drops to a creaking rope, radio static and a three-note pickup (3 beats, rising before a PUSH, falling before a PULL), and **PUSH is the "HO!"** (4 beats: stomps and shouted chords). The odd note of the tune is lost to static. The cycle hurries or drags by up to 15% to stay on the beat, and if the two are more than 0.5 s apart (after a pause) the music jumps to match the cycle (`Tug._keepTime`, `TUG.sync`). At 66% the music speeds up with the cycle and gets rowdy: stomps, claps, squeezebox offbeats and an out-of-tune second voice. At 33% the field sticks on PULL, so **the "HO!" never comes** (`tugRunaway()`): the tune's first line goes round three semitones higher each time under a siren that seems to rise for ever (a Shepard tone), and two more layers join as the pull grows (`TUG.runaway.layers`). It falls silent as the field collapses.
+
+| Property   | Value                                                         |
+|------------|---------------------------------------------------------------|
+| Tempo      | 120 BPM → 171 (Rowdy and Runaway, `TUG.overclock`), triplets  |
+| Loop       | Foghorn 4 s; shanty 120 steps, two verses (20 s → 14 s); Runaway 48 steps (5.6 s) |
+| Bass       | Plucked triangle and sawtooth on the beat                     |
+| Chords     | Held sawtooth and square drone on D and A; Rowdy adds square offbeats |
+| Lead       | Held triangle and sawtooth; the "HO!" is detuned held squares |
+| Percussion | Sine stomps, noise claps (Rowdy), hats and snare (Runaway1); static is band-passed noise |
+| Trigger    | It arrives; its first PULL; 66%; 33%; its death (silence)      |
 
 ---
 

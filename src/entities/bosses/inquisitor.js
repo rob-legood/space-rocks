@@ -81,12 +81,6 @@ export class Inquisitor extends Boss {
 
   _go(act) { this.act = act; this.actT = 0; }
 
-  _play(track) {
-    if (this.music === track) return;
-    this.music = track;
-    this.emit({ type: 'music' });
-  }
-
   update(dt, bounds, ctx = {}) {
     this._bounds = bounds;
     this._clock += dt;
@@ -132,7 +126,7 @@ export class Inquisitor extends Boss {
   _arrive(target, bounds) {
     if (this.actT < INQUISITOR.facade.holdTime || !target) return;
     this._go('beam');
-    this._play('bossInquisitorBeam');
+    this.playTrack('bossInquisitorBeam');
     this._seize(target, this.pos, bounds);
     this.emit({ type: 'sfx', name: 'beamLock' });
     this.emit({ type: 'sfx', name: 'beamCharge' });
@@ -192,10 +186,10 @@ export class Inquisitor extends Boss {
     this._cover = this.actT < W.shut ? ease(this.actT / W.shut)
       : this.actT < open ? 1 : 1 - ease(Math.min(1, (this.actT - open) / W.open));
     if (this.actT >= W.shut && !this.gargoyles.length) {
-      this._play('silence');
+      this.playTrack('silence');
       this._enter(target, bounds, asteroids);
     }
-    if (this.actT >= open) this._play('bossInquisitorChoir');
+    if (this.actT >= open) this.playTrack('bossInquisitorChoir');
     if (this.actT < open + W.open) return;
     this._cover = 0;
     this._release(target);
@@ -233,7 +227,7 @@ export class Inquisitor extends Boss {
     this._rocksVsGargoyles(asteroids);
     if (this._choir().length === 0) {
       this._go('sick');
-      this._play('silence');
+      this.playTrack('silence');
       this.door = null;
       this.emit({ type: 'protectShip', time: INQUISITOR.eject.heave });
       this.emit({ type: 'taunt', text: BOSS.roster.inquisitor.sick });
@@ -760,7 +754,7 @@ export class Inquisitor extends Boss {
     this._tally();
     if (this.lost < this.total || this.bare) return;
     this.bare = true;
-    this._play('bossInquisitorBare');
+    this.playTrack('bossInquisitorBare');
     this._stunT = 0;
     this._razeFlyers(); // nothing left to hold them up
     this.emit({ type: 'taunt', text: BOSS.roster.inquisitor.bare });
@@ -833,7 +827,7 @@ export class Inquisitor extends Boss {
     this.emit({ type: 'shake', px: INQUISITOR.gargoyle.wallShake });
     this.emit({ type: 'sfx', name: 'shellBreak' });
     const quiet = SIDES.filter(s => !this._choir(s).length).length;
-    if (quiet < SIDES.length) this._play(`bossInquisitorChoir${quiet}`); // each adds a layer
+    if (quiet < SIDES.length) this.playTrack(`bossInquisitorChoir${quiet}`); // each adds a layer
     const line = BOSS.roster.inquisitor.walls[quiet - 1];
     if (line) this.emit({ type: 'taunt', text: line });
   }

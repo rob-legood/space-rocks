@@ -951,8 +951,8 @@ export const BOSS = {
       arrival: '...kssht... RETURNING YOUR ROCKS... kssht...',
       defeat:  '...slack... in the line...',
       phases: [
-        { at: 0.66, taunt: '...TOWING CAPACITY EXCEEDED... RELEASING LOAD...' },
-        { at: 0.33, taunt: '...kssht... BRAKES... NOT FOUND...' },
+        { at: 0.66, taunt: '...TOWING CAPACITY EXCEEDED... RELEASING LOAD...', music: 'bossTugRowdy' },
+        { at: 0.33, taunt: '...kssht... BRAKES... NOT FOUND...', music: 'bossTugRunaway' },
       ],
     },
     officer: {
@@ -1240,9 +1240,13 @@ export const TUG = {
   speed:      22,    // px/s
   steer:      0.6,   // per s: how quickly its velocity turns toward the ship
   spin:       0.25,  // rad/s hull rotation
-  // The breathing cycle, in s. Overclock (after 66%) scales every step by `overclock`.
+  // The breathing cycle, in s: the shanty is written to it (tugSteps in music.js), so keep
+  // each stage a multiple of its beat (0.5 s) and the counts the same. Overclock (after 66%) scales every step by `overclock`.
   cycle:      { pull: 5.0, vent: 1.5, push: 2.0 },
   overclock:  0.7,
+  // Staying with the music: up to this much faster or slower, and s apart before the
+  // music jumps to where the cycle is instead.
+  sync: { catchUp: 0.15, jump: 0.5 },
   // The field: forces are full strength out to `plateau` × radius, then ease to 0 at `radius` px.
   field: {
     radius:     480,
@@ -1305,6 +1309,7 @@ export const TUG = {
     ramp:         12,  // px/s² per s
     radiusMax:    700, // px the field grows to
     radiusRamp:   30,  // px per s
+    layers:       [0.35, 0.8], // how far the pull has grown (0..1) when the music adds each layer
     ringSpin:     1.6, // rad/s
     finSparks:    16,
   },

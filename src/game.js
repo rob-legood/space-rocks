@@ -41,7 +41,7 @@ import {
   playMulliganBurnout, playMulliganFizzle,
   playDoorsClose, playStoneKnock, playScreech, playBell, playHymnNote, playSermon, playOrganOpen, playPulpitShield,
 } from './audio.js';
-import { playMusic, stopMusic, setMusicLevel, hasTrack, musicClock } from './music.js';
+import { playMusic, stopMusic, setMusicLevel, hasTrack, musicClock, currentMusic } from './music.js';
 import { withStation, LAUNCH_DOOR } from './station.js';
 import { withEffects } from './effects.js';
 import { withRewind } from './rewind.js';
@@ -1706,8 +1706,8 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
         playBossPhase();
         playMusic(this._combatMusic());
         break;
-      case 'music': // it has moved on to another track (boss.music)
-        playMusic(this._combatMusic());
+      case 'music': // it has moved on to another track (boss.music), or wants `track` as it dies
+        playMusic(ev.track ?? this._combatMusic());
         break;
       case 'partDestroyed':
         this._explodeHostile(ev.part, { segments: ev.part.outline(), color: ev.part.color });
@@ -2660,6 +2660,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
 
     if ((enemiesGone || dronesGone || stealthGone || bomberGone || mulliganGone || doppelGone || bossGone) &&
         this._hostileCount() === 0) playMusic('playing');
+    else if (bossGone && currentMusic() === 'silence') playMusic(this._combatMusic()); // it died quietly
 
     // Pickup magnet: steer nearby coins, platinum and dilithium toward the ship, or, once
     // the level is clear and the WORMHOLE MAGNET is installed, all of them into the wormhole.

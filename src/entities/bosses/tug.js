@@ -18,6 +18,8 @@ import { wrappedDelta as delta } from '../../utils/collision.js';
 //  - Trawling: with fewer than trawl.floor rocks on the field it hauls a new one in from
 //    the edge, up to trawl.budget per fight, so the ring never runs dry.
 //  - Death: the field collapses: every ring rock and the freed hole fall into the core.
+//  - The music is a shanty as long as the cycle (music.js, tugSteps): _keepTime holds
+//    the two together, so PUSH lands on the "HO!".
 //  - Any contact with the hull or a fin kills the ship (the game's ship-vs-boss pass).
 export class Tug extends Boss {
   constructor(x, y, opts = {}) {
@@ -75,8 +77,9 @@ export class Tug extends Boss {
 
   // --- behaviour -------------------------------------------------------------
 
-  think(dt, bounds, { target = null, asteroids = [], bullets = [], blackholes = [] } = {}) {
+  think(dt, bounds, { target = null, asteroids = [], bullets = [], blackholes = [], music = null } = {}) {
     const F = TUG.field;
+    if (this.music === BOSS.roster.tug.music) this.playTrack('bossTugHaul'); // arrived: the first heave
     this._target = target;
     for (const a of this.ring) if (a.dying || !asteroids.includes(a)) this.ring.delete(a);
     if (!this._hooked) this._hook(blackholes);
@@ -87,8 +90,11 @@ export class Tug extends Boss {
       this.mode = 'pull';
       this.shipPull    = Math.min(R.shipPullMax, this.shipPull + R.ramp * dt);
       this.fieldRadius = Math.min(R.radiusMax, this.fieldRadius + R.radiusRamp * dt);
+      const grown = (this.shipPull - F.shipPull) / (R.shipPullMax - F.shipPull);
+      if (grown >= R.layers[1]) this.playTrack('bossTugRunaway2');
+      else if (grown >= R.layers[0]) this.playTrack('bossTugRunaway1');
     } else {
-      this.modeT -= dt;
+      this.modeT -= this._keepTime(dt, music?.(this.music) ?? null);
       if (this.modeT <= 0) this._nextMode();
       if (this.warning && !this._warned) {
         this._warned = true;
@@ -115,6 +121,26 @@ export class Tug extends Boss {
     this._updateHole(dt, bounds, sign);
     this._updateTrawl(dt, bounds, asteroids, target);
     this._updateDust(dt, sign);
+  }
+
+  // s into the cycle, and how long the whole cycle is.
+  _cycle() {
+    const C = TUG.cycle;
+    const k = this.overclocked ? TUG.overclock : 1;
+    const ends = { pull: C.pull, vent: C.pull + C.vent, push: C.pull + C.vent + C.push, vent2: C.pull + C.vent * 2 + C.push };
+    return { at: ends[this.mode] * k - this.modeT, length: ends.vent2 * k };
+  }
+
+  // How far the cycle moves on this frame: dt, hurried or dragged a little to stay with
+  // the shanty. Too far apart (the game was paused, say), and the music jumps instead.
+  _keepTime(dt, clock) {
+    if (!clock) return dt;
+    const { at, length } = this._cycle();
+    const off = clock.time - at;
+    const behind = off - Math.round(off / length) * length;
+    if (Math.abs(behind) > TUG.sync.jump) { clock.seek(clock.time - behind); return dt; }
+    const most = TUG.sync.catchUp * dt;
+    return dt + Math.max(-most, Math.min(most, behind));
   }
 
   // Motes stream in on PULL (reappearing at the field's edge) and out on PUSH
@@ -335,6 +361,7 @@ export class Tug extends Boss {
     if (index === 0) {
       this._release();
       this.overclocked = true;
+      this.modeT *= TUG.overclock; // the rest of this stage too, as the music speeds up
       this._blowFins(); // normally all broken already (the core is armoured while one stands)
       this._addFins(TUG.fins.counts[1]);
     } else if (index === 1) {
@@ -372,6 +399,7 @@ export class Tug extends Boss {
     this.trawled = [];
     this.towing = false;
     if (this.hole) this.hole.inert = true;
+    this.emit({ type: 'music', track: 'silence' });
     this.emit({ type: 'sfx', name: 'implode' });
   }
 

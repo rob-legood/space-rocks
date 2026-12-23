@@ -207,6 +207,13 @@ export class Boss {
     return { dead: true, blocked: false };
   }
 
+  // Move on to another track (music.js), other than at a phase.
+  playTrack(track) {
+    if (this.music === track) return;
+    this.music = track;
+    this.emit({ type: 'music' });
+  }
+
   // Damage a sub-part. Returns { destroyed }.
   hitPart(part, damage) {
     if (part.dead || !this.vulnerable) return { destroyed: false };

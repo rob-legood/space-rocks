@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TRACKS } from '../../src/music.js';
-import { INQUISITOR } from '../../src/config.js';
+import { INQUISITOR, TUG } from '../../src/config.js';
 
 test('every track is made of playable notes', () => {
   const types = ['square', 'sine', 'triangle', 'sawtooth', 'noise'];
@@ -20,10 +20,17 @@ test('tracks in a group can swap places mid-tune', () => {
   const groups = Object.groupBy(Object.values(TRACKS).filter(t => t.group), t => t.group);
   for (const tracks of Object.values(groups)) {
     for (const t of tracks) {
-      assert.equal(t.stepTime, tracks[0].stepTime);
       assert.equal(t.steps.length, tracks[0].steps.length);
     }
   }
+});
+
+test('the Tug\'s shanty is two of its cycles long, at both speeds', () => {
+  const C = TUG.cycle;
+  const cycle = C.pull + C.vent * 2 + C.push;
+  const length = (t) => t.stepTime * t.steps.length;
+  assert.ok(Math.abs(length(TRACKS.bossTugHaul) - 2 * cycle) < 1e-9);
+  assert.ok(Math.abs(length(TRACKS.bossTugRowdy) - 2 * cycle * TUG.overclock) < 1e-9);
 });
 
 test('the choir tracks keep the hymn\'s beat, and loop with it', () => {
