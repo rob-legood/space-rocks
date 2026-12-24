@@ -36,6 +36,8 @@ import { circlesOverlap } from '../utils/collision.js';
 // A boss with a drawBackdrop(ctx, bounds) or drawOverlay(ctx, bounds) gets it drawn under
 // or over everything in play. A boss or part that is `harmless` doesn't kill the ship on
 // contact. A boss's strikes(ship, bounds) kills it like a shot would (a beam, say).
+// A boss that is `finished` and `peaceful` leaves without the final explosion, and the exit
+// opens where it was. While it's `freed` it has no HP bar.
 // While a boss is `lurking`, nothing gives it away: no arrival banner and no HP bar.
 // While a boss is `gripping`, it moves the ship itself: the controls and guns are
 // dead, and nothing can kill it.

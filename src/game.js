@@ -39,7 +39,7 @@ import {
   playCoinDrain, playDebtStamp, playDebtTick, startThrust, stopThrust,
   playRewindLock, playRewindTick, playRegrown, playMulliganOpen, playMulliganDestroy,
   playMulliganBurnout, playMulliganFizzle,
-  playDoorsClose, playStoneKnock, playScreech, playBell, playHymnNote, playSermon, playOrganOpen, playEyeOpen, playWince, playPulpitShield,
+  playDoorsClose, playStoneKnock, playScreech, playBell, playHymnNote, playSermon, playOrganOpen, playEyeOpen, playWince, playOrder, playChildFree, playPulpitShield,
 } from './audio.js';
 import { playMusic, stopMusic, setMusicLevel, hasTrack, musicClock, currentMusic } from './music.js';
 import { withStation, LAUNCH_DOOR } from './station.js';
@@ -78,6 +78,8 @@ const BOSS_SOUNDS = {
   bell:        playBell,
   organOpen:   playOrganOpen,
   eyeOpen:     playEyeOpen,
+  order:       playOrder,
+  childFree:   playChildFree,
   wince:       playWince,
   riftOpen:    playRiftOpen,
   warpIn:      playWarpIn,
@@ -335,6 +337,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
     this._doppels            = [];
     this._mulligans          = [];
     this._bosses             = [];
+    this._exitAt             = null; // where a freed boss left: the exit opens there
     this._bossBar            = null; // HP bar state (see _updateBossBar)
     this._bossMessage        = null; // { text, prefix, timer } boss taunt banner
     this._pendingEnemySpawns = [];
@@ -672,11 +675,13 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
   }
 
   _spawnExitWormhole() {
+    const tooClose = (x, y) => Math.hypot(x - this.ship.pos.x, y - this.ship.pos.y) < WORMHOLE.safeDistance;
+    if (this._exitAt && !tooClose(this._exitAt.x, this._exitAt.y)) return new Wormhole(this._exitAt.x, this._exitAt.y);
     let x, y;
     do {
       x = Math.random() * this.bounds.width;
       y = Math.random() * this.bounds.height;
-    } while (Math.hypot(x - this.ship.pos.x, y - this.ship.pos.y) < WORMHOLE.safeDistance);
+    } while (tooClose(x, y));
     return new Wormhole(x, y);
   }
 
@@ -1843,7 +1848,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
 
   // The boss the HP bar follows: a framework boss, else the doppel Original.
   _bossBarTarget() {
-    return this._bosses.find(b => !b.lurking) ?? this._doppels.find(d => d.boss) ?? null;
+    return this._bosses.find(b => !b.lurking && !b.freed) ?? this._doppels.find(d => d.boss) ?? null;
   }
 
   // HP bar: fades in and fills on arrival, a white chip trails each loss, fades out
@@ -2706,6 +2711,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
     }
     // A boss whose death sequence has run: final explosion, slow-mo beat, loot burst.
     const bossGone = this._reap('_bosses', (boss) => {
+      if (boss.peaceful) { this._exitAt = { ...boss.pos }; return; } // freed, not killed (the Queen)
       this._explodeHostile(boss, { segments: boss.outline(), color: boss.color, sound: false });
       playExplosion();
       this._spawnResources(boss.pos, boss);

@@ -475,6 +475,19 @@ export function playWince() {
   sweep('sine', 1100 * k, 500 * k, 0.18, 0.10);
 }
 
+export function playOrder() {
+  // The transmitter keys up: two clipped radio beeps in a burst of static.
+  sweep('square', 620, 620, 0.07, 0.07);
+  sweep('square', 465, 465, 0.16, 0.06);
+  noiseBurst(1800, 1.5, 0.3, 0.16);
+}
+
+export function playChildFree() {
+  // One of the brood, freed: a small rising trill.
+  sweep('sine', 520, 1040, 0.16, 0.12);
+  sweep('triangle', 780, 1560, 0.24, 0.08);
+}
+
 export function playOrganOpen() {
   // Every stop pulled out at once.
   for (const f of [110, 131, 165, 220]) sweep('sawtooth', f, f, 1.2, 0.06);

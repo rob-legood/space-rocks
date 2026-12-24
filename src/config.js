@@ -924,6 +924,81 @@ export const QUEEN = {
     sparks: 8,
     color:  '#4ef',    // like the drones
   },
+  // The end of the fight (queen-leash.js).
+  through: {
+    gather:  1.7,      // s for the holes to circle in on each other
+    twist:   2.5,      // rad they turn on the way
+    emerge:  1.6,      // s for her to come through
+    protect: 1.0,      // s of invulnerability after that
+    rumble:  5,        // px of shake, building up
+    shake:   16,
+    sparks:  90,
+  },
+  leash: {
+    radius:    108,    // px: her palm
+    eyeRadius: 46,
+    mawRadius: 88,     // px: the ship is eaten this close to the middle, while it's a mouth
+    mawTime:   0.35,   // s for the eye to become a mouth
+    spin:      0.28,   // rad/s: the bolts come round
+    drift:     18,     // px/s after the ship
+    ease:      0.25,   // share of the old velocity left after 1 s
+    bounce:    180,    // px/s the ship bounces off her at
+    fingers: [         // rad round the palm, px long, px thick at the root (the last is a thumb)
+      { angle: -0.85, length: 120, width: 24 },
+      { angle: -0.3,  length: 150, width: 26 },
+      { angle:  0.25, length: 145, width: 26 },
+      { angle:  0.8,  length: 105, width: 23 },
+      { angle:  2.2,  length: 95,  width: 30 },
+    ],
+    spots: [[-1.2, 78, 9], [0.0, 80, 7], [0.95, 76, 10], [2.5, 74, 8], [4.0, 82, 6]], // [rad, px out, px wide] small eyes
+    boxAt:     3.14,   // rad, px: where the transmitter sits
+    boxFrom:   72,
+    bolt: {
+      at:      [1.5, 3.14, 4.6], // rad round the palm
+      from:    118,    // px from the middle
+      radius:  15,
+      hp:      16,
+      color:   '#fd6',
+      unscrew: 5,      // rad it has turned by the time it goes
+      shake:   10,
+    },
+    firstOrder: 2.5,   // s before the first order
+    rest:       2.4,   // s between orders, down to half that with one bolt left
+    tell:       1.3,   // s from an order to its attack
+    orders:     ['burn', 'swarm', 'hold', 'feed'],
+    holdWarn:   0.5,   // s more of the fingers feeling for the ship
+    burn:  { volleys: 3, every: 0.6, spread: [-0.16, 0.16], speed: 210 },
+    swarm: { cap: 4 },
+    feed:  { time: 2.6, speed: 135, pull: 60, pullRange: 420 }, // s, px/s, px/s², px
+  },
+  child: {             // a freed drone
+    color:     '#7f9',
+    radius:    8,
+    perBolt:   3,
+    speed:     190,    // px/s
+    accel:     420,
+    reach:     20,     // px from a bolt to bite it
+    bite:      1.4,    // s between bites
+    damage:    0.5,
+    sparks:    3,
+    ring:      165,    // px: circling her
+    shipRing:  46,     // px: circling the ship
+    ringSpeed: 1.6,    // rad/s
+  },
+  free: {              // s from the last bolt breaking
+    speechAt:  2.4,
+    lootAt:    3.6,
+    leaveAt:   5.6,    // a hole opens under her
+    openTime:  0.9,
+    leaveTime: 1.6,
+    total:     8.3,
+    healTime:  1.6,
+    drag:      0.15,   // share of her drift and spin left after 1 s
+    boxSpeed:  40,     // px/s the transmitter floats off at
+    boxSpin:   0.7,
+    boxSparks: 5,      // per s
+    color:     '#9fe',
+  },
   nextPhaseDelay: 1.5, // s at most before a new phase shows what it brings
   choke: {             // a purple rock went off in its mouth
     time:   4,         // s the mouth hangs open and the eye can't shut
@@ -1181,13 +1256,26 @@ export const BOSS = {
         front: 'It blinked. The front is armoured! Shoot the OTHER {color} hole, get it from behind!',
         claw:  'She has HANDS? Shoot the arm! Shoot ALL the arm!',
         held:  'It\'s got you! Turn round and shoot the ARM before it reaches the teeth!',
+        through: 'The holes are tearing! Captain, she is coming THROUGH!',
+        leash:   'That box on her has Space Command stencilled on it. She is on a LEASH! Break the three BOLTS!',
+        children: 'The little ones are free! They\'re going for the bolts! They\'re on OUR side!',
         brood: 'Eggs in the {color} holes! Those are about to stop being eggs!',
         mouth: 'TEETH in the {color} tunnel! Stay out of BOTH ends until they go!',
       },
       phases: [
         { at: 0.7, taunt: '...hold still, Captain. It never hurts. You have done this before...' }, // the claw
         { at: 0.4, taunt: '...the children are hungry, Captain. The children are always hungry...' }, // the brood
+        { at: 0.15 }, // dragged through: what's left is the bolts
       ],
+      voicePrefix: 'TRANSMITTER (YOUR VOICE)',
+      orders: { // one after another, once round and then the next line of each
+        burn:  ['Captain to Queen. Burn it.', 'Burn it. That is an order. It was always an order.'],
+        hold:  ['Hold it still.', 'Hold it still. It wriggles. I would know.'],
+        swarm: ['Send the children.', 'Send the rest of the children.'],
+        feed:  ['Feed.', 'Feed. There will be another one along tomorrow.'],
+      },
+      losing: 'Queen, h-h-hold. Hold. Do not listen to the children. Do n-n-not-',
+      freed:  '...oh. ...It is quiet. Was that you? The other you?',
     },
     architect:  { color: '#6fc', music: 'bossArchitect' },
     truth:      { color: '#fff', music: 'bossTruth', title: 'The Truth Engine' },

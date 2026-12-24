@@ -727,7 +727,7 @@ export const LEVELS = [
 
   {
     id: 35,
-    title: 'Level 35: The Queen',
+    title: 'Level 35: Almost Out',
     spawn: [
       { type: 'drone', count: 4 },
       { type: 'shielded', count: 2 },
@@ -738,9 +738,9 @@ export const LEVELS = [
 
       The Queen is here.
 
-      Remember when I called those rocks "the size of a small moon"? I owe the moon an apology. She's an actual small moon. She has the shape of a hand, sort of. She has eyes that aren't eyes. She is, technically, several things at once. Don't look at her too long. Don't look at her at all, ideally.
+      Except she isn't. Scopes show some rocks, a few Hollows and nothing else. The whispers have stopped too. Dr. Penn says that's worse. I have decided it's better.
 
-      She's spawning more Hollows as we speak. Cut the head off.
+      So: clear the sector, take the exit, touch nothing. The exit reading is already strong and we haven't even opened one yet. How convenient! I love it when things are convenient.
     `,
   },
 
@@ -753,9 +753,9 @@ export const LEVELS = [
       { type: 'salvage', count: 3, message: 'Recording 4,112 of 9,880: "Seal the tunnel behind them. Nobody needs to know." Speaker: you. Date: before you were born.' },
     ],
     storytext: story`
-      The Queen is dead. Whatever that means here. Her body is dispersing into the void, like ink in water. The crew was silent for a long time afterward.
+      The Queen is gone. Not dead. Gone. She opened a door, held it for us, and took the children home. The crew was silent for a long time afterward.
 
-      In the debris we found a transmitter. A Space Command transmitter. Ancient. Still active. It was talking to her. It was talking to her in YOUR VOICE.
+      She left us the transmitter. A Space Command transmitter. Ancient. Still active. For a hundred years it told her what to eat. It told her in YOUR VOICE.
 
       We pulled the transmitter apart. The audio archive is... extensive. Decades of recordings. Coordinates. Orders. Sacrificial routes for warp tunnels. All in your voice, going back further than you've been alive.
 
@@ -794,7 +794,7 @@ export const LEVELS = [
 
       Now two more of you are coming in through a service warp tunnel that, officially, doesn't exist.
 
-      Unofficially: it's a CATAPULT. Space Command has a captain catapult, Captain. They've been launching versions of you into space for a hundred years to keep the Queen fed. We are going to find that catapult, and we are going to do something rude to it.
+      Unofficially: it's a CATAPULT. Space Command has a captain catapult, Captain. They've been launching versions of you into space for a hundred years to keep the Queen fed. She never asked. Nobody asked her either. The Hollows out here still have little transmitters bolted on, by the way. Same voice. We are going to find that catapult, and we are going to do something rude to it.
     `,
   },
 

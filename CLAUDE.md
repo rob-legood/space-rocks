@@ -56,7 +56,7 @@ src/
                    comet, blackhole, plasmacloud, civilian, wormhole, starfield, doppel, mulligan,
                    salvage, beacon, shield (a component others wear),
                    boss (shared boss framework), bosses/ (per-boss classes + registry; cathedral.js is the Inquisitor's scenery,
-                   jailer.js a spare boss)
+                   jailer.js a spare boss; queen-leash.js is the end of the Queen's fight, queen-art.js her teeth)
   utils/           vector.js, canvas.js (drawPolygon, drawAtWrappedPositions, wrap), collision.js, walls.js (bounceOffWalls),
                    save-data.js (checks a stored save), story.js (the story`` tag for level text)
 scripts/           check-levels.mjs, level-data.mjs, screenshot.mjs

@@ -182,10 +182,19 @@ try {
         run(400);
         if (boss.act !== 'holes' || !g._arena || !g._bossBar) return `act '${boss.act}' after the bite`;
         run(1200);
-        boss.hit(boss.maxHp, { force: true });
-        run(400);
-        g.asteroids = []; g._drones = [];
-        run(5);
+        boss.hit(boss.maxHp, { force: true }); // through the holes ...
+        if (boss.act !== 'through') return `act '${boss.act}' after the holes`;
+        run(260);
+        if (boss.act !== 'leash' || boss.livingParts.length !== 3) return `act '${boss.act}', ${boss.livingParts.length} bolts`;
+        g._coins = [];
+        for (let i = 0; i < 1500; i++) { for (const b of boss.livingParts) b.hp = b.maxHp; run(1); } // every order
+        for (let i = 0; i < 3; i++) { boss.hit(1, { force: true }); run(30); }
+        if (boss.act !== 'free' || g._bossBar?.target === boss && g._bossBar.alpha >= 1) return `act '${boss.act}' after the bolts`;
+        g.ship.pos = { x: 20, y: 20 }; g.ship.vel = { x: 0, y: 0 };
+        run(300);
+        if (g._drones.length || g.asteroids.length) return 'something is still fighting after she is freed';
+        run(300);
+        if (g._exitWormhole && g._wrappedDelta(g._exitWormhole.pos, g._exitAt).x !== 0) return 'the exit is not where she left';
         delete g._getUpgradeValue;
         return g._state === 'levelcomplete' ? null : `state '${g._state}' after she was beaten`;
       } catch (e) { return e.stack; }

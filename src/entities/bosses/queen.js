@@ -2,11 +2,13 @@ import { QUEEN, BOSS, ARENA } from '../../config.js';
 import { Boss } from '../boss.js';
 import { Asteroid } from '../asteroid.js';
 import { Wormhole } from '../wormhole.js';
+import { withLeash } from './queen-leash.js';
+import { drawMaw } from './queen-art.js';
 import { drawAtWrappedPositions, wrap } from '../../utils/canvas.js';
 import { wrappedDelta as delta } from '../../utils/collision.js';
 
-// L35 boss: the Queen, who lives behind space and reaches in through holes (LEVELS.md; the
-// parts still to come are in FUTURE.md). The fight runs through `act`:
+// L35 boss: the Queen, who lives behind space and reaches in through holes (LEVELS.md). She
+// is never killed. The fight runs through `act`:
 //  'lure'   (spawn option `lure: true`) the level looks won and an exit has opened. It's her
 //           mouth. `lurking`: no banner, no HP bar, level-clear music. It turns the wrong
 //           way. With the WORMHOLE MAGNET it swallows the player's pickups (swallow());
@@ -15,6 +17,7 @@ import { wrappedDelta as delta } from '../../utils/collision.js';
 //  'gape'   the arena grows, and the holes open.
 //  'holes'  four holes in two pairs. A pair is the two ends of one tunnel: an empty pair
 //           carries shots, rocks, drones and the ship from one end to the other.
+//  'through', 'leash', 'free'  the end of the fight: queen-leash.js.
 // Only teeth kill: the ship bounces off anything else of hers. In the holes:
 //  - The eye sits in one end and shoots out of the other. Its lid is armour against anything
 //    from the front, so hit it from behind: send shots or rocks into the other end.
@@ -26,8 +29,9 @@ import { wrappedDelta as delta } from '../../utils/collision.js';
 //    (or into the other end of its tunnel) hurt her, and enough of them make it let go.
 //  - 40% (phases[1]): the holes start to move, she's quicker about everything, and the pair
 //    without the eye sometimes hatches drones (up to QUEEN.brood.cap).
+//  - 15% (phases[2]): the holes tear open and she's dragged through.
 // The mouth, the claw and the brood are her `visits`: one at a time, never in the eye's pair.
-export class Queen extends Boss {
+export class Queen extends withLeash(Boss) {
   constructor(x, y, opts = {}) {
     super(x, y, { ...opts, size: QUEEN.radius });
     this.spin = 0;
@@ -64,7 +68,9 @@ export class Queen extends Boss {
   }
 
   get lurking()  { return this.act === 'lure'; }
-  get harmless() { return this.act !== 'holes'; }
+  get harmless() { return this.act !== 'holes' && this.act !== 'leash'; }
+  // The hp left when she's dragged through: from there on it's the bolts'.
+  get leashHp()  { return this.maxHp * this.phases[2].at; }
   get tempo()    { return this.restless ? QUEEN.restless.tempo : 1; }
 
   _setAct(act) { this.act = act; this.actT = 0; }
@@ -141,7 +147,7 @@ export class Queen extends Boss {
     if (this._coached[tip]) return;
     this._coached[tip] = true;
     const { coachPrefix, coach } = BOSS.roster.queen;
-    this.emit({ type: 'taunt', prefix: coachPrefix, text: coach[tip].replaceAll('{color}', QUEEN.hole.names[hole.pair]) });
+    this.emit({ type: 'taunt', prefix: coachPrefix, text: hole ? coach[tip].replaceAll('{color}', QUEEN.hole.names[hole.pair]) : coach[tip] });
   }
 
   // ---- The holes ------------------------------------------------------------
@@ -324,7 +330,7 @@ export class Queen extends Boss {
           K.held = target;
           K.state = 'drag';
           // Always at least minDrag s from the teeth: time to turn round and shoot.
-          const teeth = QUEEN.hole.radius * QUEEN.hole.solid;
+          const teeth = this.act === 'leash' ? QUEEN.leash.mawRadius : QUEEN.hole.radius * QUEEN.hole.solid;
           K.pull = Math.min(C.dragSpeed, (K.len - teeth) / C.minDrag);
           K.hp = C.hp;
           this.emit({ type: 'sfx', name: 'lasso' });
@@ -449,7 +455,7 @@ export class Queen extends Boss {
       if (this._inside.get(o) === h) continue;
       const kind = o === target ? 'ship' : bullets.includes(o) ? 'bullet' : asteroids.includes(o) ? 'rock' : 'other';
       this._enter(o, kind, h, bounds);
-      if (this.dying) return;
+      if (this.act !== 'holes') return; // that was the last hit the holes could take
     }
   }
 
@@ -549,24 +555,22 @@ export class Queen extends Boss {
 
   // Each phase brings something new, soon.
   onPhase(index) {
+    if (index === 2) { this._startThrough(); return; }
     this.visits = index === 0 ? ['claw', 'mouth'] : ['brood', 'claw', 'mouth'];
     this._visit = 0;
     if (index > 0) this.restless = true;
     if (this.mouth.state === 'away') this.mouth.t = Math.min(this.mouth.t, this._visitor ? Infinity : QUEEN.nextPhaseDelay);
   }
 
-  onDeath() {
-    this._inside.clear();
-    if (this.claw.held) this._letGo(false);
-    this.claw.hole = this.brood.hole = null;
-    this.emit({ type: 'dismissHostiles', hostiles: this._brood ?? [] });
-    const { coins, platinum, dilithium } = this.swallowed;
-    if (coins + platinum + dilithium > 0) {
-      this.emit({ type: 'loot', at: { ...this.pos }, loot: {
-        minCoins: coins, maxCoins: coins, minPlatinum: platinum, maxPlatinum: platinum,
-        minDilithium: dilithium, maxDilithium: dilithium } });
+  // Her hp never runs out here: the holes can take it down to leashHp, and the bolts have the
+  // rest. Shots at the arm still loosen its grip.
+  hit(damage, opts = {}) {
+    if (this.act === 'leash') {
+      if (opts.force) this.hitPart(this.livingParts[0], Infinity); // the dev key
+      else if (this._atClaw) this._hurtClaw(damage);
+      return { dead: false, blocked: !opts.force && !this._atClaw };
     }
-    this.emit({ type: 'crumbleAsteroids', rocks: this.made });
+    return super.hit(Math.min(damage, this.hp - this.leashHp + 1e-6), opts);
   }
 
   // ---- Hits -------------------------------------------------------------------
@@ -578,7 +582,13 @@ export class Queen extends Boss {
   }
 
   overlaps(obj, bounds) {
-    if (this.act !== 'holes' || obj === this._ship) return false; // the ship: strikes(), _bounce()
+    if (obj === this._ship) return false; // strikes(), _bounce(), _keepOff()
+    if (this.act === 'leash') {
+      this._atClaw = this._touchingArm(obj, bounds);
+      const d = delta(this.pos, obj.pos, bounds);
+      return this._atClaw || Math.hypot(d.x, d.y) < QUEEN.leash.radius + obj.radius;
+    }
+    if (this.act !== 'holes') return false;
     const E = this.eye;
     const M = this.mouth;
     if (this._inside.has(obj)) return false; // coming out of the tunnel
@@ -590,7 +600,7 @@ export class Queen extends Boss {
 
   // Only the teeth kill, at either end of the mouth's tunnel.
   strikes(ship, bounds) {
-    return this.act === 'holes' && this.holes.some(h =>
+    return this._mawBites(ship, bounds) || this.act === 'holes' && this.holes.some(h =>
       this._biting(h) && this._touching({ pos: ship.pos, radius: 0 }, h, bounds));
   }
 
@@ -612,12 +622,12 @@ export class Queen extends Boss {
   draw(ctx, bounds) {
     ctx.save();
     if (this.lure) this._drawLure(ctx);
-    const open = this.act === 'gape' ? Math.min(1, (this.actT - (this._openedAt ?? 0)) / QUEEN.hole.openTime)
-      : this.dying ? this.deathTimer / BOSS.death.duration : 1;
-    if (this.act === 'holes' && !this.dying) this._drawLinks(ctx);
+    const open = this.act === 'gape' ? Math.min(1, (this.actT - (this._openedAt ?? 0)) / QUEEN.hole.openTime) : 1;
+    if (this.act === 'holes') this._drawLinks(ctx);
     for (const h of this.holes) {
       drawAtWrappedPositions(h.pos, QUEEN.hole.radius * 1.5, bounds, (x, y) => this._drawHole(ctx, h, x, y, open));
     }
+    if (this.act === 'through' || this.act === 'leash' || this.act === 'free') this._drawHer(ctx, bounds);
     if (this.claw.hole) {
       drawAtWrappedPositions(this.claw.hole.pos, QUEEN.claw.reach + QUEEN.claw.handRadius, bounds, (x, y) => this._drawClaw(ctx, x, y));
     }
@@ -946,78 +956,4 @@ export class Queen extends Boss {
     ctx.fill();
     ctx.restore();
   }
-}
-
-// Her mouth, from radius r in: two rows of hooked fangs, uneven like a deep-sea fish's, a
-// ring of small teeth turning in the throat, and drool. shut: 0 none → 1 they meet.
-function drawMaw(ctx, r, shut, clock, color, { drool = false } = {}) {
-  if (shut <= 0 || r <= 1) return;
-  const { teeth: n, toothColor, boneColor } = QUEEN.mouth;
-  const uneven = (i) => 0.5 + 0.5 * Math.sin(i * 12.9 + 4); // the same every frame
-  const tips = [];
-  const row = (count, reach, turn, width, hook, fill) => {
-    const half = Math.PI / count;
-    for (let i = 0; i < count; i++) {
-      const a = i * half * 2 + turn;
-      const long = 0.5 + 0.5 * uneven(i + count);
-      const len = r * (1 - Math.min(1, reach * (shut > 0.6 ? long + (1 - long) * (shut - 0.6) / 0.4 : long)));
-      const tip = a + hook * (1 - len / r);
-      const p = (ang, d) => [Math.cos(ang) * d, Math.sin(ang) * d];
-      const mid = (r + len) / 2;
-      ctx.beginPath();
-      ctx.moveTo(...p(a - half * width, r));
-      ctx.quadraticCurveTo(...p(a - half * width * 0.55, mid), ...p(tip, len));
-      ctx.quadraticCurveTo(...p(a + half * width * 0.95, mid), ...p(a + half * width, r));
-      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-      ctx.stroke();
-      if (fill) tips.push(p(tip, len));
-    }
-  };
-  ctx.save();
-  const alpha = ctx.globalAlpha;
-  ctx.strokeStyle = color;
-  ctx.lineJoin = 'round';
-  // The throat.
-  ctx.globalAlpha = alpha * 0.6;
-  ctx.lineWidth = 1;
-  const throat = r * 0.4 * (1 - shut * 0.7);
-  ctx.beginPath();
-  for (let i = 0; i <= 24; i++) {
-    const a = i / 24 * Math.PI * 2 - clock * 1.5;
-    const d = throat * (i % 2 ? 0.6 : 1);
-    if (i) ctx.lineTo(Math.cos(a) * d, Math.sin(a) * d);
-    else ctx.moveTo(Math.cos(a) * d, Math.sin(a) * d);
-  }
-  ctx.stroke();
-  // The back row, then the front one over it.
-  ctx.globalAlpha = alpha * 0.55;
-  row(n + 4, shut * 0.95, 0.2 - clock * 0.15, 0.7, -0.5, null);
-  ctx.globalAlpha = alpha;
-  ctx.lineWidth = 1.5;
-  ctx.strokeStyle = color === BOSS.hitFlashColor ? color : boneColor;
-  row(n, shut, 0, 0.6, 0.75, toothColor);
-  ctx.strokeStyle = color;
-  // Gums.
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  for (let i = 0; i <= 60; i++) {
-    const a = i / 60 * Math.PI * 2;
-    const d = r * (1 + 0.03 * Math.sin(a * n + clock * 4));
-    if (i) ctx.lineTo(Math.cos(a) * d, Math.sin(a) * d);
-    else ctx.moveTo(Math.cos(a) * d, Math.sin(a) * d);
-  }
-  ctx.stroke();
-  if (drool) {
-    ctx.globalAlpha = alpha * 0.45;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let i = 0; i < n; i += 3) { // strands sagging between the fangs
-      const [a, b] = [tips[i], tips[(i + 2) % n]];
-      const sway = 0.65 + 0.1 * Math.sin(clock * 3 + i);
-      ctx.moveTo(...a);
-      ctx.quadraticCurveTo((a[0] + b[0]) / 2 * sway, (a[1] + b[1]) / 2 * sway + r * 0.08, ...b);
-    }
-    ctx.stroke();
-  }
-  ctx.restore();
 }

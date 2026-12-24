@@ -239,7 +239,7 @@ test('the claw leaves an invulnerable ship alone', () => {
   assert.equal(w.boss.claw.held, null);
 });
 
-test('the brood hatches from both ends, up to its cap, and leaves with her', () => {
+test('the brood hatches from both ends, up to its cap', () => {
   const w = world();
   w.fight();
   const { boss } = w;
@@ -248,22 +248,83 @@ test('the brood hatches from both ends, up to its cap, and leaves with her', () 
   w.drones = Array.from({ length: QUEEN.brood.cap - 3 }, () => ({ owner: boss, pos: { x: 600, y: 450 }, vel: { x: 0, y: 0 } }));
   w.until(() => w.events.some(e => e.type === 'spawnHostile'), 10);
   assert.equal(w.events.filter(e => e.type === 'spawnHostile').length, 3);
-  boss.hit(1000, { force: true });
-  w.step(DT);
-  assert.equal(w.events.find(e => e.type === 'dismissHostiles').hostiles.length, w.drones.length);
 });
 
-test('beaten, she gives back what the false exit swallowed and her rocks crumble', () => {
+// Dragged through, with the ship out of the way and the first order still to come.
+function leashWorld() {
   const w = world();
   w.fight();
-  w.mouthOpen();
-  w.boss.mouth.t = 0;
-  w.until(() => w.asteroids.length === 1);
-  w.boss.swallow('coins'); w.boss.swallow('coins'); w.boss.swallow('dilithium');
+  w.target.pos = { x: 60, y: 60 };
   w.boss.hit(1000, { force: true });
+  w.until(() => w.boss.act === 'leash', 6);
+  return w;
+}
+
+test('at 15% she comes through, however hard the last hit, and only the bolts can be hurt', () => {
+  const w = leashWorld();
+  const { boss } = w;
+  assert.ok(Math.abs(boss.hp - 15) < 0.01);
+  assert.equal(boss.holes.length, 0);
+  assert.ok(boss.overlaps(bullet(boss.pos), bounds));
+  assert.ok(boss.hit(5).blocked);
+  boss.hitPart(boss.parts[0], QUEEN.leash.bolt.hp / 2);
+  assert.ok(Math.abs(boss.hp - 15 * 5 / 6) < 0.01);
+});
+
+test('the ship bounces off her, unless her palm is a mouth', () => {
+  const w = leashWorld();
+  const { boss, target } = w;
+  const nose = () => { target.pos = { x: boss.pos.x + 60, y: boss.pos.y }; target.vel = { x: -100, y: 0 }; };
+  nose();
   w.step(DT);
-  assert.equal(w.asteroids.length, 0);
+  assert.ok(target.vel.x > 0);
+  assert.equal(boss.strikes(target, bounds), false);
+  boss.order = { name: 'feed', state: 'do', t: 5, n: 0, count: 4 };
+  target.pos = { x: 60, y: 60 };
+  w.step(1);
+  nose();
+  assert.ok(boss.strikes(target, bounds));
+});
+
+test('she obeys every order, each with a warning', () => {
+  const w = leashWorld();
+  const seen = new Set();
+  for (let i = 0; i < 40 * 90; i++) {
+    w.target.pos = { x: 60, y: 60 };
+    w.step(DT);
+    if (w.boss.order.state === 'do') seen.add(w.boss.order.name);
+  }
+  assert.deepEqual([...seen].sort(), ['burn', 'feed', 'hold', 'swarm']);
+  assert.ok(w.shots.length > 0);
+});
+
+test('a broken bolt frees some of the brood, who go for the next one', () => {
+  const w = leashWorld();
+  const { boss } = w;
+  boss.hitPart(boss.parts[0], 1000);
+  assert.equal(boss.children.length, QUEEN.child.perBolt);
+  const hp = boss.hp;
+  w.step(6);
+  assert.ok(boss.hp < hp);
+});
+
+test('freed, she stops everything, gives back what she took and leaves in peace', () => {
+  const w = leashWorld();
+  const { boss } = w;
+  for (const kind of ['coins', 'coins', 'dilithium']) boss.swallow(kind);
+  const drone = { owner: boss, pos: { x: 300, y: 300 }, vel: { x: 0, y: 0 } };
+  const shot = { pos: { x: 100, y: 100 }, vel: { x: 0, y: 0 } };
+  w.drones = [drone];
+  w.enemyBullets = [shot];
+  w.events.length = 0;
+  for (const p of [...boss.parts]) boss.hitPart(p, 1000);
+  assert.ok(boss.freed && !boss.vulnerable && !boss.dying);
+  w.step(DT);
+  assert.ok(shot.dead);
+  assert.deepEqual(w.events.find(e => e.type === 'dismissHostiles' && e.hostiles.length).hostiles, [drone]);
+  w.step(QUEEN.free.total);
   const { loot } = w.events.find(e => e.type === 'loot');
   assert.equal(loot.minCoins, 2);
   assert.equal(loot.maxDilithium, 1);
+  assert.ok(boss.finished && boss.peaceful);
 });
