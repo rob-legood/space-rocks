@@ -570,6 +570,106 @@ function inquisitorFairground(stepTime) {
   return steps;
 }
 
+// ── The Queen (L35 boss) ──────────────────────────────────────────────────────
+// Her false exit plays `victory`, and the whole fight is that tune gone wrong: half speed,
+// in A minor, over a heartbeat and a choir of voices that don't quite agree. 8 bars of 16
+// steps; the tune takes 2 bars, so it comes round four times, each wrong in its own way.
+//   'holes'  the heartbeat, the choir, and the tune on a music box
+//   'claw'   quicker, with something creeping up underneath
+//   'brood'  quicker again, and scuttling
+//   'leash'  the heart pounds, a radio keys over the top and the tune is a roar. `mended`
+//            (0-2, bolts broken) puts that many of its passes right, in major, up high
+// queenFree() is the tune as it should be, slowly: `victory` itself follows it.
+
+const QUEEN_TUNE = [[0, 0], [2, 4], [4, 7], [6, 4], [8, 12], [10, 7], [12, 4], [13, 0], [14, -5]]; // victory's: [step, semitones from A]
+const QUEEN_WRONG = [
+  (t) => t.map(([s, n]) => [s, n === 4 ? 3 : n]),                              // minor
+  (t) => t.map(([s, n]) => [s, { 4: 3, 7: 6, 12: 13 }[n] ?? n]),               // its fifth and its peak have slipped
+  (t) => t.map(([s, n]) => [s, { 4: 3, 7: 8 }[n] ?? n]),                       // reaching too far
+  (t) => t.map(([, n], i) => [t[i][0], t[t.length - 1 - i][1]]).map(([s, n]) => [s, n === 4 ? 3 : n]), // backwards
+];
+const QUEEN_BARS = [[0, 3, 7], [0, 3, 7], [1, 5, 8], [0, 3, 6], [-4, 0, 3], [-4, 0, 5], [1, 5, 8], [-5, -1, 2]]; // chords, root first
+const alien = (semitones) => 220 * Math.pow(2, semitones / 12); // semitones from A3
+
+function queenSteps(stepTime, layer, mended = 0) {
+  const leash = layer === 'leash';
+  const steps = Array.from({ length: 128 }, () => []);
+  const at = (i, ...note) => steps[i % 128].push(note);
+  QUEEN_BARS.forEach((chord, bar) => {
+    const root = chord[0];
+    // The choir: each voice is two that beat against each other. They breathe between bars.
+    const breath = stepTime * 15;
+    chord.forEach((n, v) => {
+      const vol = leash ? 0.024 : 0.026;
+      at(bar * 16 + v, alien(n), breath - v * stepTime, vol, 'triangle', true); // they don't come in together
+      at(bar * 16 + v, alien(n) * 1.012, breath - v * stepTime, vol * 0.8, 'sine', true);
+      if (leash) at(bar * 16, alien(n - 12), breath, 0.012, 'sawtooth', true);
+    });
+    for (let s = 0; s < 16; s++) {
+      const i = bar * 16 + s;
+      // Lub-dub.
+      const beat = leash ? 4 : 8;
+      const dub = leash ? 2 : 3;
+      if (s % beat === 0) {
+        at(i, 58, 0.2, 0.3, 'sine');
+        at(i, 116, 0.12, 0.09, 'triangle');
+      } else if (s % beat === dub) {
+        at(i, 49, 0.24, 0.2, 'sine');
+        at(i, 98, 0.12, 0.05, 'triangle');
+      }
+      if (layer !== 'holes' && s % 4 === 2) { // creeping: up a half-step at a time, and back
+        const creep = [0, 1, 2, 1][(s - 2) / 4];
+        at(i, alien(root - 24 + creep), stepTime * 1.8, 0.07, 'sawtooth');
+      }
+      if (layer === 'brood') { // little legs
+        const legs = [0, 3, 6, 7, 10, 13][(bar * 5 + s * 7) % 6];
+        if (s % 8 !== 7 && (s + bar) % 3 !== 0) at(i, 5200 + 500 * (s % 3), stepTime * 0.3, 0.04, 'noise');
+        if (s % 2 === 1) at(i, alien(root + legs + 24), stepTime * 0.5, 0.014, 'square');
+      }
+      if (leash) {
+        at(i, alien(root - 24), stepTime * 0.8, s % 4 === 0 ? 0.07 : 0.03, 'square');
+        if (s % 8 === 4) at(i, 2400, stepTime * 0.9, 0.13, 'noise');
+        // The transmitter's beeps (playOrder), dropping out as the bolts go.
+        if (bar % 2 === 1 && s >= 12 && s - 12 < 4 - mended) at(i, s % 2 ? 465 : 620, stepTime * 0.6, 0.022, 'square');
+      }
+    }
+  });
+  QUEEN_WRONG.forEach((wrong, pass) => {
+    // Bolts mend the last pass first: the loop starts wrong and comes out right.
+    const right = pass >= 4 - mended * 2;
+    for (const [s, n] of right ? QUEEN_TUNE : wrong(QUEEN_TUNE)) {
+      const i = pass * 32 + s * 2;
+      const dur = stepTime * 3.4;
+      if (leash && !right) {
+        at(i, alien(n), stepTime * 1.8, 0.035, 'sawtooth', true);
+        at(i, alien(n) * 1.01, stepTime * 1.8, 0.025, 'square', true);
+      } else {
+        at(i, alien(n + 12), dur, right ? 0.09 : 0.07, 'triangle');
+        at(i, alien(n + 24) * (right ? 1 : 1.008), dur * 0.5, 0.022, 'sine'); // the music box needs tuning
+        if (!right) at(i + 3, alien(n + 12) * 0.985, dur * 0.7, 0.022, 'triangle'); // and answers itself, flat
+      }
+    }
+  });
+  return steps;
+}
+
+// Two bars of A major: soft voices, a heart at rest, and the tune.
+function queenFree(stepTime) {
+  const steps = Array.from({ length: 32 }, () => []);
+  const at = (i, ...note) => steps[i].push(note);
+  [[-12, 0, 4, 7], [-7, 0, 5, 9]].forEach((chord, bar) => {
+    for (const n of chord) at(bar * 16, alien(n), stepTime * 15.5, 0.034, 'triangle', true);
+    at(bar * 16, alien(chord[2] + 12), stepTime * 15.5, 0.014, 'sine', true);
+    at(bar * 16, 58, 0.25, 0.16, 'sine');
+    at(bar * 16 + 3, 49, 0.3, 0.1, 'sine');
+  });
+  for (const [s, n] of QUEEN_TUNE) {
+    at(s * 2, alien(n + 12), stepTime * 4, 0.1, 'triangle');
+    at(s * 2, alien(n + 24), stepTime * 3, 0.03, 'sine');
+  }
+  return steps;
+}
+
 // ── Track definitions ─────────────────────────────────────────────────────────
 //
 // ── Admiral Maxim (L30 boss) ──────────────────────────────────────────────────
@@ -735,6 +835,16 @@ export const TRACKS = {
   bossMaximVex:    { ...MARCH, steps: maximSteps(MARCH_STEP, 'vex') },
   bossMaximAlone:  { ...MARCH, steps: maximSteps(MARCH_STEP, 'alone') },
   bossMaximMutiny: { ...MARCH, steps: maximSteps(MARCH_STEP, 'mutiny') },
+
+  // The Queen's fight (BOSS.roster.queen): the holes, the claw at 70%, the brood at 40%, the
+  // leash with 0-2 bolts broken, and free. Heartbeats: 38 → 44 → 50, then 107 a minute.
+  bossQueen:       { stepTime: 0.2,  group: 'queen', steps: queenSteps(0.2, 'holes') },
+  bossQueenClaw:   { stepTime: 0.17, group: 'queen', steps: queenSteps(0.17, 'claw') },
+  bossQueenBrood:  { stepTime: 0.15, group: 'queen', steps: queenSteps(0.15, 'brood') },
+  bossQueenLeash:  { stepTime: 0.14, group: 'queen', steps: queenSteps(0.14, 'leash', 0) },
+  bossQueenLeash1: { stepTime: 0.14, group: 'queen', steps: queenSteps(0.14, 'leash', 1) },
+  bossQueenLeash2: { stepTime: 0.14, group: 'queen', steps: queenSteps(0.14, 'leash', 2) },
+  bossQueenFree:   { stepTime: 0.18, steps: queenFree(0.18) },
 
   // Campaign intro, captain's log: a lazy Fmaj7 → Cmaj7 sine lullaby. Nothing ever happens out here.
   // 16 steps × 0.6 s = 9.6 s loop (100 BPM, quarter notes).

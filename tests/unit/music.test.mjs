@@ -55,6 +55,20 @@ test('the march is minor while the fleet is Maxim\'s, major when it turns on him
   }
 });
 
+test('the Queen\'s tune is wrong until she is freed', () => {
+  const Q = BOSS.roster.queen;
+  for (const name of [Q.music, ...Q.phases.map(p => p.music), ...Q.leashMusic, Q.freeMusic]) assert.ok(TRACKS[name], name);
+  // C sharps, in tune, in any octave: the note that makes it major.
+  const sharps = (name) => TRACKS[name].steps.flat().filter(([f, , , type]) => {
+    const n = 12 * Math.log2(f / 220);
+    return type !== 'noise' && f > 120 && Math.abs(n - Math.round(n)) < 0.01 && (Math.round(n) + 48) % 12 === 4;
+  }).length;
+  assert.equal(sharps('bossQueen'), 0);
+  const mending = [...Q.leashMusic, ].map(sharps);
+  assert.ok(mending[0] === 0 && mending[1] > 0 && mending[2] > mending[1], String(mending));
+  assert.ok(sharps(Q.freeMusic) > 0);
+});
+
 test('the choir tracks keep the hymn\'s beat, and loop with it', () => {
   const t = TRACKS.bossInquisitorChoir;
   assert.equal(t.beat * t.stepTime, INQUISITOR.hymn.beat);

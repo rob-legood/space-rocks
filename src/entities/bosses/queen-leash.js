@@ -68,6 +68,7 @@ export const withLeash = (Base) => class extends Base {
     }
     if (this.actT - dt < T.gather) {
       this.holes = [];
+      this.playTrack(BOSS.roster.queen.leashMusic[0]);
       this.emit({ type: 'sfx', name: 'implode' });
       this.emit({ type: 'sfx', name: 'screech' });
       this.emit({ type: 'shake', px: T.shake });
@@ -223,6 +224,7 @@ export const withLeash = (Base) => class extends Base {
     this.emit({ type: 'shake', px: QUEEN.leash.bolt.shake });
     if (!left) { this._startFree(); return; }
     this._freeBrood(part.pos);
+    this.playTrack(BOSS.roster.queen.leashMusic[QUEEN.leash.bolt.at.length - left]);
     if (left === QUEEN.leash.bolt.at.length - 1) this._coach('children');
     else this.emit({ type: 'taunt', prefix: BOSS.roster.queen.voicePrefix, text: BOSS.roster.queen.losing });
   }
@@ -317,6 +319,7 @@ export const withLeash = (Base) => class extends Base {
     this.box.angle += F.boxSpin * dt;
     wrap(this.box.pos, bounds);
     if (Math.random() < F.boxSparks * dt) this.emit({ type: 'sparks', at: { ...this.box.pos }, count: 3, color: QUEEN.leash.bolt.color });
+    if (at(F.musicAt)) this.playTrack(BOSS.roster.queen.freeMusic);
     if (at(F.speechAt)) this.emit({ type: 'taunt', prefix: this.title.toUpperCase(), text: BOSS.roster.queen.freed });
     if (at(F.lootAt)) {
       const { coins, platinum, dilithium } = this.swallowed;

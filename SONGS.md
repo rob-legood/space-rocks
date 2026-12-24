@@ -248,6 +248,24 @@ An original march, built by `maximSteps()`. **The key says whose side the fleet 
 
 ---
 
+### `bossQueen` — The Queen (L35 boss), plus `…Claw`, `…Brood`, `…Leash` (and `…Leash1`, `2`) and `…Free`
+
+> The level-clear fanfare, gone wrong, and slowly put right.
+
+**The whole fight is one tune: `victory`.** Her false exit plays the real thing, the bite cuts it off, and when the holes open it comes back at half speed in A minor, on a music box that answers itself flat, over a heartbeat and a choir whose voices don't quite agree (`queenSteps()`). It takes two bars, so it goes round four times in the loop, wrong in a different way each time: minor, with its fifth and its peak slipped, reaching too far, and backwards. **The claw** quickens it and something creeps up underneath in half-steps. **The brood** quickens it again and adds scuttling. The holes tear open in silence. **On the leash** the heart pounds, the tune is a roar and the transmitter's two beeps cut across it. **Each of the first two bolts** puts two of the four passes right, in A major and up high, and the beeps drop out. The last bolt brings silence, then **free** (`queenFree()`): the tune as it should be, slowly, with a heart at rest. Then the real exit opens, and `victory` plays for real. Versions before `…Free` swap without losing their place.
+
+| Property   | Value                                                         |
+|------------|---------------------------------------------------------------|
+| Tempo      | Heartbeats a minute: 38 (Holes), 44 (Claw), 50 (Brood), 107 (Leash). Steps: 0.2, 0.17, 0.15, 0.14 s; 0.18 s (Free) |
+| Loop       | 128 steps (8 bars), 25.6 to 17.9 s; Free: 32 steps, 5.8 s     |
+| Chords     | Am \| Am \| B♭ \| A° \| F \| F/B♭ \| B♭ \| E; Free: A \| D/A |
+| Choir      | Held triangle and sine a fifth of a semitone apart; plus a sawtooth octave below (Leash) |
+| Lead       | Triangle music box with a detuned sine octave and a flat echo; held sawtooth and square (Leash); clean triangle and sine (mended passes, Free) |
+| Bass       | Sine heartbeat; creeping sawtooth (Claw, Brood, Leash); square pulse (Leash) |
+| Trigger    | The holes open; 70%; 40%; 15% (silence); she comes through; each bolt; 1.8 s after the last one |
+
+---
+
 ## State machine
 
 ```

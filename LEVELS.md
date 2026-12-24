@@ -218,6 +218,7 @@ Its bullets and hull kill the ship. **Bosses block level completion** until the 
 - **The orders:** the transmitter speaks in the Captain's voice, and each order is a 1.3 s warning. *Burn:* her fingertips glow, then fire three volleys. *Send the children:* drones from her fingertips, up to 4 alive. *Hold:* the claw, out of her palm. *Feed:* her palm turns red and becomes a mouth, and she comes for the ship for 2.6 s. The gap between orders shrinks as the bolts go.
 - **Freed children:** each of the first two bolts frees 3 drones (green, harmless to the player), who dive at the bolts that are left.
 - **Free:** her shots vanish, the brood changes sides, and the transmitter floats off. She speaks, gives back the loot and anything the false exit swallowed, and leaves through a hole after 8.3 s. The real exit opens there (`peaceful`, `Game._exitAt`).
+- **Music:** the level-clear tune, wrong until she's freed: `bossQueen` to `bossQueenFree` (SONGS.md).
 
 **The Jailer** (`name: 'jailer'`; `src/entities/bosses/jailer.js`, tunables in `JAILER`): a spare boss, in no campaign level. It is the first version of the Inquisitor; see FUTURE.md, *Spare boss abilities*.
 

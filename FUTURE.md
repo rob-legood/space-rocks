@@ -39,7 +39,6 @@ Every fifth level is a boss fight, named in the level title, and the story build
 
 ### Boss framework follow-ups
 - **A unique music track for every boss**, playing for the whole fight in place of the `enemy` track (L20 literally opens with "Boss music time"). The hook is built: each `BOSS.roster` entry names its track (`bossWrangler` … `bossTruth`; the Wrangler's, the Hollow's, the Tug's, the Officer's and the Inquisitor's are done), and the game plays it as soon as it exists in `TRACKS`. A phase can name a faster or heavier variant (`phases[].music`). Use the `add-music-track` skill, and add each track to SONGS.md. Starting points:
-  - **Queen:** alien and choral, with detuned voices and an uneasy heartbeat.
   - **Original:** the player's own theme, played back wrong (echoed, reversed or detuned). The doppel boss uses the generic `enemy` track today (it isn't a framework `Boss`, so it would need a `music` hook of its own).
   - **Architect:** cold, precise arpeggios that build up layer by layer, like construction.
   - **Truth Engine:** a collage of fragments from the earlier boss themes, rewritten and colliding, that resolves for the finale.
@@ -111,10 +110,9 @@ Friendly fire is built: the speech, the three orders, hull breaches, Vex's beaco
 - **"The Speech" as an attack** (not built): sentences leave the ship as solid lines of vector letters that you dodge or shoot gaps in. Watch the overlap with L50's typed story text.
 - **Death flavour:** the hull uses the shared blasts. It could break its back amidships.
 
-### L35 The Queen: The False Exit (built, except her music and THE NURSERY)
+### L35 The Queen: The False Exit (built, except THE NURSERY)
 The false exit, the holes, the claw, the brood, the leash and the freed ending are built, and L35, L36 and L38's story text is rewritten (LEVELS.md). L35's title and text no longer give the trap away. Follow-ups:
 - **Playtest and retune:** hp 150, the 7 s dwell, the claw's 2.8 s, the brood cap, bolt hp 16, the children's bite and the gap between orders are first guesses. Watch whether the last act drags, and whether the player sees that the bolts are the target.
-- **Music:** `bossQueen` isn't written, so the fight plays `enemy`. It should start as the level-clear tune going wrong; alien and choral; warm once she's free (that part is silent now).
 - **Hostile drones after L35** (L38, L40, L49, L50) are Space Command's own leashed brood (L38's text says so). Give them a different colour and a visible little transmitter.
 - **L36 should announce THE NURSERY** once the door is built.
 

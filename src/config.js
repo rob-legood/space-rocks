@@ -986,6 +986,7 @@ export const QUEEN = {
     ringSpeed: 1.6,    // rad/s
   },
   free: {              // s from the last bolt breaking
+    musicAt:   1.8,    // silence until then
     speechAt:  2.4,
     lootAt:    3.6,
     leaveAt:   5.6,    // a hole opens under her
@@ -1263,10 +1264,12 @@ export const BOSS = {
         mouth: 'TEETH in the {color} tunnel! Stay out of BOTH ends until they go!',
       },
       phases: [
-        { at: 0.7, taunt: '...hold still, Captain. It never hurts. You have done this before...' }, // the claw
-        { at: 0.4, taunt: '...the children are hungry, Captain. The children are always hungry...' }, // the brood
-        { at: 0.15 }, // dragged through: what's left is the bolts
+        { at: 0.7, taunt: '...hold still, Captain. It never hurts. You have done this before...', music: 'bossQueenClaw' }, // the claw
+        { at: 0.4, taunt: '...the children are hungry, Captain. The children are always hungry...', music: 'bossQueenBrood' }, // the brood
+        { at: 0.15, music: 'silence' }, // dragged through: what's left is the bolts
       ],
+      leashMusic: ['bossQueenLeash', 'bossQueenLeash1', 'bossQueenLeash2'], // by bolts broken
+      freeMusic:  'bossQueenFree',
       voicePrefix: 'TRANSMITTER (YOUR VOICE)',
       orders: { // one after another, once round and then the next line of each
         burn:  ['Captain to Queen. Burn it.', 'Burn it. That is an order. It was always an order.'],
