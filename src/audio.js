@@ -488,6 +488,20 @@ export function playChildFree() {
   sweep('triangle', 780, 1560, 0.24, 0.08);
 }
 
+export function playBroodCall() {
+  // THE NURSERY: a tear, and small voices coming through it, one over another.
+  sweep('sine', 180, 520, 0.3, 0.14);
+  sweep('triangle', 660, 990, 0.18, 0.09);
+  sweep('triangle', 880, 1480, 0.28, 0.07);
+  noiseBurst(2600, 4, 0.2, 0.08);
+}
+
+export function playBroodHome() {
+  // ... and going home again.
+  sweep('triangle', 990, 660, 0.2, 0.06);
+  sweep('sine', 520, 200, 0.3, 0.08);
+}
+
 export function playOrganOpen() {
   // Every stop pulled out at once.
   for (const f of [110, 131, 165, 220]) sweep('sawtooth', f, f, 1.2, 0.06);

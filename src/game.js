@@ -45,6 +45,7 @@ import { playMusic, stopMusic, setMusicLevel, hasTrack, musicClock, currentMusic
 import { withStation, LAUNCH_DOOR } from './station.js';
 import { withEffects } from './effects.js';
 import { withRewind } from './rewind.js';
+import { withBrood, BITE_SPARES } from './brood.js';
 import { withSave } from './save.js';
 import { withWalls } from './walls.js';
 
@@ -94,7 +95,7 @@ const BOSS_SOUNDS = {
 const WARP_IN_TYPES = ['stealth', 'drone', 'bomber', 'doppel', 'mulligan'];
 const PLACED_TYPES = ['cargo', 'salvage', 'mine', 'comet', 'blackhole', 'plasmacloud', 'beacon', 'civilian', 'stealth', 'drone', 'bomber', 'doppel', 'mulligan'];
 
-export class Game extends withStation(withRewind(withSave(withWalls(withEffects(class {}))))) {
+export class Game extends withStation(withRewind(withSave(withWalls(withBrood(withEffects(class {})))))) {
   // opts.startLevel: begin every new game on this level (dev/testing; see main.js).
   constructor(canvas, { startLevel } = {}) {
     super();
@@ -337,6 +338,9 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
     this._doppels            = [];
     this._mulligans          = [];
     this._bosses             = [];
+    this._brood              = []; // the Queen's child, fighting for the player (src/brood.js)
+    this._broodCharge        = 0;  // s until one can be called
+    this._broodDeny          = 0;  // s the icon shows it can't be, yet
     this._exitAt             = null; // where a freed boss left: the exit opens there
     this._bossBar            = null; // HP bar state (see _updateBossBar)
     this._bossMessage        = null; // { text, prefix, timer } boss taunt banner
@@ -687,6 +691,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
 
   _updateEntering(dt) {
     this.input.consumeFire(); // drain so Space pressed during animation doesn't queue a shot
+    this.input.consumeDown();
     this._enterTimer += dt;
     if (!this._enterSoundFired && this._enterTimer >= WORMHOLE.enterDuration * 0.4) {
       playWarpIn();
@@ -749,6 +754,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
   }
 
   _updateExiting(dt) {
+    this.input.consumeDown();
     this._exitTimer += dt;
     this._exitWormhole.update(dt);
     const t    = Math.min(this._exitTimer / WORMHOLE.exitDuration, 1);
@@ -915,6 +921,8 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
       drawHourglass(ctx, REWIND.iconSize, { color: REWIND.iconColor, sandColor: REWIND.iconSand, lineWidth: 1.2 });
       ctx.restore();
     }
+
+    this._renderBroodIcon(ctx);
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
@@ -1382,6 +1390,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
           turnRate: entry.turnRate ?? DRONE.turnRate,
           ...loot,
         });
+        d.leashed = this._level > DRONE.leashedAfter;
         this._drones.push(d);
         return d;
       }
@@ -2130,7 +2139,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
   _shootTargets(key, onHit) {
     const hit = new Set();
     for (const b of this.bullets) {
-      if (b.dead) continue;
+      if (b.dead || (b.bite && BITE_SPARES.includes(key))) continue;
       const t = this[key].find(t => !hit.has(t) && circlesOverlap(b, t, this.bounds));
       if (!t) continue;
       b.dead = true;
@@ -2561,6 +2570,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
     this._enemyBullets = this._enemyBullets.filter(b => !b.dead);
 
     // Energized walls: whatever reached one bounces off it.
+    this._updateBrood(dt);
     this._updateWalls(dt);
     this._enemyBullets = this._enemyBullets.filter(b => !b.dead);
 
@@ -2614,7 +2624,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
     }
 
     // Player bullets vs free civilians.
-    this._strikeCivilians(this.bullets, { spend: true });
+    this._strikeCivilians(this.bullets.filter(b => !b.bite), { spend: true });
 
     // Tiny asteroids at the end of their fuse burst and drop a coin. A whole cluster goes in the
     // same frame, so they share one bang.
@@ -3119,6 +3129,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
     for (const m of this._mulligans) m.draw(ctx, this.bounds);
     for (const d of this._doppels) d.draw(ctx, this.bounds);
     for (const b of this._bosses) b.draw(ctx, this.bounds);
+    this._renderBrood(ctx);
     this._drawShields(ctx, this._shieldOwners());
 
     // Hostile death: flash rings, then hull debris fading out.

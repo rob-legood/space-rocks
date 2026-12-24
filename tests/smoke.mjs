@@ -478,6 +478,41 @@ try {
       return left.length ? `still holding something: ${left.join(', ')}` : null;
     }));
 
+    await check('nursery: Down calls a child, who fights close by, goes home and recharges', () => page.evaluate(() => {
+      const g = window.__game;
+      const run = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.render(); } };
+      const down = () => { g.input._downPressed = true; run(1); };
+      g._resetGame(36);
+      g._state = 'playing';
+      g._invulnTimer = 1e9;
+      g.asteroids = []; g._salvage = []; g._pendingEnemySpawns = [];
+      const post = (dx) => { g._spawnHostile('enemy', g.ship.pos.x + dx, g.ship.pos.y, { hp: 1000, speed: 0, shotInterval: 1e9 }); return g._enemies.at(-1); };
+      const near = post(120), far = post(300);
+      down();
+      if (g._brood.length) return 'one came before the door was bought';
+      g._paidDoors.nursery = true;
+      down();
+      if (g._brood.length !== 1) return `${g._brood.length} came, expected 1`;
+      down();
+      if (g._brood.length !== 1) return 'another came without a rest';
+      run(500);
+      if (near.hp >= 1000) return 'it did not bite the enemy close by';
+      if (far.hp < 1000) return 'it went after an enemy out of range';
+      run(200);
+      if (g._brood.length) return 'it did not go home';
+      down();
+      if (g._brood.length) return 'it came back before it had rested';
+      run(1150);
+      g._upgradeState.nursery = 4;
+      down();
+      if (g._brood.length !== 1) return 'it did not come back once rested';
+      if (g._broodCharge > 15) return `the last upgrade rests ${g._broodCharge} s, expected 15`;
+      g._spawnHostile('drone', g.ship.pos.x + 80, g.ship.pos.y, {});
+      if (!g._drones[0].leashed) return 'the drone has no leash after L35';
+      g._resetGame();
+      return null;
+    }));
+
     await check('focus: losing it releases held keys and pauses', async () => {
       await page.evaluate(() => { const g = window.__game; g._resetGame(1); g._state = 'playing'; });
       await page.keyboard.down('ArrowUp');

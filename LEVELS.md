@@ -432,6 +432,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 - L33 introduces shielded asteroids (`shielded`: large rocks in the `hollow` soap-bubble shield).
 - L34 introduces plasma cloud hazards (not yet implemented).
 - L35 is the Act IV midpoint boss — The Queen, whose mouth is the level's false exit. She is this level's mothership.
+- From L36 on, hostile drones wear a little yellow transmitter (`DRONE.leashedAfter`): Space Command's own leashed brood. L36's story text introduces THE NURSERY (UPGRADE.md).
 - L37 introduces the doppel: a copy of the player's ship that echoes their inputs, then learns and hunts.
 - L40 is the Act IV climax: the Original (`doppel` with `boss: true`), ship-sized, printing echo copies as it weakens.
 

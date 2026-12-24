@@ -110,19 +110,14 @@ Friendly fire is built: the speech, the three orders, hull breaches, Vex's beaco
 - **"The Speech" as an attack** (not built): sentences leave the ship as solid lines of vector letters that you dodge or shoot gaps in. Watch the overlap with L50's typed story text.
 - **Death flavour:** the hull uses the shared blasts. It could break its back amidships.
 
-### L35 The Queen: The False Exit (built, except THE NURSERY)
+### L35 The Queen: The False Exit (built)
 The false exit, the holes, the claw, the brood, the leash and the freed ending are built, and L35, L36 and L38's story text is rewritten (LEVELS.md). L35's title and text no longer give the trap away. Follow-ups:
 - **Playtest and retune:** hp 150, the 7 s dwell, the claw's 2.8 s, the brood cap, bolt hp 16, the children's bite and the gap between orders are first guesses. Watch whether the last act drags, and whether the player sees that the bolts are the target.
-- **Hostile drones after L35** (L38, L40, L49, L50) are Space Command's own leashed brood (L38's text says so). Give them a different colour and a visible little transmitter.
-- **L36 should announce THE NURSERY** once the door is built.
 
-**THE NURSERY** (new station door, `unlockLevel: 35`): teaches the Captain to call her children.
-- One key calls a brood of drones in the friendly colour through a small tear by the ship. They fight for a while, then go home. Then it recharges.
-- They chase the nearest hostile (rocks if there are none) and do a little damage per hit. They never hurt the player and never hold up a level clear.
-- **Top upgrade** (decided): her children can free a leashed drone, which joins the player for the rest of the level.
-- Possible tiers: brood size (2 → 5) and recharge. Time out, or a third stat, can wait.
-- Open: the price, whether they draw enemy fire, and whether they can pick up coins. The key is Down (unused in flight).
-- The room: eggs in a warm incubator, a hatchling, and the cat sitting on one.
+**THE NURSERY** is built (UPGRADE.md). Follow-ups:
+- **More than one child** was built and cut: even two felt overpowered. It's one, close to the ship, and upgrades only shorten the recharge.
+- **Freeing leashed drones** went with it (a top upgrade that let children bite through a hostile drone's leash, so it joined the player for the level). It could come back as something rarer.
+- **Coins:** the child could carry pickups back to the ship. Not built; the magnets already do that job.
 
 **Set aside** (same brainstorm; for later bosses or Endless Mode):
 - **The Stare:** looking at the boss (nose within a cone) freezes it and opens its weak spots, but fills a whisper meter that tugs the nose toward it; looking away drains the meter and lets it reach for you. Wrapped shots hit it unseen.

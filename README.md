@@ -29,6 +29,7 @@ Then open the URL Vite prints (usually http://localhost:5173).
 | ← / A           | Rotate left              |
 | → / D           | Rotate right             |
 | ↑ / W           | Thrust                   |
+| ↓ / S           | Call one of the Queen's children, once THE NURSERY is open (after level 35) |
 | Space / Enter   | Fire (hold to auto-fire); select and continue in menus |
 | Esc / P         | Pause; at the station, also SAVE & QUIT |
 

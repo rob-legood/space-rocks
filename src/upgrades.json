@@ -83,6 +83,18 @@
       "unlockCost": 10,
       "levels": [5, 4, 3.2, 2.5, 1.9, 1.4],
       "costs": [0, 8, 16, 28, 42, 60]
+    },
+    {
+      "id": "nursery",
+      "slot": 18,
+      "name": "THE NURSERY",
+      "intro": "The door the Queen left ajar. We put a blanket in it. Press DOWN in flight to call one of her children: it stays close, bites whatever is bothering you, then goes home for a nap. Upgrades shorten the RECHARGE, which is to say the nap. The cat is sitting on an egg. We've stopped asking.",
+      "prop": "nursery",
+      "stat": "RECHARGE",
+      "unlockLevel": 35,
+      "unlockCost": 60,
+      "levels": [30, 26, 22, 18, 15],
+      "costs": [0, 20, 35, 50, 70]
     }
   ]
 }

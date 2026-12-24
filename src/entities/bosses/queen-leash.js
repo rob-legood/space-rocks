@@ -1,5 +1,6 @@
-import { QUEEN, BOSS } from '../../config.js';
+import { QUEEN, BOSS, CHILD } from '../../config.js';
 import { BossPart } from '../boss.js';
+import { drawChild } from '../child.js';
 import { drawMaw } from './queen-art.js';
 import { drawAtWrappedPositions, wrap } from '../../utils/canvas.js';
 import { wrappedDelta as delta } from '../../utils/collision.js';
@@ -262,7 +263,7 @@ export const withLeash = (Base) => class extends Base {
       const dist = Math.hypot(d.x, d.y) || 1;
       if (bolts.length && c.wait <= 0 && dist < C.reach) {
         c.wait = C.bite;
-        this.emit({ type: 'sparks', at: { ...c.pos }, count: C.sparks, color: C.color });
+        this.emit({ type: 'sparks', at: { ...c.pos }, count: C.sparks, color: CHILD.color });
         this.hitPart(bolts[i % bolts.length], C.damage);
         c.vel.x = -d.x / dist * C.speed;
         c.vel.y = -d.y / dist * C.speed;
@@ -406,22 +407,14 @@ export const withLeash = (Base) => class extends Base {
       this._drawBox(ctx, false);
     });
     for (const p of this.parts) if (!p.dead) p.draw(ctx, bounds);
-    ctx.strokeStyle = QUEEN.child.color;
+    ctx.strokeStyle = CHILD.color;
     ctx.fillStyle = QUEEN.hole.dark;
     const k = this.freed && this.actT > F.leaveAt + F.openTime ? this.size : 1;
     for (const c of this.children) {
       this._drawAt(ctx, c.pos, bounds, () => {
         ctx.rotate(c.angle);
         ctx.scale(k, k);
-        const r = QUEEN.child.radius;
-        ctx.beginPath();
-        ctx.moveTo(r, 0);
-        ctx.lineTo(-r * 0.4, -r * 0.65);
-        ctx.lineTo(-r * 0.1, 0);
-        ctx.lineTo(-r * 0.4, r * 0.65);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        drawChild(ctx);
       });
     }
   }

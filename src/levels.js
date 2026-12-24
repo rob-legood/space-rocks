@@ -762,6 +762,8 @@ export const LEVELS = [
       Remember that Wrangler log with the 97% voice match? The other 3% was static.
 
       Dr. Penn has a theory. She says you're not going to like it. The cat agrees. The theory has the word "clone" in it, and not in a fun science-fair way.
+
+      One more thing. There's a new door on the station. We didn't build it. It's warm in there, something is chirping, and the cat has moved in.
     `,
   },
 

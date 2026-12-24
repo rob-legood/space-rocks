@@ -38,7 +38,7 @@ export const withWalls = (Base) => class extends Base {
     for (const list of [this.asteroids, this._enemies, this._drones, this._stealth, this._mulligans,
                         this._doppels, this._bosses, this._cargos, this._salvage, this._beacons,
                         this._mines, this._plasmaClouds, this._coins, this._platinum, this._dilithium,
-                        this._civilians.filter(c => !c.attached)]) {
+                        this._brood, this._civilians.filter(c => !c.attached)]) {
       for (const o of list) {
         const hit = bounceOffWalls(o, this.bounds, dt);
         if (hit && list === this.asteroids) this._wallZap(hit);
@@ -97,7 +97,7 @@ export const withWalls = (Base) => class extends Base {
   // The player's own ricochets that can hit them (not just after the bounce).
   _strayBullets() {
     if (!this.bounds.walls?.strays) return [];
-    return this.bullets.filter(b => b.banked && !b.dead && b.age >= WALLS.bullet.armTime);
+    return this.bullets.filter(b => b.banked && !b.bite && !b.dead && b.age >= WALLS.bullet.armTime);
   }
 
   _wallZap({ x, y, nx, ny }, sparks = WALLS.zap.sparks) {

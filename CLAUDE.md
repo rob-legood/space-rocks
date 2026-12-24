@@ -43,6 +43,7 @@ src/
   station-scene.js the station's scenery: dock pane art, decks, crew, the cat, and each door's room (ROOM_PROPS)
   effects.js       Game mixin: particles, debris, explosions, the salvage beam
   rewind.js        Game mixin: the DO-OVER rewind (snapshot, screen recording, playback)
+  brood.js         Game mixin: THE NURSERY, calling one of the Queen's children to fight (Down)
   walls.js         Game mixin: energized walls (edges that bounce instead of wrapping), bank shots, the bank sight
   save.js          Game mixin: SAVE & QUIT at the station, CONTINUE on the title screen
   intro.js         campaign intro: captain's log text box, scripted cinematic, title card
@@ -54,7 +55,7 @@ src/
   music.js         procedural look-ahead sequencer, TRACKS, playMusic/stopMusic
   entities/        ship, bullet, asteroid, enemy, drone, stealth, bomber, cargo, mine,
                    comet, blackhole, plasmacloud, civilian, wormhole, starfield, doppel, mulligan,
-                   salvage, beacon, shield (a component others wear),
+                   salvage, beacon, shield (a component others wear), child (a freed drone's looks),
                    boss (shared boss framework), bosses/ (per-boss classes + registry; cathedral.js is the Inquisitor's scenery,
                    jailer.js a spare boss; queen-leash.js is the end of the Queen's fight, queen-art.js her teeth)
   utils/           vector.js, canvas.js (drawPolygon, drawAtWrappedPositions, wrap), collision.js, walls.js (bounceOffWalls),

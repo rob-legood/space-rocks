@@ -19,6 +19,7 @@ export class Drone {
     this.accel    = accel;
     this.turnRate = turnRate;
     this.hitFlash = 0;
+    this.leashed  = false; // wears Space Command's transmitter
     this.minCoins = minCoins; this.maxCoins = maxCoins;
     this.minPlatinum = minPlatinum; this.maxPlatinum = maxPlatinum;
     this.minDilithium = minDilithium; this.maxDilithium = maxDilithium;
@@ -68,6 +69,14 @@ export class Drone {
       ctx.lineTo(-r * 0.4,  r * 0.65);  // right wing tip
       ctx.closePath();
       ctx.stroke();
+      if (this.leashed) {
+        ctx.strokeStyle = DRONE.leashColor;
+        ctx.strokeRect(-r * 0.75, -r * 0.25, r * 0.5, r * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.75, 0);
+        ctx.lineTo(-r * 1.3, -r * 0.4);
+        ctx.stroke();
+      }
       ctx.restore();
     });
     ctx.restore();

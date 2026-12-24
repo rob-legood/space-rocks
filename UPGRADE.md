@@ -139,3 +139,19 @@ An unused rewind carries over from level to level, and a small hourglass under t
 Available after level 15: Dr. Penn salvaged the Tug's gravity generator, and L16's story text introduces it. It's a locked door; paying §75 to open it installs it, and the door then reads `Installed` / `OWNED`.
 
 Once installed, after a level is clear and the exit wormhole has been open for `WORMHOLE.magnetDelay` (0.6 s), every coin, platinum and dilithium on the field is pulled into the wormhole (shortest path across the wrap, at `WORMHOLE.magnetSpeed`, boosted as it closes in) and banked at full value. Pickups being pulled don't expire. While it pulls, it replaces the ship's own magnet; the ship can still grab pickups by flying into them. Code: `_wormholeMagnetOn` / `_pullToward` in `game.js`.
+
+### THE NURSERY: RECHARGE (`nursery`)
+
+Available after level 35, where the player frees the Queen; L36's story text introduces it. It's a locked door; paying §60 to open it gives tier 0.
+
+**Down (or S) in flight calls one of her children.** It comes out of a tear behind the ship, stays `BROOD.visit` (10 s), and goes home. Upgrades only shorten the recharge, which runs from the call; it starts every level rested. It goes for the nearest hostile whose edge is within `BROOD.range` (150 px) of the ship (rocks if there are none, bosses' parts before their bodies), bites about once every 2 seconds for 1 damage, and circles the ship when nothing is close. Nothing can hurt it, it spares wrecks, mines and civilians, and it never holds up a level. An icon under the lives shows a ring filling, and a down arrow when it's ready.
+
+| Tier | Recharge | Cost |
+|------|----------|------|
+| 0    | 30 s     | §60 to open the door |
+| 1    | 26 s     | §20  |
+| 2    | 22 s     | §35  |
+| 3    | 18 s     | §50  |
+| 4    | 15 s     | §70  |
+
+Code: `src/brood.js` (`BROOD`, `CHILD` in config). A bite is a short player bullet with `bite: true`.

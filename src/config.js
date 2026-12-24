@@ -748,6 +748,8 @@ export const STEALTH = {
 };
 
 export const DRONE = {
+  leashColor:       '#fd6', // the little transmitter on Space Command's own (after L35)
+  leashedAfter:     35,     // level
   radius:           8,      // collision and visual radius px
   color:            '#4ef', // cyan stroke — visually distinct from red enemy
   hitFlashDuration: 0.10,   // seconds the white-hit tint lasts
@@ -826,6 +828,34 @@ export const DOPPEL = {
 // Shared boss framework (src/entities/boss.js). A `boss` spawn entry names its boss
 // (`name`, a key of `roster`); a boss without its own class in src/entities/bosses/
 // falls back to the base Boss, which drifts and fires like the old placeholder enemy.
+// A freed child of the Queen (L35's ending, and THE NURSERY): a drone on the player's side.
+export const CHILD = {
+  color:  '#7f9',
+  radius: 8,
+  speed:  230,         // px/s
+  accel:  520,
+};
+
+// THE NURSERY (src/brood.js): calling one. How long it rests between visits is the
+// door's upgrade (src/upgrades.json).
+export const BROOD = {
+  visit:      10,      // s it stays
+  damage:     1,       // per bite, like a shot
+  biteEvery:  0.9,     // s before it can bite again; turning round for another go makes it nearer 2
+  firstBite:  0.2,
+  reach:      14,      // px from a target's edge to bite it
+  range:      150,     // px from the ship to a target's edge: it goes for nothing further off
+  seeStealth: 0.4,     // visibility at which it notices a stealth ship
+  tearFrom:   34,      // px behind the ship
+  tearRadius: 30,
+  tearSparks: 14,
+  ring:       48,      // px: circling the ship with nothing to do
+  ringSpeed:  2,       // rad/s
+  fade:       1.5,     // s of flickering before it goes
+  denyTime:   0.4,     // s the icon shows red when called too soon
+  icon: { radius: 11, scale: 0.7, beside: 32, restColor: 'rgba(119,255,153,0.35)', denyColor: '#f55' },
+};
+
 // The Queen (L35, src/entities/bosses/queen.js): a false exit, then holes in pairs that she
 // reaches through.
 export const QUEEN = {
@@ -971,9 +1001,7 @@ export const QUEEN = {
     swarm: { cap: 4 },
     feed:  { time: 2.6, speed: 135, pull: 60, pullRange: 420 }, // s, px/s, px/s², px
   },
-  child: {             // a freed drone
-    color:     '#7f9',
-    radius:    8,
+  child: {             // a freed drone, in this fight (its looks: CHILD)
     perBolt:   3,
     speed:     190,    // px/s
     accel:     420,

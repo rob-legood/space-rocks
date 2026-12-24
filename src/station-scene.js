@@ -618,6 +618,53 @@ export const ROOM_PROPS = {
       }
     },
   },
+
+  nursery: {
+    left(ctx, t) { // the incubator: eggs on a blanket under a glass dome, one of them restless
+      line(ctx, [-14, 9], [14, 9]);
+      ctx.strokeRect(-12, 5, 24, 4);
+      ctx.beginPath();
+      ctx.moveTo(-11, 5);
+      ctx.quadraticCurveTo(-11, -9, 0, -9);
+      ctx.quadraticCurveTo(11, -9, 11, 5);
+      ctx.stroke();
+      const kick = Math.sin(t * 0.9) > 0.6 ? Math.sin(t * 26) * 0.8 : 0;
+      [-6.5, 0, 6.5].forEach((x, i) => {
+        ctx.beginPath();
+        ctx.ellipse(x + (i === 1 ? kick : 0), 0.8, 2.6, 3.8, 0, 0, TAU);
+        ctx.stroke();
+      });
+      ctx.save(); // something looking out of the middle one
+      ctx.globalAlpha *= 0.55 + 0.45 * Math.sin(t * 2);
+      dot(ctx, kick, 0.8, 1.1);
+      ctx.restore();
+    },
+    right(ctx, t) { // the cat, sitting on an egg, and a hatchling flying rings round them
+      ctx.beginPath();
+      ctx.ellipse(0, 6, 5.5, 3.6, 0, 0, TAU);
+      ctx.stroke();
+      ctx.beginPath(); // haunches and back
+      ctx.moveTo(-6, 4);
+      ctx.quadraticCurveTo(-7, -2, -1, -3);
+      ctx.lineTo(3, -2);
+      ctx.quadraticCurveTo(6, 0, 5, 4);
+      ctx.stroke();
+      line(ctx, [1.5, -3], [1.2, -8.5], [3, -6.8], [5, -6.8], [6.8, -8.5], [6.5, -4], [4, -2.4], [1.5, -3]);
+      const wag = Math.sin(t * 1.6) * 2;
+      ctx.beginPath();
+      ctx.moveTo(-6, 3);
+      ctx.quadraticCurveTo(-11, 3, -10 + wag * 0.5, -2 + wag);
+      ctx.stroke();
+      const a = t * 1.7;
+      const x = Math.cos(a) * 12.5, y = Math.sin(a) * 6.5 - 1;
+      const c = -Math.sin(a), s = Math.cos(a); // the way it's going
+      ctx.beginPath();
+      ctx.moveTo(x + c * 2.6, y + s * 2.6);
+      ctx.lineTo(x - c * 1.6 - s * 1.7, y - s * 1.6 + c * 1.7);
+      ctx.lineTo(x - c * 1.6 + s * 1.7, y - s * 1.6 - c * 1.7);
+      ctx.fill();
+    },
+  },
 };
 
 // ── The dock pane ───────────────────────────────────────────────────────────
