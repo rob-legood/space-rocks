@@ -35,7 +35,7 @@ The beacon (v0.21) pays a draining jackpot. A second reward idea to layer on:
 
 ## Bosses
 
-Every fifth level is a boss fight, named in the level title, and the story builds each one up in the level before and pays it off in the level after. The shared boss framework is built (v0.30: `boss` spawn type, HP bar, phases with taunts, music hook, death sequence, sub-parts; see LEVELS.md and docs/ARCHITECTURE.md). Each boss level has a `boss` entry, but only L5's (the Wrangler, v0.31), L10's (the Hollow, v0.38), L15's (the Tug), L20's (the Acquisitions Officer), L25's (the Inquisitor), L30's (Admiral Maxim) and L40's (the doppel Original) have their own behaviour: the rest use the base `Boss` placeholder behaviour until their class is written and registered in `src/entities/bosses/index.js`. The ideas below come from each boss's story text; the quotes are lines from `levels.js`.
+Every fifth level is a boss fight, named in the level title, and the story builds each one up in the level before and pays it off in the level after. The shared boss framework is built (v0.30: `boss` spawn type, HP bar, phases with taunts, music hook, death sequence, sub-parts; see LEVELS.md and docs/ARCHITECTURE.md). Each boss level has a `boss` entry, but only L5's (the Wrangler, v0.31), L10's (the Hollow, v0.38), L15's (the Tug), L20's (the Acquisitions Officer), L25's (the Inquisitor), L30's (Admiral Maxim), L35's (the Queen, partly) and L40's (the doppel Original) have their own behaviour: the rest use the base `Boss` placeholder behaviour until their class is written and registered in `src/entities/bosses/index.js`. The ideas below come from each boss's story text; the quotes are lines from `levels.js`.
 
 ### Boss framework follow-ups
 - **A unique music track for every boss**, playing for the whole fight in place of the `enemy` track (L20 literally opens with "Boss music time"). The hook is built: each `BOSS.roster` entry names its track (`bossWrangler` … `bossTruth`; the Wrangler's, the Hollow's, the Tug's, the Officer's and the Inquisitor's are done), and the game plays it as soon as it exists in `TRACKS`. A phase can name a faster or heavier variant (`phases[].music`). Use the `add-music-track` skill, and add each track to SONGS.md. Starting points:
@@ -46,7 +46,7 @@ Every fifth level is a boss fight, named in the level title, and the story build
 - **Per-boss death flavours** (listed under each boss below): the shared sequence is chained blasts → explosion → slow-mo → loot. A boss's `onDeath()` hook and its `blast` events are where its own flavour goes (e.g. the Queen dissolving like ink).
 - **The doppel Original** gets the HP bar but not the framework's taunts or death sequence. Moving it onto the framework (or giving it the same hooks) would make L40 match the other fights. Its defeat taunt is already written by L41: "thank you, finally." (it surrenders and drifts at the end, which fits).
 - **Arrival taunts** for the bosses other than the Wrangler, the Hollow, the Tug, the Officer, the Inquisitor and Maxim: each roster entry can take `arrival`, `defeat` and phase taunts. They show "Hostile signature inbound." until they're written.
-- **L35 / L45 / L50 also list a `mothership`** (planned). When it's built, decide whether L35's Queen *is* the mothership, replacing the `queen` boss entry, or rides alongside it.
+- **L45 and L50 also list a `mothership`** (planned). L35's Queen is that level's mothership, so its entry is gone.
 
 ### L5 The Wrangler (shipped in v0.31)
 Tethers, the brim crack and shed, the whip, Stampede and Frenzy are built (LEVELS.md). Follow-ups:
@@ -111,26 +111,49 @@ Friendly fire is built: the speech, the three orders, hull breaches, Vex's beaco
 - **"The Speech" as an attack** (not built): sentences leave the ship as solid lines of vector letters that you dodge or shoot gaps in. Watch the overlap with L50's typed story text.
 - **Death flavour:** the hull uses the shared blasts. It could break its back amidships.
 
-### L35 The Queen: the mothership (the `mothership` planned type)
-"The size of a small moon … the shape of a hand, sort of … eyes that aren't eyes … several things at once … She's spawning more Hollows." L34: the shielded rocks were "eggs … full of more drones"; it's a nursery.
-- **Eggs:** shielded rocks release drones when they break (see the "Eggs" shield follow-up). The Queen lays new ones.
-- **"Several things at once":** several eyes, each a weak point with its own hp. Eyes open and close; only open eyes take damage.
-- **"Don't look at her":** pointing your nose at an open eye for too long sets off the whispers (L34's dead captains' voices): screen distortion or briefly reversed controls.
-- **Shields:** she projects shields onto her eggs and drones, with a tether (see Shield follow-ups).
-- **On death:** "her body is dispersing into the void, like ink in water." A big particle dissolve, not an explosion.
-- **Taunts as whispers** (2026-12-20 story pass): L34 has the dead captains' voices on comms. Her taunts could be those voices (Chen, Lopez) saying the Captain's lines back, which also sets up L36's "it was talking to her in YOUR VOICE."
+### L35 The Queen: The False Exit (design chosen 2026-12-23; first part built)
+**Built:** the false clear, and the holes with the eye, the mouth, the claw (70%) and the brood (40%) (LEVELS.md). Until the rest is built she dies like any boss at 0 hp. **Still to build:** Act 3 (dragged through, and the leash), the freed ending, the story rewrites, the music and THE NURSERY. **Playtest:** can a grabbed player always turn and break the arm in time with the first WEAPONS tier, is the brood cap of 5 right with moving holes, is the mouth's pull fair, and are hp 150, the 7 s dwell and the shot rate right? L35's title and story text still give the trap away.
+
+Space Command's warp tunnels fed her ships (L31), so the tunnel is her mouth. She isn't the villain: a transmitter bolted into her gives her orders in the Captain's voice. The player breaks that leash and frees her. **She is L35's `mothership`**: drop that entry from the level. The numbers below are first guesses.
+- **The false clear:** a small ordinary level (rocks, about 4 drones). The last kill plays the normal level-clear beat and an exit wormhole opens. Slight tells: it turns the wrong way. With the WORMHOLE MAGNET it swallows the player's loose coins (she gives them back at the end). Close up it grows teeth and bites. The first bite always misses, and if the player hangs back it comes to them. Then the boss bar, the music and the arena pull-back. The real level-clear state must not run; it's a boss act that looks like it.
+- **Act 1, the holes:** she stays behind space and reaches in through about 4 holes: a mouth, an eye and claws. Holes are paired by colour, and whatever goes in one comes out of its twin (shots, rocks and the ship: decided, it's fun and an escape route, but watch the balance). The eye's lid shuts against shots from the front, so hit it from behind through the twin. The mouth can be fed a purple rock. She swaps holes with a glow as the warning.
+- **Act 2, the brood:** drones come out of the holes, the claws reach further, and the holes move.
+- **Act 3, dragged through:** she comes all the way into our space, huge, with the transmitter on her back held by 3 bolts. The Captain's voice gives her orders, and each one is the tell for an attack. Her body can't be hurt now; the bolts can. Each bolt broken frees part of the brood, which turns on the leash: a preview of the NURSERY door.
+- **Free:** everything stops. The drones change colour and circle her, she gives back the coins and the loot, opens a real exit, and leaves. No explosion. The shared boss death sequence needs an alternative "freed" ending.
+- **Story rewrites:** L35 (keep the trap secret), L36 ("The Queen is dead … ink in water"; keep the transmitter and recordings), and L38 ("to keep the Queen fed") for tone. L36 should also announce the door. She comes back at L50 (decided; see there).
+- **Hostile drones after L35** (L38, L40, L49, L50) are Space Command's own leashed brood, in a different colour, perhaps with a visible leash (decided). L39's "they're LEARNING" still fits.
+- **Overlap with L45:** the Architect was also going to lay warp tunnel pairs. Decided: the Architect gets the Dreadnought idea instead (see *Spare boss abilities*).
+- **Music:** `bossQueen` starts as the level-clear tune going wrong; alien and choral; warm once she's free.
+
+**THE NURSERY** (new station door, `unlockLevel: 35`): teaches the Captain to call her children.
+- One key calls a brood of drones in the friendly colour through a small tear by the ship. They fight for a while, then go home. Then it recharges.
+- They chase the nearest hostile (rocks if there are none) and do a little damage per hit. They never hurt the player and never hold up a level clear.
+- **Top upgrade** (decided): her children can free a leashed drone, which joins the player for the rest of the level.
+- Possible tiers: brood size (2 → 5) and recharge. Time out, or a third stat, can wait.
+- Open: the price, whether they draw enemy fire, and whether they can pick up coins. The key is Down (unused in flight).
+- The room: eggs in a warm incubator, a hatchling, and the cat sitting on one.
+
+**Set aside** (same brainstorm; for later bosses or Endless Mode):
+- **The Stare:** looking at the boss (nose within a cone) freezes it and opens its weak spots, but fills a whisper meter that tugs the nose toward it; looking away drains the meter and lets it reach for you. Wrapped shots hit it unseen.
+- **The Serpent:** a segmented body that eats to grow; cut in the middle, it becomes two.
+- **The Bloom:** a growth spreads over the arena; shots trim it, purple rocks crater it, comets carve lanes, and hearts inside must be reached.
+- **The Brood Learns:** each generation is immune to what killed the last. Close to the doppels.
+- **The Lullaby:** a sleeping boss that noise wakes and food puts back under.
+- **The Hand:** fingers close in from the edges; break gaps before the fist shuts.
 
 ### L40 Yourself: the Original (shipped)
 The doppel boss already does this. Follow-ups are listed under Doppel follow-ups.
 
 ### L45 The Architect: the builder
 "It's the one who built the warp tunnels … a vessel the size of a city. It has windows. The windows have people in them." "It designed the captain catapult." The level has a `mothership` plus a placeholder boss `enemy`.
-- **It builds the arena mid-fight:** it lays pairs of warp tunnels (wormholes) that move rocks, bullets and the ship around. It builds turrets and walls, and its fabricator rebuilds destroyed parts until you kill the fabricator.
+- **The Dreadnought** (decided 2026-12-23): a ship too long for the screen that you fly along and strip deck by deck (see *Spare boss abilities*). The warp tunnel pairs once planned here went to L35's Queen.
+- **It builds the arena mid-fight:** it builds turrets and walls, and its fabricator rebuilds destroyed parts until you kill the fabricator.
 - **The catapult:** it fires doppels at you (the level has one). This ties in the "printing captains" plot.
 - **Lit windows** are the weak points. They go dark as it takes damage.
 - **On death:** "It used its dying breath to deliver a lecture" (L46). A long banner you can skip by finishing it off.
 
 ### L50 The Truth Engine: the final boss
+- **The Queen returns** (decided 2026-12-23): freed at L35, she comes back to help. How is open. Ideas: she arrives at the lowest point, when the Engine has taken something away (controls, guns); a hole opens and a claw drags part of the Engine off it; her holes give the player shots at its back; the Engine tries the leash voice on her and it no longer works. It should pay off for players who never bought THE NURSERY too.
 "The thing that wrote your story for a hundred years. It's the thing that decided who you were." Defended by everything that's left, "including the last few of you."
 - **Chapters:** each phase it rewrites a rule of the game, announced as story text being typed over Ensign Dobbs's voice. Examples: controls flip, your bullets turn hostile-coloured and hurt you, gravity changes direction, or the HUD lies.
 - **A recap:** it replays a signature attack from each earlier boss in turn (tethers, the gravity well, the audit beam, the speech shield, eggs …), a story-driven boss rush.
@@ -147,7 +170,7 @@ It's different from `civilian`, which is an escort that attaches to the ship. A 
 - Could start life as a beacon with `real: true` that releases the pod instead of an ambush.
 
 ### Remaining planned spawn types
-`mothership`. `npm run check:levels` lists the levels that are waiting on it. It's the Queen (L35), and it reappears at L45 and L50: see Bosses above.
+`mothership`. `npm run check:levels` lists the levels that are waiting on it. L35's Queen took its place there; decide what it is at L45 and L50 (see Bosses above).
 
 ### Delayed-arrival follow-ups (the rift and the shared warp flare shipped)
 - **Per-type entrances.** Everything except rocks and bosses uses the shared cyan flare. Some ideas: drones drop out of a swarm streak; a stealth arrives already cloaked, so only a shimmer shows; a mine is towed in by a tiny tug, which leaves; a comet's tail shows up first from off-screen; a black hole starts as a point that pulls in the starfield; a plasma cloud seeps in from a haze; a cargo pod falls out of a passing freighter's warp; a civilian makes a panicked, wobbly warp-in. Add a kind to `_startArrival` / `_renderArrivals`.

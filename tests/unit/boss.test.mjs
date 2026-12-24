@@ -30,9 +30,9 @@ test('Boss: roster look, defaults and phases sorted high to low', () => {
 });
 
 test('createBoss: an unbuilt boss falls back to the base class', () => {
-  const b = createBoss('queen', 10, 20, { hp: 7 });
+  const b = createBoss('architect', 10, 20, { hp: 7 });
   assert.equal(b.constructor, Boss);
-  assert.equal(b.name, 'queen');
+  assert.equal(b.name, 'architect');
   assert.equal(b.hp, 7);
   class Custom extends Boss {}
   BOSS_CLASSES.test = Custom;

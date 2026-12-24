@@ -826,6 +826,119 @@ export const DOPPEL = {
 // Shared boss framework (src/entities/boss.js). A `boss` spawn entry names its boss
 // (`name`, a key of `roster`); a boss without its own class in src/entities/bosses/
 // falls back to the base Boss, which drifts and fires like the old placeholder enemy.
+// The Queen (L35, src/entities/bosses/queen.js): a false exit, then holes in pairs that she
+// reaches through.
+export const QUEEN = {
+  radius: 60, // px: the death blasts and debris (what can be hit is the holes)
+  lure: {
+    biteRange:   85,   // px from its centre at which it bites (the real exit takes the ship at ~40)
+    patience:    10,   // s before it gives up waiting and drifts toward the ship
+    creepAccel:  12,   // px/s gained per second after that
+    creepMax:    110,  // px/s
+    throwSpeed:  330,  // px/s the ship is thrown clear at
+    protect:     2.5,  // s of invulnerability with it
+    snapTime:    0.5,  // s for the teeth to spring and meet
+    holdTime:    0.5,  // s they stay shut before the arena grows
+    shutTime:    0.8,  // s for the false exit to shrink away
+    mouthRadius: 110,  // px: how wide it gapes
+    shake:       12,   // px
+    sparks:      40,
+  },
+  hole: {
+    radius:   44,      // px
+    entry:    0.75,    // × radius: how far in something must be to go down the tunnel
+    solid:    0.8,     // × radius: hitbox of an eye or a mouth in a hole
+    openTime: 1.0,     // s to open
+    spread:   0.31,    // × arena width / height: the ellipse they sit on
+    glowFade: 2,       // per s
+    marks:    8,       // beads or barbs round the rim
+    rimSpin:  0.4,     // rad/s
+    dark:     '#050010',
+    colors:   ['#4cf', '#fb4'], // the two pairs
+    names:    ['BLUE', 'ORANGE'], // what Ensign Dobbs calls them
+    nearRange: 150,    // px: this close to an empty hole, a line shows where it comes out
+  },
+  eye: {
+    rise:       0.35,  // s to come up or go down
+    solid:      0.5,   // how far up it must be to hit and be hit
+    warn:       0.8,   // s the next hole glows before it comes up
+    dwell:      7,     // s in one hole
+    firstShot:  1.4,   // s after it comes up
+    shotEvery:  1.5,
+    shotWarn:   0.45,  // s the other end glows before a shot leaves it
+    shotSpeed:  230,   // px/s
+    pointBlank: 110,   // px: it holds its fire while the ship is this close to where the shot comes out
+    winceTime:  0.4,   // s it screws up when hurt from behind
+    winceShake: 3,     // px
+    pulseTime:  0.16,  // s for a hit to run down the tunnel to it
+    lidTime:    0.35,  // s the lid stays down after a shot from the front
+    pupilShift: 0.3,   // × its half-width: how far the pupil follows the ship
+    rockDamage: { small: 1, medium: 4, large: 8, massive: 12, fragile: 3 }, // sent into it from behind
+    bounce:     260,   // px/s the ship is thrown back at when it flies into the back of it
+    hitSparks:  5,
+  },
+  mouth: {
+    firstDelay: 11,    // s before its first visit: time to learn the eye
+    every:      5,     // s between visits
+    warn:       1.4,   // s of flashing red and teeth showing before it opens
+    openTime:   3,     // s it breathes in
+    rise:       0.25,
+    solid:      0.5,
+    biteTime:   0.3,
+    pullRange:  300,   // px
+    shipPull:   130,   // px/s² up close, half that at the edge of its range (the first thrusters give 250)
+    rockPull:   110,
+    rocks:      ['fragile', 'medium', 'medium'], // what it spits out as it goes, in turn
+    rockCap:    3,     // it spits no more with this many of its rocks about
+    spitSpeed:  85,    // px/s
+    spitSpread: 0.6,   // rad either side of the ship
+    teeth:      11,
+    color:      '#f35',
+    boneColor:  '#ffe8d0', // the front fangs' outline
+    toothColor: '#2a0814', // the front fangs are filled, to stand out from the row behind
+  },
+  claw: {
+    warn:       1.2,   // s the fingers feel round the rim, following the ship
+    speed:      430,   // px/s it reaches at
+    reach:      360,   // px
+    hold:       0.7,   // s it hangs there after a miss
+    backSpeed:  300,   // px/s
+    dragSpeed:  95,    // px/s it pulls the ship in at, or slower when it's close:
+    minDrag:    2.8,   // s at least before the ship reaches the teeth
+    grabFrom:   60,    // px from its hole before it can grab
+    hp:         5,     // damage that makes it let go (all of it hurts her too)
+    dropSpeed:  240,   // px/s the ship is thrown off at, away from the hole
+    handRadius: 20,
+    armRadius:  15,
+    joints:     4,
+    bow:        12,    // px the arm sways
+    flashTime:  0.1,
+    sparks:     20,
+  },
+  brood: {
+    warn:   1.5,       // s the eggs swell
+    each:   2,         // drones from each end
+    cap:    5,         // of hers alive at once
+    from:   52,        // px from the middle of the hole
+    drone:  { minCoins: 0, maxCoins: 1 }, // spawn entry
+    sparks: 8,
+    color:  '#4ef',    // like the drones
+  },
+  nextPhaseDelay: 1.5, // s at most before a new phase shows what it brings
+  choke: {             // a purple rock went off in its mouth
+    time:   4,         // s the mouth hangs open and the eye can't shut
+    damage: 0.12,      // of max hp
+    shake:  10,
+    sparks: 50,
+    color:  '#c8a0f0',
+  },
+  restless: {          // after 40%
+    turn:   0.16,      // rad/s the holes travel round the arena
+    tempo:  1.35,      // × its shots, moves and visits
+    spread: [-0.22, 0.22], // rad: two shots at a time, either side of the ship
+  },
+};
+
 // Boss-fight arena: in the seconds before a boss warps in, the world grows and the
 // camera pulls back to show all of it. Speeds stay in px/s, so the fight has more room.
 export const ARENA = {
@@ -1057,7 +1170,25 @@ export const BOSS = {
         { at: 0.1 },  // Vex's last beacon
       ],
     },
-    queen:      { color: '#c6f', music: 'bossQueen' },
+    queen: {
+      color: '#c6f',
+      title: 'The Queen',
+      music: 'bossQueen',
+      reveal: { prefix: 'ENSIGN DOBBS', text: 'That is NOT the exit. Exits do not have TEETH.' },
+      coachPrefix: 'ENSIGN DOBBS',
+      coach: { // tips, once each; {color} is the pair's
+        rules: 'Matching holes are one tunnel! The eye is in a {color} one. Shoot the OTHER {color} hole!',
+        front: 'It blinked. The front is armoured! Shoot the OTHER {color} hole, get it from behind!',
+        claw:  'She has HANDS? Shoot the arm! Shoot ALL the arm!',
+        held:  'It\'s got you! Turn round and shoot the ARM before it reaches the teeth!',
+        brood: 'Eggs in the {color} holes! Those are about to stop being eggs!',
+        mouth: 'TEETH in the {color} tunnel! Stay out of BOTH ends until they go!',
+      },
+      phases: [
+        { at: 0.7, taunt: '...hold still, Captain. It never hurts. You have done this before...' }, // the claw
+        { at: 0.4, taunt: '...the children are hungry, Captain. The children are always hungry...' }, // the brood
+      ],
+    },
     architect:  { color: '#6fc', music: 'bossArchitect' },
     truth:      { color: '#fff', music: 'bossTruth', title: 'The Truth Engine' },
     // Spare bosses, not in the campaign (FUTURE.md, "Spare boss abilities").

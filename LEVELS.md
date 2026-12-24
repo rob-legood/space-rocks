@@ -203,6 +203,18 @@ Its bullets and hull kill the ship. **Bosses block level completion** until the 
 - **Death:** his escape pod launches, and his own debris hits it about 2 s later. Shoot it or catch it first for extra loot (`pod.loot`).
 - **Music:** one march told five ways, from `bossMaxim` to `bossMaximMutiny` (SONGS.md). Orders come on the half-bar and the first volley of each lands on a beat.
 
+**The Queen** (`name: 'queen'`, L35; `src/entities/bosses/queen.js`, tunables in `QUEEN`): she lives behind space and reaches in through holes. **Partly built** (the false exit and the holes; the rest is in FUTURE.md). The entry's `size`, `speed` and `shotInterval` are ignored.
+- **`lure: true`:** she has no spawn time. She waits until the rest of the level is cleared, then opens as a copy of the exit wormhole, with the level-clear music, no banner and no HP bar. One tell: it turns the wrong way. With the WORMHOLE MAGNET it swallows the loose pickups, and she gives them back when she's beaten. Without `lure` she warps in like any boss and goes straight to the holes.
+- **The bite:** within 85 px it grows teeth and bites, but the ship is thrown clear, invulnerable for 2.5 s. If the player hangs back for 10 s, it drifts toward them. Then the arena grows.
+- **The holes:** four, in two pairs told apart by colour and by beads or barbs on the rim. A pair is the two ends of one tunnel. An empty pair carries shots, rocks, drones and the ship across, keeping their course; arrows run down it, and near one a dotted line shows where it comes out.
+- **Only teeth kill.** The ship bounces off anything else of hers.
+- **The eye** sits in one end for 7 s at a time and shoots out of the other, which glows first (never at point-blank range). Shots from the front clink off its lid. The other end shows the back of the eye in a target: shots and rocks sent in there hurt it, a pulse runs down the tunnel, and the eye winces.
+- **The mouth** visits the pair without the eye. Both ends flash red and show teeth for 1.4 s, then it breathes in for 3 s, pulling the ship and rocks. It can be shot while it's open. It kills the ship at either end of its tunnel. As it leaves it spits a rock; the first and every third is purple.
+- **Choking:** a purple rock fed to the mouth, by either end, does 12% damage, and for 4 s the eye is stuck open and can be shot from the front.
+- **Coaching:** Ensign Dobbs gives a tip, once each, for the tunnel rule, the first shot from the front, and the first teeth, claw, grab and eggs (`BOSS.roster.queen.coach`).
+- **70%, the claw:** it takes turns with the mouth in the pair without the eye. Fingers feel round the rim for 1.2 s while a dotted line follows the ship, then the arm lunges 360 px at where the ship is. It doesn't kill. It drags the ship back at up to 95 px/s (never less than 2.8 s) to its hole, where teeth come up. Shots at the arm, or into the other end of its tunnel, hurt her, and 5 damage makes it let go. A miss leaves it hanging for 0.7 s.
+- **40%, the brood:** the holes travel round the arena, she's quicker, she fires two shots at a time and the claw lunges twice. The visits become brood, claw, mouth: eggs swell in both ends of a tunnel for 1.5 s, then each lets out 2 drones, up to 5 alive. The brood leaves when she's beaten.
+
 **The Jailer** (`name: 'jailer'`; `src/entities/bosses/jailer.js`, tunables in `JAILER`): a spare boss, in no campaign level. It is the first version of the Inquisitor; see FUTURE.md, *Spare boss abilities*.
 
 **Doppel entries**: a printed copy of the player's ship, drawn in yellow. It uses the player's ship physics and the player's current THRUST POWER and RECHARGE SPEED upgrade values, so it keeps pace as the player upgrades. It materialises over `DOPPEL.warpInDuration`, facing the way the player faces (immune and harmless while a ring collapses onto it), then runs in one of two modes:
@@ -315,7 +327,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 ## Current levels
 
-> **Boss behaviours are placeholders.** Every fifth level is a named boss fight: a `boss` entry with the shared HP bar, taunts and death sequence. So far L5's (the Wrangler), L10's (the Hollow), L15's (the Tug), L20's (the Acquisitions Officer), L25's (the Inquisitor), L30's (Admiral Maxim) and L40's (the doppel Original) have their own behaviour. The others use the base `Boss` placeholder behaviour (drift and shoot) until their class is built (FUTURE.md, *Bosses*).
+> **Boss behaviours are placeholders.** Every fifth level is a named boss fight: a `boss` entry with the shared HP bar, taunts and death sequence. So far L5's (the Wrangler), L10's (the Hollow), L15's (the Tug), L20's (the Acquisitions Officer), L25's (the Inquisitor), L30's (Admiral Maxim), L35's (the Queen, partly built) and L40's (the doppel Original) have their own behaviour. The others use the base `Boss` placeholder behaviour (drift and shoot) until their class is built (FUTURE.md, *Bosses*).
 
 ### Act I — Last Captain Standing (L1–L10)
 
@@ -402,7 +414,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 | 32    | First Contact (For Real This Time) | 2 large · 8 drone                                                                        |
 | 33    | Weird Tech                         | 2 large · 2 shielded (1 rifts in at 10–16 s) · 6 drone                                   |
 | 34    | The Whisper Network                | 2 large · 3 plasmacloud · 6 drone                                                        |
-| 35    | The Queen                          | 10 drone · 2 shielded · 2 plasmacloud · 1 mothership · **boss** (hp 150, spawns 3–5 s) |
+| 35    | The Queen                          | 4 drone · 2 shielded · **boss** (hp 150, `lure`: appears as the exit once the rest is cleared) |
 | 36    | The Recording                      | 3 large (1 rifts in at 12–18 s) · 3 salvage                                              |
 | 37    | Lookalike                          | 2 large · 1 doppel                                                                       |
 | 38    | Stockpile                          | 2 large · 2 doppel · 4 drone                                                             |
@@ -414,7 +426,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 - L32 brings the first placed drone swarm (the Hollow spits drones at L10, and L32's story text calls back to it).
 - L33 introduces shielded asteroids (`shielded`: large rocks in the `hollow` soap-bubble shield).
 - L34 introduces plasma cloud hazards (not yet implemented).
-- L35 is the Act IV midpoint boss — The Queen — with a mothership (not yet implemented).
+- L35 is the Act IV midpoint boss — The Queen, whose mouth is the level's false exit. She is this level's mothership.
 - L37 introduces the doppel: a copy of the player's ship that echoes their inputs, then learns and hunts.
 - L40 is the Act IV climax: the Original (`doppel` with `boss: true`), ship-sized, printing echo copies as it weakens.
 

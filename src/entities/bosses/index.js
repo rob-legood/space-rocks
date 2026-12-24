@@ -5,6 +5,7 @@ import { Tug } from './tug.js';
 import { Officer } from './officer.js';
 import { Inquisitor } from './inquisitor.js';
 import { Maxim } from './maxim.js';
+import { Queen } from './queen.js';
 import { Jailer } from './jailer.js';
 
 // Boss registry: BOSS.roster name → Boss subclass. To build a boss, add its class
@@ -19,6 +20,7 @@ export const BOSS_CLASSES = {
   officer:  Officer,
   inquisitor: Inquisitor,
   maxim:    Maxim,
+  queen:    Queen,
   jailer:   Jailer, // spare: not in the campaign
 };
 

@@ -729,11 +729,9 @@ export const LEVELS = [
     id: 35,
     title: 'Level 35: The Queen',
     spawn: [
-      { type: 'drone', count: 10 },
+      { type: 'drone', count: 4 },
       { type: 'shielded', count: 2 },
-      { type: 'plasmacloud', count: 2 },
-      { type: 'mothership', count: 1 },
-      { type: 'boss', name: 'queen', speed: 18, shotInterval: 1.5, minSpawnTime: 3, maxSpawnTime: 5, hp: 150, size: 240, minCoins: 70, maxCoins: 120, minPlatinum: 18, maxPlatinum: 28, minDilithium: 3, maxDilithium: 6 },
+      { type: 'boss', name: 'queen', lure: true, hp: 150, minCoins: 70, maxCoins: 120, minPlatinum: 18, maxPlatinum: 28, minDilithium: 3, maxDilithium: 6 },
     ],
     storytext: story`
       Dr. Penn says we're close to the source. The actual thing. The big one. The one Space Command's been feeding for a hundred years.
@@ -1061,6 +1059,9 @@ export const LEVEL_ZERO = {
   id: 0,
   title: 'Level 0: Dev Sandbox',
   spawn: [
+    // The Queen: clear the small rock, and an exit opens.
+    { type: 'small', count: 1 },
+    { type: 'boss', name: 'queen', lure: true, hp: 80, minCoins: 5, maxCoins: 10 },
 //    { type: 'massive', count: 2 },
 //    { type: 'dangerous', count: 2 },
 //    { type: 'doppel', count: 1 },
@@ -1072,15 +1073,15 @@ export const LEVEL_ZERO = {
 //    { type: 'blackhole', count: 1 },
 //    { type: 'boss', name: 'jailer', title: 'The Jailer', hp: 60, size: 34, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 5, maxCoins: 10 }, // spare boss: FUTURE.md
 //    { type: 'boss', name: 'hollow', title: 'The Hollow', hp: 40, size: 100, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 5, maxCoins: 10, minDilithium: 1, maxDilithium: 1 },
-    { type: 'small', count: 10, minSpawnTime: 8, maxSpawnTime: 12 },
-    { type: 'medium', count: 3, minSpawnTime: 10, maxSpawnTime: 13 },
+//    { type: 'small', count: 10, minSpawnTime: 8, maxSpawnTime: 12 },
+//    { type: 'medium', count: 3, minSpawnTime: 10, maxSpawnTime: 13 },
 //    { type: 'fragile', count: 1 },
     // The Wrangler: brings its own tethered herd (default 3 large; `herd: N` to
     // change), plus small rocks as its first whip ammo.
 //    { type: 'boss', name: 'wrangler', title: 'The Wrangler', hp: 50, size: 60, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 5, maxCoins: 10 },
 //    { type: 'small', count: 3 },
-    { type: 'large', count: 1 },
-    { type: 'mulligan', count: 1, minSpawnTime: 1, maxSpawnTime: 2, minCoins: 12, maxCoins: 18 }, // works on the small and medium rocks above
+//    { type: 'large', count: 1 },
+//    { type: 'mulligan', count: 1, minSpawnTime: 1, maxSpawnTime: 2, minCoins: 12, maxCoins: 18 }, // works on the small and medium rocks above
 //    { type: 'shielded', count: 2 },
 //    { type: 'enemy', count: 1, shotInterval: 2, minSpawnTime: 2, maxSpawnTime: 3, hp: 2, shield: 'hollow' },
 //    { type: 'medium', count: 2, shield: 'mirror' },

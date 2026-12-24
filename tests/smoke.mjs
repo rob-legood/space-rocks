@@ -155,6 +155,46 @@ try {
     else console.log(`ok    destroyed every asteroid size (${sizes.join(', ')}) and hostile type`);
   }
 
+  // --- 1e'. The Queen (L35): the field is cleared, and the exit that opens is her -------
+  {
+    const result = await page.evaluate(() => {
+      try {
+        const g = window.__game;
+        const run = (n) => { for (let i = 0; i < n; i++) { g.update(1 / 60); g.render(); } };
+        g._resetGame(35);
+        g._state = 'playing';
+        g._invulnTimer = 1e9;
+        g._getUpgradeValue = (id) => id === 'wormholeMagnet' ? true : Object.getPrototypeOf(g)._getUpgradeValue.call(g, id);
+        for (const k of ['asteroids', '_drones', '_plasmaClouds', '_arrivals']) g[k] = [];
+        g._pendingEnemySpawns = g._pendingEnemySpawns.filter(p => p.lure);
+        g._spawnResources({ x: 100, y: 100 }, { minCoins: 4, maxCoins: 4 });
+        const bank = g._score;
+        run(2);
+        const boss = g._bosses[0];
+        if (g._state !== 'playing' || !boss?.lurking) return `no false exit (state '${g._state}')`;
+        boss.actT = -1e9; // don't drift
+        g.ship.pos = { x: (boss.pos.x + g.bounds.width / 2) % g.bounds.width, y: boss.pos.y };
+        run(400);
+        if (g._bossBar || g._bossMessage || g._arena) return 'something gave the false exit away';
+        if (g._combatMusic() !== 'victory') return `false exit music '${g._combatMusic()}'`;
+        if (g._score !== bank || boss.swallowed.coins !== 4) return `it swallowed ${boss.swallowed.coins} coins, expected 4`;
+        g.ship.pos = { x: boss.pos.x + 60, y: boss.pos.y };
+        run(400);
+        if (boss.act !== 'holes' || !g._arena || !g._bossBar) return `act '${boss.act}' after the bite`;
+        run(1200);
+        boss.hit(boss.maxHp, { force: true });
+        run(400);
+        g.asteroids = []; g._drones = [];
+        run(5);
+        delete g._getUpgradeValue;
+        return g._state === 'levelcomplete' ? null : `state '${g._state}' after she was beaten`;
+      } catch (e) { return e.stack; }
+    });
+    const async = errors.splice(0);
+    if (result || async.length) failures.push(`queen: ${result ?? async.join('\n')}`);
+    else console.log('ok    queen: false exit, swallowed coins, the bite, the holes, the real exit');
+  }
+
   // --- 1e. Boss lifecycle (L5): arrival → armour → phases → death sequence → loot → level complete
   {
     const result = await page.evaluate(() => {

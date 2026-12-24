@@ -39,7 +39,7 @@ import {
   playCoinDrain, playDebtStamp, playDebtTick, startThrust, stopThrust,
   playRewindLock, playRewindTick, playRegrown, playMulliganOpen, playMulliganDestroy,
   playMulliganBurnout, playMulliganFizzle,
-  playDoorsClose, playStoneKnock, playScreech, playBell, playHymnNote, playSermon, playOrganOpen, playPulpitShield,
+  playDoorsClose, playStoneKnock, playScreech, playBell, playHymnNote, playSermon, playOrganOpen, playEyeOpen, playWince, playPulpitShield,
 } from './audio.js';
 import { playMusic, stopMusic, setMusicLevel, hasTrack, musicClock, currentMusic } from './music.js';
 import { withStation, LAUNCH_DOOR } from './station.js';
@@ -77,6 +77,12 @@ const BOSS_SOUNDS = {
   screech:     playScreech,
   bell:        playBell,
   organOpen:   playOrganOpen,
+  eyeOpen:     playEyeOpen,
+  wince:       playWince,
+  riftOpen:    playRiftOpen,
+  warpIn:      playWarpIn,
+  hit:         playHit,
+  bounce:      playShieldBounce,
   shieldUp:    () => playPulpitShield(true),
   shieldDown:  () => playPulpitShield(false),
 };
@@ -439,6 +445,14 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
       this._exitWormhole.age >= WORMHOLE.magnetDelay && this._getUpgradeValue('wormholeMagnet');
   }
 
+  // Where the WORMHOLE MAGNET is drawing the pickups: the exit wormhole, or a boss that is
+  // passing itself off as one (it keeps them: boss.swallow). Null while it's off.
+  _pickupHole() {
+    if (this._wormholeMagnetOn()) return this._exitWormhole;
+    const fake = this._bosses.find(b => b.lurking && b.lure?.age >= WORMHOLE.magnetDelay);
+    return fake && this._getUpgradeValue('wormholeMagnet') ? fake.lure : null;
+  }
+
   // Steer `item` toward `target` when it is within `radius` (shortest toroidal path),
   // faster as it closes in.
   _pullToward(item, target, radius, baseSpeed, dt) {
@@ -645,6 +659,16 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
     this._exitWormhole        = null;
     this.asteroids            = this._spawnInitialAsteroids(this._level);
     this._startStation(storytext);
+  }
+
+  // The field is clear, but a boss with `lure` was waiting for that. It turns up where the
+  // exit would, looking like it, and the level goes on.
+  _springTrap() {
+    const trap = this._pendingEnemySpawns.shift(); // only lures are left by now
+    if (!trap) return false;
+    const { x, y } = this._spawnExitWormhole().pos;
+    this._spawnHostile('boss', x, y, trap);
+    return true;
   }
 
   _spawnExitWormhole() {
@@ -989,7 +1013,9 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
         const minT = entry.minSpawnTime ?? BOSS.minSpawnTime;
         const maxT = entry.maxSpawnTime ?? BOSS.maxSpawnTime;
         for (let i = 0; i < (entry.count ?? 1); i++) {
-          this._pendingEnemySpawns.push({ ...entry, type: 'boss', timer: minT + Math.random() * (maxT - minT) });
+          // `lure`: it waits for the field to be cleared instead (_springTrap).
+          const timer = entry.lure ? Infinity : minT + Math.random() * (maxT - minT);
+          this._pendingEnemySpawns.push({ ...entry, type: 'boss', timer });
         }
       } else if (!ASTEROID.sizes[entry.type] && !PLACED_TYPES.includes(entry.type)) {
         // Planned spawn types that aren't built yet (see the levels.js header)
@@ -1395,6 +1421,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
           ...loot,
         });
         this._bosses.push(b);
+        if (b.lurking) { playMusic(this._combatMusic()); return b; } // it has its reasons (the Queen's false exit)
         this._bossMessage = { prefix: b.title.toUpperCase(), text: b.arrivalTaunt ?? BOSS.banner.arrivalDefault, timer: BOSS.banner.messageDuration };
         playWarpIn();
         playMusic(this._combatMusic());
@@ -1764,7 +1791,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
         // They warp out: no loot, no explosion (Maxim's fleet deserting).
         const gone = new Set(ev.hostiles);
         for (const h of gone) this._flashes.push({ pos: { ...h.pos }, radius: h.radius * EXPLOSION.flashRadius, age: 0 });
-        for (const key of ['_enemies', '_stealth', '_bombers']) this[key] = this[key].filter(h => !gone.has(h));
+        for (const key of ['_enemies', '_stealth', '_bombers', '_drones']) this[key] = this[key].filter(h => !gone.has(h));
         this._arrivals = this._arrivals.filter(a => a.landed || a.entry?.owner !== boss);
         break;
       }
@@ -1800,6 +1827,9 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
       case 'protectShip':
         this._invulnTimer = Math.max(this._invulnTimer, ev.time);
         break;
+      case 'expandArena':
+        if (!this._arena) this._expandArena();
+        break;
       case 'dropWalls':
         this._dropWalls(ev.axis);
         break;
@@ -1813,7 +1843,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
 
   // The boss the HP bar follows: a framework boss, else the doppel Original.
   _bossBarTarget() {
-    return this._bosses[0] ?? this._doppels.find(d => d.boss) ?? null;
+    return this._bosses.find(b => !b.lurking) ?? this._doppels.find(d => d.boss) ?? null;
   }
 
   // HP bar: fades in and fills on arrival, a white chip trails each loss, fades out
@@ -2467,6 +2497,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
         bullets:    this.bullets,
         blackholes: this._blackholes,
         music:      musicClock,
+        shipSafe:   this._invulnTimer > 0,
       };
       for (const boss of this._bosses) {
         boss.update(dt, this.bounds, bossCtx);
@@ -2696,12 +2727,12 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
 
     // Pickup magnet: steer nearby coins, platinum and dilithium toward the ship, or, once
     // the level is clear and the WORMHOLE MAGNET is installed, all of them into the wormhole.
-    const wormholeMagnet = this._wormholeMagnetOn();
+    const wormholeMagnet = this._pickupHole();
     if (wormholeMagnet || !this.ship.dead) {
       const reach = Math.hypot(this.bounds.width, this.bounds.height); // the whole field
       for (const list of [this._coins, this._platinum, this._dilithium]) {
         for (const item of list) {
-          if (wormholeMagnet) this._pullToward(item, this._exitWormhole.pos, reach, WORMHOLE.magnetSpeed, dt);
+          if (wormholeMagnet) this._pullToward(item, wormholeMagnet.pos, reach, WORMHOLE.magnetSpeed, dt);
           else this._applyMagnet(item, dt);
         }
       }
@@ -2778,13 +2809,15 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
 
     // Expire and collect pickups (by the ship, or by the wormhole magnet).
     const banked = (item) => (!this.ship.dead && circlesOverlap(this.ship, item, this.bounds)) ||
-      (wormholeMagnet && circlesOverlap(this._exitWormhole, item, this.bounds));
+      (wormholeMagnet && circlesOverlap(wormholeMagnet, item, this.bounds));
+    const thief = this._bosses.find(b => b.lurking && b.lure === wormholeMagnet);
     for (const [key, maxAge, value] of [
       ['_coins', COIN.maxAge, COIN.value], ['_platinum', PLATINUM.maxAge, PLATINUM.value], ['_dilithium', DILITHIUM.maxAge, DILITHIUM.value],
     ]) {
       this[key] = this[key].filter((item) => {
         if (item.age >= maxAge && !wormholeMagnet) return false;
         if (!banked(item)) return true;
+        if (thief && !circlesOverlap(this.ship, item, this.bounds)) { thief.swallow(key.slice(1)); this._collectChime(); return false; }
         this._score += value;
         this._collectChime();
         return false;
@@ -2884,7 +2917,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
     if (this._state === 'playing' &&
         this.asteroids.filter(a => !a.optional).length === 0 &&
         this._enemies.length === 0 &&
-        this._pendingEnemySpawns.length === 0 &&
+        this._pendingEnemySpawns.every(p => p.lure) &&
         this._arrivals.every(a => a.landed) &&
         this._drones.length === 0 &&
         this._stealth.length === 0 &&
@@ -2895,7 +2928,8 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
         this._missiles.length === 0 &&
         this._mines.length === 0 &&
         this._comets.length === 0 &&
-        this._beacons.length === 0) {
+        this._beacons.length === 0 &&
+        !this._springTrap()) {
       this._state = 'levelcomplete';
       this._exitWormhole = this._spawnExitWormhole();
       playMusic('victory');

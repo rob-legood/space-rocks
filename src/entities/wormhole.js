@@ -5,6 +5,7 @@ export class Wormhole {
     this.pos    = { x, y };
     this.radius = WORMHOLE.radius;
     this.age    = 0;
+    this.spin   = 1; // -1 turns it the wrong way (the L35 Queen's false exit)
     this._particles  = [];
     this._spawnAccum = 0;
   }
@@ -53,7 +54,7 @@ export class Wormhole {
   draw(ctx, openFactor = 1) {
     if (openFactor <= 0) return;
     const r   = this.radius * openFactor;
-    const rot = this.age * WORMHOLE.rotSpeed;
+    const rot = this.age * WORMHOLE.rotSpeed * this.spin;
 
     ctx.save();
     ctx.translate(this.pos.x, this.pos.y);

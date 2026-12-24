@@ -461,6 +461,20 @@ export function playSermon() {
   sweep('triangle', 220, 247, 0.7, 0.10);
 }
 
+export function playEyeOpen() {
+  // The Queen's eye rolls up into a hole: a wet, wavering rise.
+  sweep('sine', 140, 330, 0.35, 0.16);
+  sweep('triangle', 147, 312, 0.4, 0.10);
+  noiseBurst(700, 3, 0.18, 0.12);
+}
+
+export function playWince() {
+  // The Queen's eye, hurt: a short wet squeal, falling.
+  const k = 0.9 + Math.random() * 0.2;
+  sweep('sawtooth', 780 * k, 420 * k, 0.16, 0.07);
+  sweep('sine', 1100 * k, 500 * k, 0.18, 0.10);
+}
+
 export function playOrganOpen() {
   // Every stop pulled out at once.
   for (const f of [110, 131, 165, 220]) sweep('sawtooth', f, f, 1.2, 0.06);
