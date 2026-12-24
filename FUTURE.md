@@ -39,7 +39,6 @@ Every fifth level is a boss fight, named in the level title, and the story build
 
 ### Boss framework follow-ups
 - **A unique music track for every boss**, playing for the whole fight in place of the `enemy` track (L20 literally opens with "Boss music time"). The hook is built: each `BOSS.roster` entry names its track (`bossWrangler` … `bossTruth`; the Wrangler's, the Hollow's, the Tug's, the Officer's and the Inquisitor's are done), and the game plays it as soon as it exists in `TRACKS`. A phase can name a faster or heavier variant (`phases[].music`). Use the `add-music-track` skill, and add each track to SONGS.md. Starting points:
-  - **Admiral Maxim:** a pompous military march, snare rolls and brass-like leads. Orders could land on the first beat of a bar and volleys on the drum hits (`ctx.music`, as the Inquisitor does). When the fleet deserts, the band drops out until one snare is left.
   - **Queen:** alien and choral, with detuned voices and an uneasy heartbeat.
   - **Original:** the player's own theme, played back wrong (echoed, reversed or detuned). The doppel boss uses the generic `enemy` track today (it isn't a framework `Boss`, so it would need a `music` hook of its own).
   - **Architect:** cold, precise arpeggios that build up layer by layer, like construction.
@@ -251,6 +250,20 @@ A second mode alongside the campaign. **ENDLESS MODE** is already on the title s
 - **Walled sectors:** energized walls (`src/walls.js`, built for L25) as a sector modifier: everything bounces, shots bank. They can be up on one axis only, and could switch on and off mid-sector.
 - **Meta progression (optional):** a small persistent currency earned per run that unlocks new starting ships or upgrades for the pool, kept small so skill matters more than grind.
 - **Seeds:** show the run's seed so a run can be replayed or shared.
+
+### Extreme Campaign
+The same 50-level campaign and story, but harder: more enemies, harder boss fights and more expensive upgrades.
+- **Enemies and prices:** could be multipliers in one config block (spawn counts, upgrade costs), applied as a level or a price is read, so `levels.js` and `upgrades.json` aren't duplicated.
+- **Bosses:** more than extra hp, which only makes them longer. Give each boss a few harder numbers or an extra ability (see *Spare boss abilities*).
+- **To decide:** whether it's open from the start or unlocked by finishing the campaign, and whether it gets its own SAVE & QUIT slot (there is one slot now, and a save doesn't record a mode).
+
+### Hardcore Campaign
+The main campaign with no space station and one life: each level leads straight into the next. The title menu shows the furthest level the player has reached.
+- **Furthest level:** kept in localStorage, apart from the save slot. There's no SAVE & QUIT, since that happens at the station.
+- **To decide:**
+  - **Upgrades:** no station means no shop, so either the whole run is on the starting ship (check the later levels and bosses can be beaten that way) or upgrades come some other way, e.g. dropped by bosses.
+  - **Coins, platinum and dilithium:** nothing to spend them on. They could be a score, or not drop at all.
+  - **Story:** it's shown at the station. Skip it, or show a line or two as the next level starts.
 
 ---
 

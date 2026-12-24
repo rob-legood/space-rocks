@@ -201,7 +201,7 @@ Its bullets and hull kill the ship. **Bosses block level completion** until the 
 - **10% The mutiny:** Vex's last beacon turns up, and keeps coming back until it's used. Flying through it warps ten deserters in around him, and they fire until he's finished (`fleet.mutineers`, `friendly.mutiny`). The player can also just shoot him down.
 - **Contact:** touching the hull or an escort kills the ship.
 - **Death:** his escape pod launches, and his own debris hits it about 2 s later. Shoot it or catch it first for extra loot (`pod.loot`).
-- **Music:** none of its own yet; it uses `enemy` until `bossMaxim` exists.
+- **Music:** one march told five ways, from `bossMaxim` to `bossMaximMutiny` (SONGS.md). Orders come on the half-bar and the first volley of each lands on a beat.
 
 **The Jailer** (`name: 'jailer'`; `src/entities/bosses/jailer.js`, tunables in `JAILER`): a spare boss, in no campaign level. It is the first version of the Inquisitor; see FUTURE.md, *Spare boss abilities*.
 

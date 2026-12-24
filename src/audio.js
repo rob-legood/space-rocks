@@ -292,11 +292,12 @@ export function playBossPhase() {
 }
 
 export function playBugle(order) {
-  // Admiral Maxim's orders: a short brassy call, a different one for each order.
+  // Admiral Maxim's orders: a short brassy call, a different one for each order. In C
+  // minor like his march; the forged order is in C major, like Vex's version of it.
   const calls = {
     broadside: [392, 392, 523],
     pincer:    [523, 392, 523],
-    ram:       [392, 523, 659, 784],
+    ram:       [392, 523, 622, 784],
     forged:    [523, 659, 784, 1047],
   };
   const c = ac();

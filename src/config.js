@@ -86,6 +86,8 @@ export const EXPLOSION = {
 };
 
 export const HUD = {
+  devTagFont:  '13px "Courier New", monospace', // the [DEV] tag (F2)
+  devTagColor: '#0f0',
   lives:        3,    // starting lives
   iconScale:    0.7,  // ship icon size relative to SHIP.size
   iconSpacing:  28,   // px between icon centres
@@ -1817,6 +1819,9 @@ export const MAXIM = {
     shake:      5,      // px, for a missile or a ram
     popup: { rise: 30, life: 1.1, font: 'bold 18px "Courier New", monospace', color: '#fd4' },
   },
+  // His march (music.js). Orders come on every `orderBeats`th beat, and the first volley of
+  // each lands on a beat, so volley gaps and the ram's stagger are whole halves of one.
+  march: { beat: 0.5, orderBeats: 2 }, // s
   speech: { firstLine: 3.8, lineTime: 4.4 }, // s
   scramble: 3,          // s the fleet flaps about after the speech is cut off
   // The fleet, in the order it arrives. `first` come with the flagship, then one every
@@ -1850,17 +1855,17 @@ export const MAXIM = {
     wander:    90,      // px it strays while scrambling
   },
   orders: {
-    firstWait: 0.6, wait: 1.6, lateWait: 1.2, // s between orders (late: once his last ships are called)
+    firstWait: 0.6, wait: 1.1, lateWait: 0.7, // s between orders, and then on to the music's next half-bar (late: once his last ships are called)
     formMin: 1.2, formMax: 3.0,  // s to park
     coached: 2,        // the first orders, which come with Dobbs's advice
     bullet: { speed: 270, range: 680, radius: 3, color: '#8cf' },
     // dist: px from where the ship was. min/maxTurn: angle from the flagship's bearing (pi =
     // the ship is already between them). aim: s from parked to firing, following the ship
     // until the last `lock` s.
-    broadside: { dist: 270, spacing: 46, minTurn: 2.0, maxTurn: 2.7, aim: 2.6, lock: 0.6, volleys: 3, volleyGap: 0.32, hold: 0.7 },
-    pincer:    { dist: 205, spacing: 40, minTurn: 1.9, maxTurn: 2.4, aim: 2.6, lock: 0.6, volleys: 2, volleyGap: 0.45, hold: 1.2 },
-    ram:       { dist: 265, arc: 0.24, minTurn: 2.0, maxTurn: 2.7, aim: 2.0, stagger: 0.55, lock: 0.45, speed: 400, range: 720, hold: 0.4 },
-    forged:    { out: 78, aim: 0.8, volleys: 2, volleyGap: 0.4, hold: 0.8, color: '#6f9' },
+    broadside: { dist: 270, spacing: 46, minTurn: 2.0, maxTurn: 2.7, aim: 2.6, lock: 0.6, volleys: 3, volleyGap: 0.25, hold: 0.7 },
+    pincer:    { dist: 205, spacing: 40, minTurn: 1.9, maxTurn: 2.4, aim: 2.6, lock: 0.6, volleys: 2, volleyGap: 0.5, hold: 1.2 },
+    ram:       { dist: 265, arc: 0.24, minTurn: 2.0, maxTurn: 2.7, aim: 2.0, stagger: 0.5, lock: 0.45, speed: 400, range: 720, hold: 0.4 },
+    forged:    { out: 78, aim: 0.8, volleys: 2, volleyGap: 0.5, hold: 0.8, color: '#6f9' },
     laneAlpha: 0.7, laneDash: [3, 7], laneHotColor: '#fd4', // lanes that would hit him light up
     laneNear: 60,      // px from its post at which an escort's lane shows
   },

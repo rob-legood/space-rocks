@@ -22,7 +22,7 @@ A single master gain node (`_bus`) sits between all note nodes and the destinati
 
 **Groups.** Tracks that share a `group` (versions of one piece with the same number of steps; the tempo may differ) swap without losing their place, so one piece can gain and lose layers. `beat` (steps) and `bar` (beats) are only needed by `musicClock()`.
 
-**Boss tracks.** Each `BOSS.roster` entry in `src/config.js` names a track (`bossWrangler`, `bossHollow`, … `bossTruth`), and a phase can name another. Only the Wrangler's, the Hollow's, the Tug's, the Officer's and the Inquisitor's are written so far; the other bosses play `enemy`. Add a track to `TRACKS` under the roster's name and the game plays it for that boss's fight with no other change (`_combatMusic()` in `game.js`). A boss can also change its own `music` and emit a `music` event; `silence` is an empty track for when it wants quiet.
+**Boss tracks.** Each `BOSS.roster` entry in `src/config.js` names a track (`bossWrangler`, `bossHollow`, … `bossTruth`), and a phase can name another. Only the Wrangler's, the Hollow's, the Tug's, the Officer's, the Inquisitor's and Maxim's are written so far; the other bosses play `enemy`. Add a track to `TRACKS` under the roster's name and the game plays it for that boss's fight with no other change (`_combatMusic()` in `game.js`). A boss can also change its own `music` and emit a `music` event; `silence` is an empty track for when it wants quiet.
 
 ### Adding a new track
 
@@ -229,6 +229,22 @@ The tune is `INQUISITOR.hymn.notes` in `config.js`, the notes the gargoyles sing
 | Lead       | The gargoyles (Choir), held sawtooth and square with a square toccata run (Chase), two detuned triangles (Bare) |
 | Percussion | Sine kick from Choir1; noise snare and hats in Choir3 and Chase; hats in Bare |
 | Trigger    | She arrives; beam; doors shut (silence); doors open; each silent wall; the last gargoyle (silence); the cathedral bursts; her last piece breaks |
+
+### `bossMaxim` — Admiral Maxim (L30 boss), plus `…March`, `…Vex`, `…Alone` and `…Mutiny`
+
+> One pompous march, told five ways. He picks the track himself as the fight goes (`_setMode()` in `maxim.js`).
+
+An original march, built by `maximSteps()`. **The key says whose side the fleet is on**: C minor while it's his, C major when a beacon or the mutiny turns it on him. His bugle calls (`playBugle`) match. **During the speech** the band only marks time: snare, tuba, and a horn that starts the tune every four bars and is cut off. **When the shooting starts** it all comes in: strutting dotted brass over an oom-pah, a parade snare that rolls into every fourth bar, and cymbals. **While a beacon has the fleet**, Vex has the band too: the same tune in major, cheeky, on a piccolo with an echo, over a bouncing bass and claps. **In the last stand** the band has deserted with the ships, leaving one snare and Maxim himself on the bugle, out of tune, cracking a note and stopping for breath. **In the mutiny** the band comes back for the other side, in major, with a descant and more cymbals. The versions swap without losing their place. He gives orders on the half-bar, and the first volley of each order lands on a beat, with the rest a half or a whole beat apart (`MAXIM.march`). With no sound he doesn't wait.
+
+| Property   | Value                                                         |
+|------------|---------------------------------------------------------------|
+| Tempo      | 120 BPM (`MAXIM.march.beat`), sixteenth notes                 |
+| Loop       | 128 steps (8 bars), 16 s                                      |
+| Chords     | Minor: Cm \| G Cm \| Fm Cm \| D7 G \| Cm \| E♭ A♭ \| Fm Cm \| G Cm. Major: C \| G C \| F C \| D7 G \| C \| E7 Am \| F C \| G C |
+| Bass       | Triangle and sawtooth tuba, root and fifth; square octaves (Vex) |
+| Lead       | Held sawtooth and square brass over a triangle an octave down; plucked triangle piccolo (Vex); detuned square and sawtooth (Alone); triangle an octave up and a square descant (Mutiny) |
+| Percussion | Noise snare with a triangle body, sine bass drum, noise cymbals; claps and hats (Vex); snare only (Alone) |
+| Trigger    | He arrives; the speech ends or is cut off; a beacon is used, and wears off; 25%; the last beacon; his death (silence) |
 
 ---
 

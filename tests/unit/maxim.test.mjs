@@ -290,6 +290,44 @@ test("Maxim: at a tenth, Vex's last beacon brings the fleet back to finish him",
   assert.equal(w.fleet().length, 0);
 });
 
+test('Maxim: orders wait for the half-bar and volleys land on the beat', () => {
+  const w = world();
+  w.battle(6);
+  let t = 0.13;
+  w.music = () => ({ time: t });
+  const tick = () => { w.step(1 / 60); t += 1 / 60; };
+  const off = (every) => Math.min(t % every, every - (t % every));
+  w.boss._orderT = 0;
+  while (!w.boss.order && t < 5) tick();
+  assert.ok(off(MAXIM.march.beat * MAXIM.march.orderBeats) < 0.04, `order at ${t}`);
+  while (w.boss.order.volley === 0 && t < 15) tick();
+  assert.equal(w.boss.order.volley, 1);
+  assert.ok(off(MAXIM.march.beat) < 0.05, `volley at ${t}`);
+});
+
+test('Maxim: a stalled music clock doesn\'t stop him giving orders', () => {
+  const w = world();
+  w.battle(6);
+  w.music = () => ({ time: 3.3 });
+  w.boss._orderT = 0;
+  w.until(() => w.boss.order !== null, 1.5);
+});
+
+test('Maxim: the march follows the fight', () => {
+  const w = world();
+  assert.equal(w.boss.music, 'bossMaxim');
+  w.battle(6);
+  assert.equal(w.boss.music, 'bossMaximMarch');
+  w.boss._give('forged');
+  assert.equal(w.boss.music, 'bossMaximVex');
+  w.until(() => w.boss.order === null);
+  assert.equal(w.boss.music, 'bossMaximMarch');
+  w.boss.hit(85, { force: true });
+  assert.equal(w.boss.music, 'bossMaximAlone');
+  w.boss._startMutiny();
+  assert.equal(w.boss.music, 'bossMaximMutiny');
+});
+
 test("Maxim: his debris hits the pod; shooting it first pays out", () => {
   for (const shoot of [false, true]) {
     const w = world();

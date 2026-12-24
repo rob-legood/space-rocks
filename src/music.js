@@ -2,7 +2,7 @@
 // Uses a look-ahead scheduler for drift-free, gap-free looping.
 // All tones are synthesised — no audio files.
 
-import { INQUISITOR, TUG } from './config.js';
+import { INQUISITOR, MAXIM, TUG } from './config.js';
 
 let _ctx = null;
 let _bus = null;
@@ -572,6 +572,108 @@ function inquisitorFairground(stepTime) {
 
 // ── Track definitions ─────────────────────────────────────────────────────────
 //
+// ── Admiral Maxim (L30 boss) ──────────────────────────────────────────────────
+// A pompous march, sixteenth-note steps, 8 bars (128 steps), two chords a bar. It's in C
+// minor while the fleet is his and C major when it's on the player's side, and his bugle
+// calls (playBugle) match. One tune, five ways:
+//   'parade' the speech: snare and tuba mark time, and a horn starts the tune and is cut off
+//   'march'  the whole band: brass tune, oom-pah, parade snare, cymbals
+//   'vex'    while a beacon has the fleet: her cheeky version, in major, on a piccolo with an echo
+//   'alone'  the band has deserted: one snare, and him on the bugle, badly
+//   'mutiny' the band is back, in major and louder, with a descant over the top
+
+const MARCH_STEP = MAXIM.march.beat / 4;
+const brass = (semitones) => 261.63 * Math.pow(2, semitones / 12); // semitones from C4
+const MARCH_CHORDS = { // [bass root, bass fifth, ...chord]
+  C: [-24, -17, 0, 4, 7], G: [-17, -22, -1, 2, 7], F: [-19, -24, 0, 5, 9],
+  D7: [-22, -15, 0, 2, 6], E7: [-20, -13, -1, 2, 8], Am: [-15, -20, 0, 4, 9],
+};
+const MARCH_BARS = [['C', 'C'], ['G', 'C'], ['F', 'C'], ['D7', 'G'], ['C', 'C'], ['E7', 'Am'], ['F', 'C'], ['G', 'C']];
+const MARCH_TUNE = [ // per bar: [step, semitones, steps long]
+  [[0, 12, 3], [3, 12, 1], [4, 16, 4], [8, 19, 6], [14, 16, 2]],
+  [[0, 17, 3], [3, 14, 1], [4, 11, 4], [8, 12, 6], [14, 7, 2]],
+  [[0, 21, 3], [3, 21, 1], [4, 17, 4], [8, 19, 3], [11, 16, 1], [12, 12, 4]],
+  [[0, 14, 2], [2, 16, 2], [4, 18, 4], [8, 19, 8]],
+  [[0, 12, 3], [3, 12, 1], [4, 16, 4], [8, 19, 6], [14, 16, 2]],
+  [[0, 20, 3], [3, 16, 1], [4, 23, 4], [8, 24, 6], [14, 21, 2]],
+  [[0, 21, 3], [3, 17, 1], [4, 12, 2], [6, 14, 2], [8, 16, 3], [11, 12, 1], [12, 7, 4]],
+  [[0, 14, 3], [3, 14, 1], [4, 11, 2], [6, 14, 2], [8, 12, 4], [12, 0, 3]],
+];
+// The same in C minor: the odd bar out goes to E♭ and A♭ where the major goes to E7 and Am.
+const MINOR_CHORDS = {
+  ...MARCH_CHORDS, C: [-24, -17, 0, 3, 7], F: [-19, -24, 0, 5, 8],
+  E7: [-21, -14, -2, 3, 7], Am: [-16, -21, 0, 3, 8],
+};
+const toMinor = (semitones) => semitones - ([4, 9].includes(semitones % 12) ? 1 : 0); // E and A go flat
+const MINOR_TUNE = MARCH_TUNE.map(bar => bar.map(([s, note, len]) => [s, toMinor(note), len]));
+MINOR_TUNE[5] = [[0, 19, 3], [3, 15, 1], [4, 22, 4], [8, 24, 6], [14, 20, 2]];
+const MARCH_SNARE = { 0: 1, 3: 0.4, 4: 1, 6: 0.5, 8: 1, 10: 0.4, 11: 0.4, 12: 1, 14: 0.6, 15: 0.4 }; // step: accent
+
+function maximSteps(stepTime, layer) {
+  const full   = layer === 'march' || layer === 'mutiny';
+  const mutiny = layer === 'mutiny';
+  const ours   = layer === 'vex' || mutiny; // whose side the fleet is on
+  const chords = ours ? MARCH_CHORDS : MINOR_CHORDS;
+  const tune   = ours ? MARCH_TUNE : MINOR_TUNE;
+  const steps = Array.from({ length: 128 }, () => []);
+  const at = (i, ...note) => steps[i % 128].push(note);
+  MARCH_BARS.forEach((names, bar) => {
+    for (let s = 0; s < 16; s++) {
+      const i = bar * 16 + s;
+      const [root, fifth, ...chord] = chords[names[s < 8 ? 0 : 1]];
+
+      // Snare, with a roll into every fourth bar's end.
+      const roll = bar % 4 === 3 && s >= 8;
+      const accent = roll ? 0.35 + (s - 8) * 0.08 : MARCH_SNARE[s];
+      if (accent) {
+        const vol = accent * { parade: 0.09, march: 0.13, vex: 0.07, alone: 0.1, mutiny: 0.15 }[layer];
+        at(i, 2600, stepTime * 0.9, vol, 'noise');
+        at(i, 190, stepTime * 0.5, vol * 0.4, 'triangle');
+      }
+      if (layer === 'alone') continue;
+
+      if (layer === 'vex') { // a bouncing bass, and claps
+        if (s % 2 === 0) at(i, brass(root + (s % 4 ? 12 : 0)), stepTime * 1.2, 0.1, 'square');
+        if (s === 4 || s === 12) at(i, 1500, stepTime * 0.9, 0.16, 'noise');
+        if (s % 4 === 2) at(i, 8000, stepTime * 0.4, 0.05, 'noise');
+        continue;
+      }
+      // Oom (tuba and bass drum) on the beat, pah (horns) off it.
+      if (s % 4 === 0) {
+        const low = brass(s % 8 ? fifth : root);
+        at(i, low, stepTime * 2.6, full ? 0.2 : 0.14, 'triangle');
+        at(i, low, stepTime * 2, full ? 0.05 : 0.03, 'sawtooth');
+        if (s % 8 === 0) at(i, 55, 0.16, full ? 0.28 : 0.16, 'sine');
+      }
+      if (full && s % 4 === 2) for (const n of chord) at(i, brass(n), stepTime * 1.2, 0.022, 'sawtooth');
+      if (full && s === 0 && bar % (mutiny ? 2 : 4) === 0) at(i, 6000, 0.9, 0.1, 'noise'); // cymbals
+      if (mutiny && s % 2 === 0) at(i, brass(chord[(s / 2) % 3] + 24), stepTime * 1.6, 0.02, 'square'); // descant
+    }
+
+    for (const [s, note, len] of tune[bar]) {
+      const i = bar * 16 + s;
+      const dur = len * stepTime * 0.9;
+      if (full) {
+        at(i, brass(note), dur, 0.034, 'sawtooth', true);
+        at(i, brass(note) * 1.005, dur, 0.022, 'square', true);
+        at(i, brass(note - 12), dur, 0.05, 'triangle', true);
+        if (mutiny) at(i, brass(note + 12), dur, 0.03, 'triangle', true);
+      } else if (layer === 'vex') {
+        at(i, brass(note + 12), Math.min(dur, stepTime * 1.6), 0.075, 'triangle');
+        at(i, brass(note + 12), stepTime * 0.8, 0.018, 'square');
+        if (len >= 3) at(i + 3, brass(note + 12), stepTime * 1.2, 0.025, 'triangle'); // echo
+      } else if (layer === 'parade') {
+        if (bar % 4 === 3 && s < 4) at(i, brass(tune[0][s ? 1 : 0][1]), dur, 0.04, 'triangle', true); // so far and no further
+      } else if (bar < 4) { // alone: four bars of it, then he needs a breath
+        const flat = bar % 2 === 1 && s === 4 ? -1 : 0; // cracks the high one
+        at(i, brass(note + flat), dur, 0.03, 'square', true);
+        at(i, brass(note + flat) * 1.018, dur, 0.022, 'sawtooth', true);
+      }
+    }
+  });
+  return steps;
+}
+
 // Each step is an array of note tuples: [freq, dur, vol, type, held].
 // An empty array [] is a rest. Steps loop continuously while the track plays.
 // Optional: `group`, tracks that swap without losing their place (versions of one piece,
@@ -580,6 +682,8 @@ function inquisitorFairground(stepTime) {
 const CHOIR = { stepTime: INQUISITOR.hymn.beat / 2, group: 'choir', beat: 2, bar: 4 };
 
 const TUG_STEP = TUG_BEAT / 3, TUG_FAST = TUG_STEP * TUG.overclock;
+
+const MARCH = { stepTime: MARCH_STEP, group: 'march', beat: 4, bar: 4 };
 
 export const TRACKS = {
 
@@ -623,6 +727,14 @@ export const TRACKS = {
   bossInquisitorChoir3: { ...CHOIR, steps: inquisitorChoir(CHOIR.stepTime, 3) },
   bossInquisitorChase:  { stepTime: 0.1,  beat: 4, bar: 4, steps: inquisitorChase(0.1) },
   bossInquisitorBare:   { stepTime: 0.14, beat: 3, bar: 4, steps: inquisitorFairground(0.14) },
+
+  // Admiral Maxim's fight (BOSS.roster.maxim): the speech, the fight, a beacon's hijack, the
+  // last stand and the mutiny. 120 BPM. He picks the track as the fight goes.
+  bossMaxim:       { ...MARCH, steps: maximSteps(MARCH_STEP, 'parade') },
+  bossMaximMarch:  { ...MARCH, steps: maximSteps(MARCH_STEP, 'march') },
+  bossMaximVex:    { ...MARCH, steps: maximSteps(MARCH_STEP, 'vex') },
+  bossMaximAlone:  { ...MARCH, steps: maximSteps(MARCH_STEP, 'alone') },
+  bossMaximMutiny: { ...MARCH, steps: maximSteps(MARCH_STEP, 'mutiny') },
 
   // Campaign intro, captain's log: a lazy Fmaj7 → Cmaj7 sine lullaby. Nothing ever happens out here.
   // 16 steps × 0.6 s = 9.6 s loop (100 BPM, quarter notes).

@@ -251,6 +251,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
     ctx.textAlign = 'right';
     ctx.textBaseline = 'bottom';
     ctx.fillText(`v${version}`, CANVAS.width - TITLE_MENU.versionPad, CANVAS.height - TITLE_MENU.versionPad);
+    this._renderDevTag(ctx);
     ctx.restore();
   }
 
@@ -898,19 +899,25 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
       ctx.fillText(`+ ${attachedCount}`, HUD.scorePadding, HUD.scorePadding + 26);
     }
 
-    if (this._devMode) {
-      ctx.textAlign = 'center';
-      ctx.font = '13px "Courier New", monospace';
-      ctx.fillStyle = '#0f0';
-      // Below the boss HP bar while one is up.
-      const devY = this._bossBar ? BOSS.bar.barY + BOSS.bar.height + BOSS.bar.devTagGap : HUD.scorePadding;
-      ctx.fillText('[DEV]', CANVAS.width / 2, devY);
-    }
+    // Below the boss HP bar while one is up.
+    this._renderDevTag(ctx, this._bossBar ? BOSS.bar.barY + BOSS.bar.height + BOSS.bar.devTagGap : HUD.scorePadding);
 
     ctx.restore();
     this._renderBossBar(ctx);
     if (this._salvageMessage) this._renderBanner(ctx, this._salvageMessage, SALVAGE);
     if (this._bossMessage) this._renderBanner(ctx, this._bossMessage, { ...BOSS.banner, messagePrefix: this._bossMessage.prefix });
+  }
+
+  // The sign that dev mode is on (F2): in the HUD and on the title screen.
+  _renderDevTag(ctx, y = HUD.scorePadding) {
+    if (!this._devMode) return;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.font = HUD.devTagFont;
+    ctx.fillStyle = HUD.devTagColor;
+    ctx.fillText('[DEV]', CANVAS.width / 2, y);
+    ctx.restore();
   }
 
   // Data-core banner: prefix line plus the word-wrapped message, bottom centre, fading in and out.

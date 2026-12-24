@@ -22,6 +22,8 @@ import { circlesOverlap, wrappedDelta as delta } from '../../utils/collision.js'
 //    the fleet is the slow way): the fleet deserts and he fights alone, with every gun. His own homing missiles can still be led back into him.
 //  - 10% (phases[2]): Vex's last beacon. Flying through it brings every deserter back, to
 //    finish him (mode 'mutiny').
+//  - The music (music.js, maximSteps) is one march told five ways, a track for each mode.
+//    He gives orders on its beat, and the volleys land on it.
 //  - Death: the escape pod launches, and his own debris hits it. Shoot or catch it first
 //    for a bonus.
 //
@@ -66,6 +68,8 @@ export class Maxim extends Boss {
     this._attackT  = MAXIM.alone.interval;
     this._attackN  = 0;
     this._burnT    = 0;
+    this._music    = null;  // the march's clock this frame (musicClock), or null
+    this._halfBar  = null;  // waiting for the half-bar after this one, to give an order
     this.finale    = false; // the last beacon is out
 
     this.pod       = null;  // { pos, vel, t, done }
@@ -124,8 +128,9 @@ export class Maxim extends Boss {
 
   // --- behaviour -------------------------------------------------------------
 
-  think(dt, bounds, { target = null, enemies = [], stealth = [], bombers = [], missiles = [], enemyBullets = [] } = {}) {
+  think(dt, bounds, { target = null, enemies = [], stealth = [], bombers = [], missiles = [], enemyBullets = [], music = null } = {}) {
     this._target = target;
+    this._music = music?.(this.music) ?? null;
     if (target) this._shipAt = { x: target.pos.x, y: target.pos.y };
     this._tauntT = Math.max(0, this._tauntT - dt);
     this.breachT = Math.max(0, this.breachT - dt);
@@ -160,6 +165,7 @@ export class Maxim extends Boss {
   _setMode(mode) {
     this.mode  = mode;
     this.modeT = 0;
+    this.playTrack({ alone: 'bossMaximAlone', mutiny: 'bossMaximMutiny' }[mode] ?? 'bossMaximMarch');
   }
 
   _taunt(text, prefix) {
@@ -332,7 +338,26 @@ export class Maxim extends Boss {
       if (!this._incoming.length && !this.reserves.length) this._lastStand();
       return;
     }
-    if (this._target) this._give(this._pickOrder());
+    if (!this._target) { this._orderT = 0; this._halfBar = null; return; }
+    if (this._onCue()) this._give(this._pickOrder());
+  }
+
+  // Has the march reached its next half-bar? Always, with no music to wait for, or if its
+  // clock has stalled and he's waited that long already.
+  _onCue() {
+    const M = MAXIM.march;
+    const half = M.beat * M.orderBeats;
+    const now = this._music && Math.floor(this._music.time / half);
+    if (now === null || this._orderT < -half - 0.1 || (this._halfBar !== null && now !== this._halfBar)) { this._halfBar = null; return true; }
+    this._halfBar = now;
+    return false;
+  }
+
+  // s to hold off so that something `ahead` s from now lands on a beat.
+  _untilBeat(ahead) {
+    if (!this._music) return 0;
+    const beat = MAXIM.march.beat;
+    return (beat - (this._music.time + ahead) % beat) % beat;
   }
 
   _pickOrder() {
@@ -367,6 +392,7 @@ export class Maxim extends Boss {
     this._ordered++;
     this.emit({ type: 'sfx', name: 'bugle', args: [kind] });
     if (this.mode === 'mutiny') return; // he's said all he has to say
+    if (kind === 'forged') this.playTrack('bossMaximVex');
     if (kind === 'forged') this._taunt(this.lines.forged[this._forged++ % this.lines.forged.length], this.lines.forgedPrefix);
     else this._taunt(this.lines.orders[kind]);
   }
@@ -375,6 +401,7 @@ export class Maxim extends Boss {
     if (this.order?.kind === 'forged' && this.breachT <= 0 && this.mode !== 'mutiny') { // he has them back
       this._taunt(this.lines.regained[(this._forged - 1) % this.lines.regained.length]);
     }
+    if (this.mode === 'fleet') this.playTrack('bossMaximMarch');
     this.order = null;
     for (const h of this._fleet) { h.post = null; h.charge = null; h.aim = null; }
     this._orderT = this._lastCalled ? MAXIM.orders.lateWait : MAXIM.orders.wait;
@@ -395,7 +422,7 @@ export class Maxim extends Boss {
     if (o.step === 'form') {
       this._post(o);
       const ready = o.members.every(h => dist(delta(h.pos, h.post, bounds)) < MAXIM.escort.arrive);
-      if ((ready && o.t >= O.formMin) || o.t >= O.formMax) { o.step = 'go'; o.t = 0; }
+      if ((ready && o.t >= O.formMin) || o.t >= O.formMax) { o.step = 'go'; o.t = -this._untilBeat(spec.aim); }
       return;
     }
     if (forged) this._post(o); // it moves with him
@@ -788,6 +815,7 @@ export class Maxim extends Boss {
   }
 
   onDeath() {
+    this.emit({ type: 'music', track: 'silence' });
     this.spin = Math.random() < 0.5 ? -0.3 : 0.3; // the death tumble's direction
     this._dismiss();
     this.attack = null;

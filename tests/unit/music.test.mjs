@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TRACKS } from '../../src/music.js';
-import { INQUISITOR, TUG } from '../../src/config.js';
+import { BOSS, INQUISITOR, MAXIM, TUG } from '../../src/config.js';
 
 test('every track is made of playable notes', () => {
   const types = ['square', 'sine', 'triangle', 'sawtooth', 'noise'];
@@ -31,6 +31,28 @@ test('the Tug\'s shanty is two of its cycles long, at both speeds', () => {
   const length = (t) => t.stepTime * t.steps.length;
   assert.ok(Math.abs(length(TRACKS.bossTugHaul) - 2 * cycle) < 1e-9);
   assert.ok(Math.abs(length(TRACKS.bossTugRowdy) - 2 * cycle * TUG.overclock) < 1e-9);
+});
+
+test('the march keeps its beat, and Maxim\'s volleys fit it', () => {
+  assert.ok(TRACKS[BOSS.roster.maxim.music]);
+  assert.equal(TRACKS.bossMaximMarch.beat * TRACKS.bossMaximMarch.stepTime, MAXIM.march.beat);
+  const { broadside, pincer, forged, ram } = MAXIM.orders;
+  for (const gap of [broadside.volleyGap, pincer.volleyGap, forged.volleyGap, ram.stagger]) {
+    assert.equal(gap % (MAXIM.march.beat / 2), 0);
+  }
+});
+
+test('the march is minor while the fleet is Maxim\'s, major when it turns on him', () => {
+  // Every pitched note that is an E or an E flat, in any octave.
+  const thirds = (name) => new Set(TRACKS[name].steps.flat()
+    .filter(([f, , , type]) => type !== 'noise' && f > 60).map(([f]) => 12 * Math.log2(f / 261.63))
+    .filter(n => Math.abs(n - Math.round(n)) < 0.01).map(n => ((Math.round(n) % 12) + 12) % 12));
+  for (const name of ['bossMaxim', 'bossMaximMarch', 'bossMaximAlone']) {
+    assert.ok(thirds(name).has(3) && !thirds(name).has(4), name);
+  }
+  for (const name of ['bossMaximVex', 'bossMaximMutiny']) {
+    assert.ok(thirds(name).has(4) && !thirds(name).has(3), name);
+  }
 });
 
 test('the choir tracks keep the hymn\'s beat, and loop with it', () => {
