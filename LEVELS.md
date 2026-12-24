@@ -186,6 +186,21 @@ Its bullets and hull kill the ship. **Bosses block level completion** until the 
 - **HP bar:** the whole fight: gargoyles are the first half, pieces most of the second.
 - **Music:** one hymn that changes with the fight, from `bossInquisitor` to `bossInquisitorBare` (SONGS.md). The gargoyles' shots are its melody, and the docked bell tolls on the first beat of a bar.
 
+**Admiral Maxim** (`name: 'maxim'`, L30; `src/entities/bosses/maxim.js`, tunables in `MAXIM`): the flagship *The Necessary Order* and the fleet it commands. The fight is friendly fire: his fleet does exactly what he says, so you beat him with his own orders. The entry's `speed` and `shotInterval` are ignored. His hitbox is a capsule along the hull, like the Officer's.
+- **Armour:** the player's shots clink off and do `playerDamage` (15%). His own side's fire does full damage: a fleet bullet 2, a rammer 8, a homing missile 6 (`friendly`). Yellow numbers rise off the hull, and he complains.
+- **Hull breach:** friendly fire cracks the hull (drawn on it). Every 12 hp of it opens a breach for 4.5 s: the player's shots do full damage and he gives no orders (`breach`).
+- **The speech:** the fleet lines up on parade and nobody fires while he talks. Hitting him or an escort cuts him off: the fleet scrambles for 3 s and shots do 50%. Left alone, he finishes after about 40 s and attacks; meanwhile more escorts arrive, one every 5 s.
+- **The fleet:** enemies (5 hp), stealths (4 hp) and bombers (10 hp), 15 in all (`fleet.list`). Four come with him; between orders he tops up to 6. They fire only on orders.
+- **Orders:** a bugle call (a different one for each), a banner and a sign on the hull name the order. The escorts park near where the ship was and keep aiming at it for about 2 s. Lanes show where they'll shoot, **gold where a lane would hit him**, so the player flies until he's in the way. The aim then locks (solid lanes and a sound, 0.6 s) and they fire. Ensign Dobbs explains this on the first two orders.
+  - **BROADSIDE** (always first): a firing line with one gap, 3 volleys. Bombers launch a homing missile.
+  - **PINCER:** two ranks either side of the ship, 2 volleys. They hit each other.
+  - **RAMMING SPEED:** they charge one after another. A rammer that hits him or another escort is destroyed.
+- **50% Vex's codes** (or when his reserves run low): he calls in 6 more ships, and green **V** markers appear, one at a time, for 14 s each (up to 4 used). Fly through one to send a forged order: the whole fleet surrounds him and fires 4 volleys into the hull.
+- **25% The last stand** (or when he has no ships left): the fleet deserts. He fights alone, faster, with full broadsides down both flanks, homing missiles and a fan from the bow. The player's shots do 40%, and his own missiles still hurt him. If he got here by losing his ships, still above 25%, his armour holds and shots do only 25% (`armouredDamage`), so shooting down the fleet is the slow way to win.
+- **Contact:** touching the hull or an escort kills the ship.
+- **Death:** his escape pod launches, and his own debris hits it about 2 s later. Shoot it or catch it first for extra loot (`pod.loot`).
+- **Music:** none of its own yet; it uses `enemy` until `bossMaxim` exists.
+
 **The Jailer** (`name: 'jailer'`; `src/entities/bosses/jailer.js`, tunables in `JAILER`): a spare boss, in no campaign level. It is the first version of the Inquisitor; see FUTURE.md, *Spare boss abilities*.
 
 **Doppel entries**: a printed copy of the player's ship, drawn in yellow. It uses the player's ship physics and the player's current THRUST POWER and RECHARGE SPEED upgrade values, so it keeps pace as the player upgrades. It materialises over `DOPPEL.warpInDuration`, facing the way the player faces (immune and harmless while a ring collapses onto it), then runs in one of two modes:
@@ -298,7 +313,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 ## Current levels
 
-> **Boss behaviours are placeholders.** Every fifth level is a named boss fight: a `boss` entry with the shared HP bar, taunts and death sequence. So far L5's (the Wrangler), L10's (the Hollow), L15's (the Tug), L20's (the Acquisitions Officer), L25's (the Inquisitor) and L40's (the doppel Original) have their own behaviour. The others use the base `Boss` placeholder behaviour (drift and shoot) until their class is built (FUTURE.md, *Bosses*).
+> **Boss behaviours are placeholders.** Every fifth level is a named boss fight: a `boss` entry with the shared HP bar, taunts and death sequence. So far L5's (the Wrangler), L10's (the Hollow), L15's (the Tug), L20's (the Acquisitions Officer), L25's (the Inquisitor), L30's (Admiral Maxim) and L40's (the doppel Original) have their own behaviour. The others use the base `Boss` placeholder behaviour (drift and shoot) until their class is built (FUTURE.md, *Bosses*).
 
 ### Act I — Last Captain Standing (L1–L10)
 
@@ -367,13 +382,13 @@ A scratch level for testing new entities and combinations. Its contents change o
 | 27    | The Underground    | 2 large · 2 salvage · 1 civilian · 1 stealth                                               |
 | 28    | Off the Grid       | 3 large (1 rifts in at 10–16 s) · 2 dangerous · 4 mine                                     |
 | 29    | The Setup          | 3 large · 2 fragile (both rift in at 6–10 s) · 1 bomber · 4 enemies (hp 2, spawns 4–10 s) |
-| 30    | Admiral Maxim      | 2 bomber · 2 stealth · 2 large · **boss** (hp 110, spawns 3–5 s) · 4 enemies (spawns 10–18 s)|
+| 30    | Admiral Maxim      | 2 large · **boss** (hp 180, spawns 3–5 s, brings its own fleet)|
 
 **Notes:**
 - L23 introduces stealth enemies (not yet implemented; cloak between shots).
 - L25 is the Act III boss fight — The Inquisitor. Her cathedral swallows the ship: break the gargoyles to be thrown out, then break the pieces before she rebuilds it.
 - L28 introduces mine hazards (DONE — slow-drifting, shockwave on contact or shot).
-- L30 is the Act III climax boss — Admiral Maxim.
+- L30 is the Act III climax boss — Admiral Maxim. Its enemies, stealths and bombers are his fleet, called in by the boss rather than the level.
 
 ---
 

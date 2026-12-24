@@ -995,7 +995,51 @@ export const BOSS = {
         { at: 0.5, taunt: 'My CATHEDRAL! While one stone stands, so do I. Gargoyles! WAKE UP and FETCH!' },
       ],
     },
-    maxim:      { color: '#8cf', music: 'bossMaxim' },
+    maxim: {
+      color:   '#8cf',
+      music:   'bossMaxim',
+      arrival: 'Attention, criminals. I have prepared some remarks.',
+      defeat:  'This is not a retreat! This is a TACTICAL WITHDRAW-',
+      caught:  'Unhand my pod! Do you know who I THINK I am?', // the pod is shot or caught
+      // The speech, a line at a time, until the player shoots at him.
+      speech: [
+        'Order. What IS order? Webster\'s defines order as...',
+        'I am reminded of my childhood, which was also a victory.',
+        'I would like to thank me, without whom I would not be here.',
+        'Chapter two. The importance of chapters.',
+        'I see some of you checking your watches. I have REMOVED your watches.',
+        'As I once told a mirror: "You\'re welcome."',
+        'In conclusion of the introduction...',
+        'Please hold your surrender until the end.',
+      ],
+      speechOver: 'Thank you. There will be no questions. FIRE!',
+      interrupted: 'You INTERRUPTED me! I had thirty-one more minutes!',
+      orders: {
+        broadside: 'BROADSIDE! In a line! A STRAIGHT line!',
+        pincer:    'PINCER! Both sides! Fire toward the middle!',
+        ram:       'RAMMING SPEED! That means go fast, INTO things!',
+      },
+      // His own side hits him: the next line each time, round and round.
+      friendly: [
+        'That was ME! You shot ME!',
+        'I am the LARGE one! Do not shoot the LARGE one!',
+        'Who trained you people? ...Don\'t answer that.',
+        'I said FIRE, not FIRE AT ME!',
+      ],
+      coachPrefix: 'ENSIGN DOBBS',
+      coach:       'They\'re aiming at you! Get HIM behind you! Gold lines hit him!',
+      breachCoach: 'They\'ve holed him! Shoot him NOW!',
+      breach:      'PROTECT ME! I am the most important one!',
+      vexPrefix: 'VEX (DECRYPTED)',
+      vex:       'If you\'re reading this, I\'m dead. These are his command codes. Fly through one. Make it count.',
+      forged:    'FLAGSHIP IS THE TARGET. FIRE AT WILL. HUGS, VEX.',
+      forgedPrefix: 'FORGED ORDER',
+      alone:     'The fleet has requested reassignment? ALL of it? Fine! I\'ll do it MYSELF!',
+      phases: [
+        { at: 0.5 },  // Vex's codes
+        { at: 0.25 }, // the last stand
+      ],
+    },
     queen:      { color: '#c6f', music: 'bossQueen' },
     architect:  { color: '#6fc', music: 'bossArchitect' },
     truth:      { color: '#fff', music: 'bossTruth', title: 'The Truth Engine' },
@@ -1720,6 +1764,118 @@ export const OFFICER = {
   windowColor: '#ffe9a0',
   flameColor:  '#f84',   // the logo (a handshake on fire) and the engines
   armourColor: '#a83',   // dish while rebooting
+};
+
+// L30 boss (src/entities/bosses/maxim.js): Admiral Maxim's flagship and the fleet it orders
+// about. His armour all but ignores the player; his own fleet's fire goes straight through it.
+// Look, speech, orders and taunts: BOSS.roster.maxim.
+export const MAXIM = {
+  // Movement: it flies where it faces, slowly, toward the ship.
+  speed:       20,     // px/s
+  speechSpeed: 6,      // ... during the speech
+  aloneSpeed:  42,     // ... in the last stand
+  turnRate:    0.25,   // rad/s
+  aloneTurnRate: 0.5,
+  aloneStandoff: 260,  // px: closer than this in the last stand it turns broadside to the ship
+  // Hull hitbox: a capsule along its heading (bullets and ramming).
+  hullSpine:   0.78,   // x r: half-length of the capsule's spine
+  hullBeam:    0.2,    // x r: capsule radius
+  // Share of a player bullet's damage that gets through.
+  playerDamage:   0.15,
+  scrambleDamage: 0.5,  // the free window after the speech is interrupted
+  aloneDamage:    0.4,  // the last stand
+  armouredDamage: 0.25, // ... if he ran out of ships while still above the last stand's hp
+  // Friendly fire cracks the armour: after `at` hp of it, `time` s of player shots doing `damage`.
+  breach: { at: 12, time: 4.5, damage: 1, shake: 9, color: '#fff' },
+  // What his own side does to him.
+  friendly: {
+    bullet:     2,
+    missile:    6,
+    ram:        8,
+    forged:     1,      // per bullet of the forged order (there are a lot of them)
+    escort:     2,      // a fleet bullet hitting another escort
+    ramEscort:  4,      // a rammer hitting another escort
+    blastRadius: 70,    // px: a missile going off among the escorts
+    blastEscort: 4,
+    tauntGap:   7,      // s between complaints
+    shake:      5,      // px, for a missile or a ram
+    popup: { rise: 30, life: 1.1, font: 'bold 18px "Courier New", monospace', color: '#fd4' },
+  },
+  speech: { firstLine: 3.8, lineTime: 4.4 }, // s
+  scramble: 3,          // s the fleet flaps about after the speech is cut off
+  // The fleet, in the order it arrives. `first` come with the flagship, then one every
+  // `speechEvery` s of speech. After that it's topped up to `min` between orders, `atOnce`
+  // at a time, until the list runs out.
+  fleet: {
+    list: ['enemy', 'enemy', 'enemy', 'enemy', 'stealth', 'bomber', 'stealth', 'bomber',
+           'enemy', 'enemy', 'stealth', 'enemy', 'bomber', 'enemy', 'enemy'],
+    first: 4, speechEvery: 5, min: 6, atOnce: 3,
+    codesExtra: ['enemy', 'enemy', 'stealth', 'enemy', 'enemy', 'enemy'], // sent for when Vex's codes come through
+    codesBelow: 4,      // out of reserves with fewer than this left: the codes come through early
+    landTime: 1.6,      // s an escort counts as live before it lands (>= ARRIVAL.flare.time)
+    arriveDist: 70,     // px outside its parade post
+    minShipDist: 170,   // px: never warps in closer than this to the ship
+    entries: {
+      enemy:   { hp: 5, minCoins: 1, maxCoins: 3 },
+      stealth: { hp: 4, minCoins: 2, maxCoins: 4 },
+      bomber:  { hp: 10, minCoins: 3, maxCoins: 5 },
+    },
+  },
+  escort: {
+    speed:     230,     // px/s to its post
+    gain:      3,       // per s: how hard it heads there (speed = distance x gain, capped)
+    steer:     6,       // per s: how quickly its velocity follows
+    shipClear: 105,     // px it keeps from the ship on the way
+    shipPush:  320,     // px/s: how hard it's pushed off inside that
+    arrive:    16,      // px: at its post
+    paradeGap: 62,      // px between parade posts along the hull
+    paradeOut: 48,      // px from the hull to the parade line
+    wander:    90,      // px it strays while scrambling
+  },
+  orders: {
+    firstWait: 0.6, wait: 1.6, lateWait: 1.2, // s between orders (late: once the codes are out)
+    formMin: 1.2, formMax: 3.0,  // s to park
+    coached: 2,        // the first orders, which come with Dobbs's advice
+    bullet: { speed: 270, range: 680, radius: 3, color: '#8cf' },
+    // dist: px from where the ship was. min/maxTurn: angle from the flagship's bearing (pi =
+    // the ship is already between them). aim: s from parked to firing, following the ship
+    // until the last `lock` s.
+    broadside: { dist: 270, spacing: 46, minTurn: 2.0, maxTurn: 2.7, aim: 2.6, lock: 0.6, volleys: 3, volleyGap: 0.32, hold: 0.7 },
+    pincer:    { dist: 205, spacing: 40, minTurn: 1.9, maxTurn: 2.4, aim: 2.6, lock: 0.6, volleys: 2, volleyGap: 0.45, hold: 1.2 },
+    ram:       { dist: 265, arc: 0.24, minTurn: 2.0, maxTurn: 2.7, aim: 2.0, stagger: 0.55, lock: 0.45, speed: 400, range: 720, hold: 0.4 },
+    forged:    { out: 78, aim: 0.9, volleys: 4, volleyGap: 0.4, hold: 0.8, color: '#6f9' },
+    laneAlpha: 0.7, laneDash: [3, 7], laneHotColor: '#fd4', // lanes that would hit him light up
+    laneNear: 60,      // px from its post at which an escort's lane shows
+  },
+  // Vex's codes: fly through one to send the fleet a forged order.
+  codes: {
+    first: 3, gap: 9, life: 14, max: 4, // s before the first and between them, s each lasts, how many
+    radius: 22, minShip: 190, minHull: 80, margin: 60, color: '#6f9',
+  },
+  // The last stand: no fleet, every gun. His own missiles still hurt him.
+  alone: {
+    interval: 1.9,
+    ports: 5, portSpan: 0.62,                         // x r: how far along the hull the ports run
+    broadside: { aim: 1.0, volleys: 3, volleyGap: 0.3 },
+    missiles: 2,
+    fan: { shots: 7, arc: 1.1, aim: 0.6 },
+  },
+  missile: { arm: 0.35 },   // s before a missile can hurt anyone on his side
+  pod: {
+    dying: 3.4,         // s of death sequence (longer than BOSS.death.duration, for the pod)
+    launch: 0.7,        // s in
+    speed: 155, radius: 11, color: '#fff',
+    hitAt: 2.9,         // s in: his own debris catches up with it
+    debrisFrom: 190,    // px behind the pod the debris starts
+    loot: { minCoins: 8, maxCoins: 12, minPlatinum: 4, maxPlatinum: 6, minDilithium: 1, maxDilithium: 1 },
+  },
+  // Look.
+  trimColor:   '#fd4',
+  windowColor: '#ffe9a0',
+  flameColor:  '#f84',
+  ribbons:     ['#f44', '#fd4', '#6f9', '#c6f', '#8cf', '#f84'], // his medals, painted on the hull
+  nameFont:    '8px "Courier New", monospace',
+  orderFont:   'bold 22px "Courier New", monospace',
 };
 
 export const CIVILIAN = {

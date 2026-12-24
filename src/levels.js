@@ -635,18 +635,17 @@ export const LEVELS = [
     id: 30,
     title: 'Level 30: Admiral Maxim',
     spawn: [
-      { type: 'bomber', count: 2 },
-      { type: 'stealth', count: 2 },
       { type: 'large', count: 2 },
-      { type: 'boss', name: 'maxim', speed: 20, shotInterval: 1.0, minSpawnTime: 3, maxSpawnTime: 5, hp: 110, size: 210, minCoins: 60, maxCoins: 100, minPlatinum: 15, maxPlatinum: 22, minDilithium: 2, maxDilithium: 4 },
-      { type: 'enemy', count: 4, speed: 80, shotInterval: 0.8, minSpawnTime: 10, maxSpawnTime: 18, hp: 2 },
+      { type: 'boss', name: 'maxim', minSpawnTime: 3, maxSpawnTime: 5, hp: 180, size: 210, minCoins: 60, maxCoins: 100, minPlatinum: 15, maxPlatinum: 22, minDilithium: 2, maxDilithium: 4 },
     ],
     storytext: story`
       You held the line. Vex's last data packet got through to our buffer. Decryption is finishing now. The cat helped. The cat is unhelpful but enthusiastic.
 
       Admiral Maxim's flagship is on approach. He gave a forty-minute pre-battle speech. We muted it after eight. The cat lasted twelve, for the record.
 
-      The flagship is called "The Necessary Order." Subtle. They WANT us to swing first. So swing first.
+      The flagship is called "The Necessary Order." Subtle. Our guns will barely scratch it. His fleet's guns are another matter. They do exactly what he says, even if he's standing in the way.
+
+      They WANT us to swing first. So swing first.
     `,
   },
 

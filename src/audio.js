@@ -291,6 +291,33 @@ export function playBossPhase() {
   noiseBurst(90, 0.6, 0.6, 0.5);
 }
 
+export function playBugle(order) {
+  // Admiral Maxim's orders: a short brassy call, a different one for each order.
+  const calls = {
+    broadside: [392, 392, 523],
+    pincer:    [523, 392, 523],
+    ram:       [392, 523, 659, 784],
+    forged:    [523, 659, 784, 1047],
+  };
+  const c = ac();
+  (calls[order] ?? calls.broadside).forEach((f, i, all) => {
+    const t   = c.currentTime + i * 0.12;
+    const dur = i === all.length - 1 ? 0.34 : 0.13;
+    for (const [type, freq, vol] of [['sawtooth', f, 0.09], ['square', f / 2, 0.05]]) {
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.connect(g);
+      g.connect(c.destination);
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.start(t);
+      o.stop(t + dur);
+    }
+  });
+}
+
 export function playWhipCrack() {
   // The Wrangler's whip: a whoosh rising into a sharp crack.
   sweep('sine', 300, 1400, 0.10, 0.12);

@@ -28,18 +28,18 @@ The beacon (v0.21) pays a draining jackpot. A second reward idea to layer on:
 
 ## Bosses
 
-Every fifth level is a boss fight, named in the level title, and the story builds each one up in the level before and pays it off in the level after. The shared boss framework is built (v0.30: `boss` spawn type, HP bar, phases with taunts, music hook, death sequence, sub-parts; see LEVELS.md and docs/ARCHITECTURE.md). Each boss level has a `boss` entry, but only L5's (the Wrangler, v0.31), L10's (the Hollow, v0.38), L15's (the Tug), L20's (the Acquisitions Officer), L25's (the Inquisitor) and L40's (the doppel Original) have their own behaviour: the rest use the base `Boss` placeholder behaviour until their class is written and registered in `src/entities/bosses/index.js`. The ideas below come from each boss's story text; the quotes are lines from `levels.js`.
+Every fifth level is a boss fight, named in the level title, and the story builds each one up in the level before and pays it off in the level after. The shared boss framework is built (v0.30: `boss` spawn type, HP bar, phases with taunts, music hook, death sequence, sub-parts; see LEVELS.md and docs/ARCHITECTURE.md). Each boss level has a `boss` entry, but only L5's (the Wrangler, v0.31), L10's (the Hollow, v0.38), L15's (the Tug), L20's (the Acquisitions Officer), L25's (the Inquisitor), L30's (Admiral Maxim) and L40's (the doppel Original) have their own behaviour: the rest use the base `Boss` placeholder behaviour until their class is written and registered in `src/entities/bosses/index.js`. The ideas below come from each boss's story text; the quotes are lines from `levels.js`.
 
 ### Boss framework follow-ups
 - **A unique music track for every boss**, playing for the whole fight in place of the `enemy` track (L20 literally opens with "Boss music time"). The hook is built: each `BOSS.roster` entry names its track (`bossWrangler` … `bossTruth`; the Wrangler's, the Hollow's, the Tug's, the Officer's and the Inquisitor's are done), and the game plays it as soon as it exists in `TRACKS`. A phase can name a faster or heavier variant (`phases[].music`). Use the `add-music-track` skill, and add each track to SONGS.md. Starting points:
-  - **Admiral Maxim:** a pompous military march, snare rolls and brass-like leads.
+  - **Admiral Maxim:** a pompous military march, snare rolls and brass-like leads. Orders could land on the first beat of a bar and volleys on the drum hits (`ctx.music`, as the Inquisitor does). When the fleet deserts, the band drops out until one snare is left.
   - **Queen:** alien and choral, with detuned voices and an uneasy heartbeat.
   - **Original:** the player's own theme, played back wrong (echoed, reversed or detuned). The doppel boss uses the generic `enemy` track today (it isn't a framework `Boss`, so it would need a `music` hook of its own).
   - **Architect:** cold, precise arpeggios that build up layer by layer, like construction.
   - **Truth Engine:** a collage of fragments from the earlier boss themes, rewritten and colliding, that resolves for the finale.
 - **Per-boss death flavours** (listed under each boss below): the shared sequence is chained blasts → explosion → slow-mo → loot. A boss's `onDeath()` hook and its `blast` events are where its own flavour goes (e.g. the Queen dissolving like ink).
 - **The doppel Original** gets the HP bar but not the framework's taunts or death sequence. Moving it onto the framework (or giving it the same hooks) would make L40 match the other fights. Its defeat taunt is already written by L41: "thank you, finally." (it surrenders and drifts at the end, which fits).
-- **Arrival taunts** for the bosses other than the Wrangler, the Hollow, the Tug, the Officer and the Inquisitor: each roster entry can take `arrival`, `defeat` and phase taunts. They show "Hostile signature inbound." until they're written.
+- **Arrival taunts** for the bosses other than the Wrangler, the Hollow, the Tug, the Officer, the Inquisitor and Maxim: each roster entry can take `arrival`, `defeat` and phase taunts. They show "Hostile signature inbound." until they're written.
 - **L35 / L45 / L50 also list a `mothership`** (planned). When it's built, decide whether L35's Queen *is* the mothership, replacing the `queen` boss entry, or rides alongside it.
 
 ### L5 The Wrangler (shipped in v0.31)
@@ -95,13 +95,15 @@ Built or designed, and not used in the campaign. For later bosses, or as Endless
 - **Edicts** (not built): the boss proclaims a rhyming rule for a few seconds ("Thou shalt not thrust. In stillness, trust."). Obeying is safe but it stays armoured; breaking it opens the weak spot and brings down judgment.
 - **The searchlight** (not built): a sweeping beam that marks you for every gun. Rocks cast shadows, so they're cover you'd rather not destroy.
 - **The closing cell** (not built): the walls move in at each phase.
-- **Escorts in formation** (not built) that re-form when broken. Best suited to Admiral Maxim's fleet orders.
+- **The Dreadnought** (not built; liked, but saved for something other than L30): a ship too long for the screen. You fly along it and strip it deck by deck: turrets, hangar, bridge. A candidate for L45's Architect, whose vessel is "the size of a city".
 
-### L30 Admiral Maxim: The Necessary Order
-"They WANT us to swing first." Maxim gave "a forty-minute pre-battle speech."
-- **The speech phase:** he monologues in banners behind a **`mirror` shield**, so early shots bounce back at you (they want you to swing first). The shield drops when the speech ends, or when you've been patient. This uses the shield system as it is.
-- **Fleet orders:** he barks commands in banners, such as "BROADSIDE" or "PINCER", and the escorts (4 enemies, hp 2) carry them out as readable patterns.
-- **The escape pod:** at 0 hp, a pod launches and flees for the edge. Catch it for a bonus; if you don't, it's "immediately hit by his own debris" (L31) anyway.
+### L30 Admiral Maxim (built)
+Friendly fire is built: the speech, the three orders, hull breaches, Vex's codes, the last stand and the escape pod (LEVELS.md). Follow-ups:
+- **Playtest and retune:** the first playtest found lining him up too hard, shooting the escorts too safe and PROTECT ME (since cut) confusing. Now the escorts park and track the ship, friendly fire breaches the hull, and the escorts are tougher. In scripted runs baiting takes about 90-125 s and shooting escorts 170-330 s. Still to judge: the last stand, on a small, wrapping field.
+- **Garbled orders** (held back as one idea too many): shoot the signal mast mid-order and the fleet carries out the wrong one ("BROAD... SLIDE?").
+- **"Chain of Command"** (not built): the flagship can't be hurt while its officers' ships live. Each officer owns one order, so killing one removes that order from the fight.
+- **"The Speech" as an attack** (not built): sentences leave the ship as solid lines of vector letters that you dodge or shoot gaps in. Watch the overlap with L50's typed story text.
+- **Death flavour:** the hull uses the shared blasts. It could break its back amidships.
 
 ### L35 The Queen: the mothership (the `mothership` planned type)
 "The size of a small moon … the shape of a hand, sort of … eyes that aren't eyes … several things at once … She's spawning more Hollows." L34: the shielded rocks were "eggs … full of more drones"; it's a nursery.

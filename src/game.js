@@ -30,7 +30,7 @@ import { drawAtWrappedPositions, drawPolygon, wrap } from './utils/canvas.js';
 import {
   playFire, playBang, playExplosion, playEnemyExplosion, playHit, playShieldHit, playShieldPop, playShieldBounce,
   playCoinCollect, playCargoDestroy, playEnemyFire, playStealthFire, playStealthDestroy, playDroneDestroy,
-  playDoppelFire, playDoppelLearn, playBossPhase, playWhipCrack, playRockVent, playLasso, playTetherSnap,
+  playDoppelFire, playDoppelLearn, playBossPhase, playBugle, playWhipCrack, playRockVent, playLasso, playTetherSnap,
   playChomp, playGrind, playBelch, playGutBurst, playGulp, playGravityPull, playGravityPush, playGravityWarn,
   playImplode, playMissileLaunch, playMissileExplode, playBomberDestroy, playWarpOut, playWarpIn, playRiftOpen,
   playCivilianWarp, playCivilianDestroy, playCivilianAttach, playSalvageComplete, startSalvageHum,
@@ -51,6 +51,7 @@ import { withWalls } from './walls.js';
 // Sounds a boss can ask for with an { type: 'sfx', name, args? } event.
 const BOSS_SOUNDS = {
   whipCrack:  playWhipCrack,
+  bugle:      playBugle,
   vent:       playRockVent,
   lasso:      playLasso,
   tetherSnap: playTetherSnap,
@@ -1698,7 +1699,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
   // What the boss's update and hits queued: taunts, phase stings, part and death blasts.
   _onBossEvent(boss, ev) {
     const banner = (text) => {
-      if (text) this._bossMessage = { prefix: boss.title.toUpperCase(), text, timer: BOSS.banner.messageDuration };
+      if (text) this._bossMessage = { prefix: ev.prefix ?? boss.title.toUpperCase(), text, timer: BOSS.banner.messageDuration };
     };
     switch (ev.type) {
       case 'phase':
@@ -1748,6 +1749,18 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
         // Warped in after the flare, like a delayed level spawn (the Officer's contractors).
         this._arrivals.push({ kind: 'flare', pos: { ...ev.at }, entry: { ...ev.entry, type: ev.kind }, t: 0, landed: false });
         break;
+      case 'fireMissile':
+        this._missiles.push(ev.missile);
+        playMissileLaunch();
+        break;
+      case 'dismissHostiles': {
+        // They warp out: no loot, no explosion (Maxim's fleet deserting).
+        const gone = new Set(ev.hostiles);
+        for (const h of gone) this._flashes.push({ pos: { ...h.pos }, radius: h.radius * EXPLOSION.flashRadius, age: 0 });
+        for (const key of ['_enemies', '_stealth', '_bombers']) this[key] = this[key].filter(h => !gone.has(h));
+        this._arrivals = this._arrivals.filter(a => a.landed || a.entry?.owner !== boss);
+        break;
+      }
       case 'drain': {
         // A takeover beam takes § from the bank. What the bank doesn't hold becomes
         // debt: the bank goes negative, and coins collected later pay it off.
@@ -2344,8 +2357,15 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
     this._updateArrivals(dt);
     if (this._state === 'playing' && !hadEnemies && this._hostileCount() > 0) playMusic(this._combatMusic());
 
-    // Update enemies and collect any shots they fire.
+    // Update enemies and collect any shots they fire. A hostile whose boss is commanding it
+    // (Admiral Maxim's fleet) is moved and fired by the boss instead.
+    const commanded = (h) => {
+      if (!h.owner?.commanding) return false;
+      h.hitFlash = Math.max(0, h.hitFlash - dt);
+      return true;
+    };
     for (const e of this._enemies) {
+      if (commanded(e)) continue;
       e.update(dt, this.bounds);
       const shot = e.tryFire();
       if (shot) { this._enemyBullets.push(shot); playEnemyFire(); }
@@ -2355,6 +2375,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
 
     // Update stealth enemies; collect shots fired on uncloak.
     for (const s of this._stealth) {
+      if (commanded(s)) continue;
       s.update(dt, this.bounds);
       const shot = s.tryFire();
       if (shot) { this._enemyBullets.push(shot); playStealthFire(); }
@@ -2381,6 +2402,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
 
     // Bombers: update + fire missiles.
     for (const bm of this._bombers) {
+      if (commanded(bm)) continue;
       bm.update(dt, this.bounds);
       const m = bm.tryFire(this.ship.pos, this.bounds);
       if (m) { this._missiles.push(m); playMissileLaunch(); }
@@ -2431,6 +2453,9 @@ export class Game extends withStation(withRewind(withSave(withWalls(withEffects(
         drones:     this._drones,
         enemies:    this._enemies,
         bombers:    this._bombers,
+        stealth:    this._stealth,
+        missiles:   this._missiles,
+        enemyBullets: this._enemyBullets,
         bank:       this._score,
         bullets:    this.bullets,
         blackholes: this._blackholes,

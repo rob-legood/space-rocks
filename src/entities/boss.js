@@ -13,7 +13,7 @@ import { circlesOverlap } from '../utils/collision.js';
 //     longer solid) → `finished`, when the game plays the final explosion and loot
 // The game drains shots with takeShots() and events with takeEvents() every frame,
 // so entity code never touches game state. Events a subclass can queue with emit():
-//   { type: 'taunt', text }              banner with the boss's title
+//   { type: 'taunt', text, prefix? }     banner with the boss's title, or `prefix`
 //   { type: 'sfx', name }                a sound from the game's BOSS_SOUNDS table
 //   { type: 'spawnAsteroid', rock }      add an Asteroid the boss built to the field
 //   { type: 'crumbleAsteroids', rocks, quiet }  remove these asteroids, no loot
@@ -23,6 +23,8 @@ import { circlesOverlap } from '../utils/collision.js';
 //   { type: 'shed', at }                 platinum glitter particles
 //   { type: 'loot', at, loot }           drop loot ({ minCoins, maxPlatinum, ... })
 //   { type: 'warpHostile', kind, at, entry }  warp a hostile in there (flare first)
+//   { type: 'fireMissile', missile }     launch a homing missile (as Bomber.tryFire builds it)
+//   { type: 'dismissHostiles', hostiles }  these warp out, no loot; its own still arriving are called off
 //   { type: 'drain', amount }            take `amount` § from the player's bank (it can go
 //                                        negative: debt); the game calls deposit(paid, debt)
 //   { type: 'breakAsteroid', rock }      break a rock as a shot would
