@@ -7,6 +7,13 @@ When a brainstorm produces ideas that don't get built straight away, add them he
 
 ## Next up
 
+### Spoken lines
+Banner text (boss taunts, Dobbs, Vex) is very hard to read during combat (L30 playtest, 2026-12-23), so speak it. The music should duck under a line, and one line at a time should play, with coaching lines beating taunts. Options:
+- **Recorded clips:** generate one audio file per line with a text-to-speech tool (or record them) and ship them with the game. Best quality, a distinct voice per character and the same for every player. Costs download size, a licence to check, and regenerating a clip when its line changes.
+- **The browser's own speech** (`speechSynthesis`): no files and new lines just work, but the voices differ by computer and sound robotic. Good as a trial to find out which lines need a voice.
+- **Procedural babble** (a few blips per character): fits the look and says who is talking, but not what they said, so it doesn't fix the problem alone.
+- Whatever is chosen: a VOICE setting, and the text stays for players without sound.
+
 ### Naming cleanup: outside the repo
 The in-repo renames are done ("Asteroids" → Space Rocks in v0.31.3, "the Federation" → Space Command in v0.31.4). Still check the Cloudflare Pages project name and the GitHub repo description for "Asteroids" (a prerequisite for *Road to Steam*, below).
 
@@ -98,8 +105,8 @@ Built or designed, and not used in the campaign. For later bosses, or as Endless
 - **The Dreadnought** (not built; liked, but saved for something other than L30): a ship too long for the screen. You fly along it and strip it deck by deck: turrets, hangar, bridge. A candidate for L45's Architect, whose vessel is "the size of a city".
 
 ### L30 Admiral Maxim (built)
-Friendly fire is built: the speech, the three orders, hull breaches, Vex's codes, the last stand and the escape pod (LEVELS.md). Follow-ups:
-- **Playtest and retune:** the first playtest found lining him up too hard, shooting the escorts too safe and PROTECT ME (since cut) confusing. Now the escorts park and track the ship, friendly fire breaches the hull, and the escorts are tougher. In scripted runs baiting takes about 90-125 s and shooting escorts 170-330 s. Still to judge: the last stand, on a small, wrapping field.
+Friendly fire is built: the speech, the three orders, hull breaches, Vex's beacons, the last stand, the mutiny and the escape pod (LEVELS.md). Follow-ups:
+- **Playtest and retune:** the first playtest found lining him up too hard, shooting the escorts too safe and PROTECT ME (since cut) confusing. Now the escorts park and track the ship, friendly fire breaches the hull, and the escorts are tougher. The second asked for Vex's codes more often, so they are now beacons through the whole fight, each a short hijack. The third found beacons too strong and the last stand flat: beacons are now spaced out, and Vex's last one brings the fleet back to finish him. In scripted runs a player who uses both wins in about 90-140 s, with 2-4 beacons and 2-4 orders turned on him; shooting escorts takes 225-240 s.
 - **Garbled orders** (held back as one idea too many): shoot the signal mast mid-order and the fleet carries out the wrong one ("BROAD... SLIDE?").
 - **"Chain of Command"** (not built): the flagship can't be hurt while its officers' ships live. Each officer owns one order, so killing one removes that order from the fight.
 - **"The Speech" as an attack** (not built): sentences leave the ship as solid lines of vector letters that you dodge or shoot gaps in. Watch the overlap with L50's typed story text.

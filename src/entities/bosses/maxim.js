@@ -15,10 +15,13 @@ import { circlesOverlap, wrappedDelta as delta } from '../../utils/collision.js'
 //    fly until he's in the way. Then the aim locks, and they carry it out.
 //  - Fleet bullets, bomber missiles and rammers hurt his hull and each other. Enough of it
 //    breaches the hull, and for a few seconds the player's shots do full damage.
-//  - 50% (phases[0]), or when his reserves run out: Vex's codes. Flying through one sends the fleet a forged order: fire
-//    on the flagship.
+//  - Vex's beacons: once the fighting starts they drift in one after another, carrying the
+//    fleet's command codes. Flying through one turns the fleet on the flagship for a moment.
+//  - 50% (phases[0]), or when his reserves run out: he calls in the last of his ships.
 //  - 25% (phases[1]), or when he runs out of ships (his armour still up, so shooting down
 //    the fleet is the slow way): the fleet deserts and he fights alone, with every gun. His own homing missiles can still be led back into him.
+//  - 10% (phases[2]): Vex's last beacon. Flying through it brings every deserter back, to
+//    finish him (mode 'mutiny').
 //  - Death: the escape pod launches, and his own debris hits it. Shoot or catch it first
 //    for a bonus.
 //
@@ -33,7 +36,7 @@ export class Maxim extends Boss {
     this.vel   = { x: 0, y: 0 };
     this.lines = BOSS.roster.maxim;
 
-    this.mode   = 'speech'; // 'speech' | 'scramble' | 'fleet' | 'alone'
+    this.mode   = 'speech'; // 'speech' | 'scramble' | 'fleet' | 'alone' | 'mutiny'
     this.modeT  = 0;
     this._line  = 0;
     this._lineT = MAXIM.speech.firstLine;
@@ -53,14 +56,17 @@ export class Maxim extends Boss {
     this.breachT   = 0;     // s left of the hull breach
     this._breaches = 0;
 
-    this.codesOut = false;  // Vex's codes are coming through
-    this.code     = null;   // { pos, t }: one to fly through
-    this._codeT   = 0;
-    this._codesLeft = MAXIM.codes.max;
+    this._lastCalled = false; // the last of his ships have been sent for
+    this.code     = null;   // { pos, t }: a beacon to fly through
+    this._codeT   = MAXIM.codes.first;
+    this._codesSeen = 0;
+    this._forged  = 0;      // forged orders so far
 
     this.attack    = null;  // the last stand: { kind, t, volley, aim }
     this._attackT  = MAXIM.alone.interval;
     this._attackN  = 0;
+    this._burnT    = 0;
+    this.finale    = false; // the last beacon is out
 
     this.pod       = null;  // { pos, vel, t, done }
     this._friendlyLine = 0;
@@ -110,6 +116,7 @@ export class Maxim extends Boss {
   _playerShare() {
     if (this.breachT > 0) return MAXIM.breach.damage;
     if (this.mode === 'scramble') return MAXIM.scrambleDamage;
+    if (this.mode === 'mutiny') return MAXIM.aloneDamage;
     if (this.mode !== 'alone') return MAXIM.playerDamage;
     // Out of ships before he's badly hurt: the armour is still up.
     return this.hp > this.maxHp * this.lines.phases[1].at ? MAXIM.armouredDamage : MAXIM.aloneDamage;
@@ -137,8 +144,13 @@ export class Maxim extends Boss {
       if (this.modeT >= MAXIM.scramble) this._setMode('fleet');
     } else if (this.mode === 'fleet') {
       this._command(dt, bounds);
+    } else if (this.mode === 'mutiny') {
+      this._mutiny(dt, bounds);
     }
-    if (this.mode === 'alone') this._fightAlone(dt, bounds);
+    if (this.mode === 'alone') {
+      this._fightAlone(dt, bounds);
+      this._updateCode(dt, bounds);
+    }
     else {
       this._updateCode(dt, bounds);
       this._moveFleet(dt, bounds);
@@ -314,7 +326,7 @@ export class Maxim extends Boss {
     if (this.order) { this._runOrder(dt, bounds); return; }
     this._orderT -= dt;
     if (this._orderT > 0 || this.breachT > 0) return; // too busy panicking to give one
-    if (!this.reserves.length && this._fleet.length + this._incoming.length < MAXIM.fleet.codesBelow) this._breakCodes();
+    if (!this.reserves.length && this._fleet.length + this._incoming.length < MAXIM.fleet.lastBelow) this._callLast();
     this._topUp();
     if (!this._fleet.length) {
       if (!this._incoming.length && !this.reserves.length) this._lastStand();
@@ -354,14 +366,18 @@ export class Maxim extends Boss {
     this._lastKind = kind;
     this._ordered++;
     this.emit({ type: 'sfx', name: 'bugle', args: [kind] });
-    if (kind === 'forged') this._taunt(this.lines.forged, this.lines.forgedPrefix);
+    if (this.mode === 'mutiny') return; // he's said all he has to say
+    if (kind === 'forged') this._taunt(this.lines.forged[this._forged++ % this.lines.forged.length], this.lines.forgedPrefix);
     else this._taunt(this.lines.orders[kind]);
   }
 
   _endOrder() {
+    if (this.order?.kind === 'forged' && this.breachT <= 0 && this.mode !== 'mutiny') { // he has them back
+      this._taunt(this.lines.regained[(this._forged - 1) % this.lines.regained.length]);
+    }
     this.order = null;
     for (const h of this._fleet) { h.post = null; h.charge = null; h.aim = null; }
-    this._orderT = this.codesOut ? MAXIM.orders.lateWait : MAXIM.orders.wait;
+    this._orderT = this._lastCalled ? MAXIM.orders.lateWait : MAXIM.orders.wait;
   }
 
   _runOrder(dt, bounds) {
@@ -524,7 +540,7 @@ export class Maxim extends Boss {
       if (this.overlaps(b, bounds)) {
         if (!b.fleet.clear) continue;
         b.dead = true;
-        this._hitByOwn(b.fleet.forged ? F.forged : F.bullet, b.pos, { forged: b.fleet.forged });
+        this._hitByOwn(!b.fleet.forged ? F.bullet : this.mode === 'mutiny' ? F.mutiny : F.forged, b.pos, { forged: b.fleet.forged });
         if (this.dying) return;
         continue;
       }
@@ -581,7 +597,7 @@ export class Maxim extends Boss {
       this._tauntT = F.tauntGap;
     }
     this.hit(damage, { force: true });
-    if (this.dying || this.breachT > 0) return;
+    if (this.dying || this.breachT > 0 || this.mode === 'mutiny') return;
     this._crack += damage;
     if (this._crack >= MAXIM.breach.at) this._breach();
   }
@@ -596,37 +612,48 @@ export class Maxim extends Boss {
     else this._taunt(this.lines.breach);
   }
 
-  // --- Vex's codes ---------------------------------------------------------------------
+  // --- Vex's beacons -------------------------------------------------------------------
 
   _updateCode(dt, bounds) {
-    if (!this.codesOut) return;
+    const last = this.mode === 'alone' && this.finale;
+    if (this.mode !== 'fleet' && !last) return;
     const C = MAXIM.codes;
     if (this.code) {
       this.code.t += dt;
+      if (this.overlaps({ pos: this.code.pos, radius: C.clearHull }, bounds)) { // pushed along ahead of the hull
+        const d = delta(this.pos, this.code.pos, bounds);
+        const len = dist(d) || 1;
+        this.code.pos.x += d.x / len * C.pushed * dt;
+        this.code.pos.y += d.y / len * C.pushed * dt;
+        wrap(this.code.pos, bounds);
+      }
       const near = this._target && circlesOverlap({ pos: this.code.pos, radius: C.radius }, this._target, bounds);
-      if (near && this.mode === 'fleet' && this._fleet.length) {
+      if (near && last) {
+        this.emit({ type: 'sparks', at: { ...this.code.pos }, count: 60, color: C.color });
+        this._startMutiny();
+      } else if (near && this._fleet.length) {
         this.emit({ type: 'sparks', at: { ...this.code.pos }, count: 24, color: C.color });
         this.code = null;
         this._codeT = C.gap;
         this._give('forged');
       } else if (this.code.t >= C.life) {
         this.code = null;
-        this._codeT = C.gap / 2; // missed: another comes, and it doesn't count
-        this._codesLeft++;
+        this._codeT = last ? C.lastGap : C.missedGap;
       }
       return;
     }
     this._codeT -= dt;
-    if (this._codeT > 0 || this._codesLeft <= 0 || !this._target || !this._fleet.length || this.order?.kind === 'forged') return;
+    if (this._codeT > 0 || !this._target || (!last && !this._fleet.length) || this.order?.kind === 'forged') return;
     for (let i = 0; i < 30; i++) {
       const pos = {
         x: C.margin + Math.random() * (bounds.width - 2 * C.margin),
         y: C.margin + Math.random() * (bounds.height - 2 * C.margin),
       };
-      if (dist(delta(pos, this._target.pos, bounds)) < C.minShip) continue;
+      const away = dist(delta(pos, this._target.pos, bounds));
+      if (away < C.minShip || away > C.maxShip) continue;
       if (this.overlaps({ pos, radius: C.minHull }, bounds)) continue;
       this.code = { pos, t: 0 };
-      this._codesLeft--;
+      if (this._codesSeen++ === 0 && !last) this._taunt(this.lines.vex, this.lines.vexPrefix);
       this.emit({ type: 'sfx', name: 'beamCharge' });
       return;
     }
@@ -635,7 +662,7 @@ export class Maxim extends Boss {
   // --- the last stand --------------------------------------------------------------------
 
   _lastStand() {
-    if (this.mode === 'alone') return;
+    if (this.mode === 'alone' || this.mode === 'mutiny') return;
     this._dismiss();
     this._setMode('alone');
     this._taunt(this.lines.alone);
@@ -651,13 +678,53 @@ export class Maxim extends Boss {
     this.code = null;
   }
 
+  // The last beacon reaches everyone who ever served under him.
+  _finale() {
+    if (this.finale) return;
+    this.finale = true;
+    this.code   = null;
+    this._codeT = MAXIM.codes.lastFirst;
+    this._taunt(this.lines.lastBeacon, this.lines.vexPrefix);
+  }
+
+  _startMutiny() {
+    this.code   = null;
+    this.attack = null;
+    this.breachT = 0;
+    this._setMode('mutiny');
+    this._callMutineers();
+    this.emit({ type: 'sfx', name: 'bugle', args: ['forged'] });
+    this._taunt(this.lines.mutiny);
+  }
+
+  _callMutineers() {
+    this.reserves = [...MAXIM.fleet.mutineers];
+    while (this.reserves.length) this._callEscort();
+  }
+
+  // They're back, and they aren't his: volley after volley until he's done.
+  _mutiny(dt, bounds) {
+    if (this.order) this._runOrder(dt, bounds);
+    else if (this._incoming.length) return;
+    else if (this._fleet.length) this._give('forged');
+    else this._callMutineers();
+  }
+
   _fightAlone(dt, bounds) {
     const A = MAXIM.alone;
+    this._burnT -= dt;
+    if (this._burnT <= 0) { // the hull burns, more the nearer he is to done
+      const left = this.hp / this.maxHp / this.lines.phases[1].at;
+      this._burnT = A.burn.min + (A.burn.max - A.burn.min) * Math.min(1, left);
+      const at = this._local((Math.random() * 2 - 1) * this.radius * MAXIM.hullSpine, (Math.random() * 2 - 1) * this.radius * MAXIM.hullBeam * 0.8);
+      this.emit({ type: 'sparks', at, count: A.burn.count, color: MAXIM.flameColor });
+    }
     if (!this.attack) {
       this._attackT -= dt;
       if (this._attackT > 0 || !this._target) return;
       const kind = ['broadside', 'missiles', 'fan'][this._attackN++ % 3];
       this.attack = { kind, t: 0, volley: 0, aim: this._aim(bounds) };
+      this.emit({ type: 'sfx', name: 'bugle', args: [kind] }); // he gives himself the order
       if (kind !== 'missiles') this.emit({ type: 'sfx', name: 'beamCharge' });
     }
     const a = this.attack;
@@ -705,19 +772,19 @@ export class Maxim extends Boss {
   // --- hooks ---------------------------------------------------------------------------------
 
   onPhase(index) {
-    if (index === 0) this._breakCodes();
+    if (index === 0) this._callLast();
     else if (index === 1) this._lastStand();
+    else if (index === 2) this._finale();
   }
 
-  // Vex's packet is decrypted. He calls in the last of his ships, so there's a fleet to turn.
-  _breakCodes() {
-    if (this.codesOut || this.mode === 'alone') return;
-    this.codesOut = true;
-    this._codeT = MAXIM.codes.first;
-    this.reserves.push(...MAXIM.fleet.codesExtra);
+  // He sends for the last of his ships.
+  _callLast() {
+    if (this._lastCalled || this.mode === 'alone') return;
+    this._lastCalled = true;
+    this.reserves.push(...MAXIM.fleet.lastShips);
     this._topUp();
     if (this.mode === 'speech') this._interrupt(); // the dev key
-    this._taunt(this.lines.vex, this.lines.vexPrefix);
+    this._taunt(this.lines.lastShips);
   }
 
   onDeath() {
@@ -764,6 +831,7 @@ export class Maxim extends Boss {
   draw(ctx, bounds) {
     if (this.vulnerable) this._drawLanes(ctx, bounds);
     super.draw(ctx, bounds);
+    if (this.vulnerable) this._drawTurned(ctx, bounds);
     if (this.vulnerable) this._drawOrder(ctx, bounds);
     if (this.code) this._drawCode(ctx, bounds);
     if (this.pod && !this.pod.done) this._drawPod(ctx, bounds);
@@ -829,11 +897,13 @@ export class Maxim extends Boss {
   _drawOrder(ctx, bounds) {
     const o = this.order;
     const breached = this.breachT > 0;
-    if (!breached && !o) return;
-    if ((breached || o.step === 'form') && Math.sin(this._clock * 14) < -0.3) return;
-    const text = breached ? 'HULL BREACH' : { broadside: 'BROADSIDE', pincer: 'PINCER', ram: 'RAMMING SPEED', forged: 'TARGET: FLAGSHIP' }[o.kind];
+    const mutiny = this.mode === 'mutiny';
+    const self = this.mode === 'alone' ? this.attack?.kind : null; // an order to himself
+    if (!breached && !o && !mutiny && !self) return;
+    if ((breached || mutiny || o?.step === 'form') && Math.sin(this._clock * 14) < -0.3) return;
+    const text = mutiny ? 'MUTINY' : breached ? 'HULL BREACH' : { broadside: 'BROADSIDE', pincer: 'PINCER', ram: 'RAMMING SPEED', forged: 'TARGET: FLAGSHIP', missiles: 'MISSILES', fan: 'FIRE AT WILL' }[self ?? o.kind];
     ctx.save();
-    ctx.fillStyle = breached ? MAXIM.breach.color : o.kind === 'forged' ? MAXIM.orders.forged.color : MAXIM.trimColor;
+    ctx.fillStyle = breached ? MAXIM.breach.color : mutiny || o?.kind === 'forged' ? MAXIM.orders.forged.color : MAXIM.trimColor;
     ctx.font = MAXIM.orderFont;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -847,6 +917,24 @@ export class Maxim extends Boss {
       ctx.restore();
       ctx.fillText(text, x, y + 1);
     });
+    ctx.restore();
+  }
+
+  // Rings round the escorts that are taking their orders from a beacon.
+  _drawTurned(ctx, bounds) {
+    if (this.order?.kind !== 'forged') return;
+    ctx.save();
+    ctx.strokeStyle = MAXIM.codes.color;
+    ctx.globalAlpha = 0.65 + 0.35 * Math.sin(this._clock * 12);
+    for (const h of this.order.members) {
+      if (h.hp <= 0) continue;
+      const r = h.radius + MAXIM.codes.ring;
+      drawAtWrappedPositions(h.pos, r, bounds, (x, y) => {
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+    }
     ctx.restore();
   }
 

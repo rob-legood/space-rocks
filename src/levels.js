@@ -639,7 +639,9 @@ export const LEVELS = [
       { type: 'boss', name: 'maxim', minSpawnTime: 3, maxSpawnTime: 5, hp: 180, size: 210, minCoins: 60, maxCoins: 100, minPlatinum: 15, maxPlatinum: 22, minDilithium: 2, maxDilithium: 4 },
     ],
     storytext: story`
-      You held the line. Vex's last data packet got through to our buffer. Decryption is finishing now. The cat helped. The cat is unhelpful but enthusiastic.
+      You held the line. Vex's last data packet got through to our buffer. It's still decrypting. The cat is helping. The cat is unhelpful but enthusiastic.
+
+      The packet wasn't all she sent. Before they got her, Vex stole the command codes for Maxim's entire fleet, loaded them into beacons and scattered them across this sector. Fly through one and his ships turn on him. Not for long. He'll change the password. But she sent a LOT of beacons.
 
       Admiral Maxim's flagship is on approach. He gave a forty-minute pre-battle speech. We muted it after eight. The cat lasted twelve, for the record.
 

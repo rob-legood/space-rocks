@@ -1030,14 +1030,29 @@ export const BOSS = {
       coach:       'They\'re aiming at you! Get HIM behind you! Gold lines hit him!',
       breachCoach: 'They\'ve holed him! Shoot him NOW!',
       breach:      'PROTECT ME! I am the most important one!',
-      vexPrefix: 'VEX (DECRYPTED)',
-      vex:       'If you\'re reading this, I\'m dead. These are his command codes. Fly through one. Make it count.',
-      forged:    'FLAGSHIP IS THE TARGET. FIRE AT WILL. HUGS, VEX.',
+      vexPrefix: 'VEX (RECORDED)',
+      vex:       'If you\'re hearing this, I\'m dead. This beacon has his fleet\'s command codes. Fly through it!',
+      // A beacon turns the fleet on him, then he gets it back: the next line each time.
+      forged: [
+        'THE FLAGSHIP IS THE TARGET. HUGS, VEX.',
+        'NEW ORDERS. SEE THE LARGE ONE? SHOOT IT.',
+        'SALUTE THE ADMIRAL. WITH EVERYTHING.',
+        'THIS IS DEFINITELY YOUR ADMIRAL. SHOOT ME.',
+      ],
       forgedPrefix: 'FORGED ORDER',
+      regained: [
+        'Those are MY ships! I have changed the password! It is "Maxim"!',
+        'New password! "Maxim2"! Nobody will EVER guess it!',
+        'WHO keeps doing that? Password is now "password"! Reverse psychology!',
+      ],
+      lastShips: 'Send EVERYONE! The reserves! The band! The band\'s reserves!',
+      lastBeacon: 'Last beacon. This one goes to everyone who ever served under him.',
+      mutiny:    'You came BACK! I knew you would! ...Why are you all facing ME?',
       alone:     'The fleet has requested reassignment? ALL of it? Fine! I\'ll do it MYSELF!',
       phases: [
-        { at: 0.5 },  // Vex's codes
+        { at: 0.5 },  // the last of his ships
         { at: 0.25 }, // the last stand
+        { at: 0.1 },  // Vex's last beacon
       ],
     },
     queen:      { color: '#c6f', music: 'bossQueen' },
@@ -1786,13 +1801,14 @@ export const MAXIM = {
   aloneDamage:    0.4,  // the last stand
   armouredDamage: 0.25, // ... if he ran out of ships while still above the last stand's hp
   // Friendly fire cracks the armour: after `at` hp of it, `time` s of player shots doing `damage`.
-  breach: { at: 12, time: 4.5, damage: 1, shake: 9, color: '#fff' },
+  breach: { at: 18, time: 4.5, damage: 1, shake: 9, color: '#fff' },
   // What his own side does to him.
   friendly: {
     bullet:     2,
     missile:    6,
     ram:        8,
     forged:     1,      // per bullet of the forged order (there are a lot of them)
+    mutiny:     2,      // ... and of the mutiny that finishes him
     escort:     2,      // a fleet bullet hitting another escort
     ramEscort:  4,      // a rammer hitting another escort
     blastRadius: 70,    // px: a missile going off among the escorts
@@ -1810,8 +1826,9 @@ export const MAXIM = {
     list: ['enemy', 'enemy', 'enemy', 'enemy', 'stealth', 'bomber', 'stealth', 'bomber',
            'enemy', 'enemy', 'stealth', 'enemy', 'bomber', 'enemy', 'enemy'],
     first: 4, speechEvery: 5, min: 6, atOnce: 3,
-    codesExtra: ['enemy', 'enemy', 'stealth', 'enemy', 'enemy', 'enemy'], // sent for when Vex's codes come through
-    codesBelow: 4,      // out of reserves with fewer than this left: the codes come through early
+    lastShips: ['enemy', 'enemy', 'stealth', 'enemy', 'enemy', 'enemy'], // sent for at 50%, or when the list runs out
+    mutineers: ['enemy', 'stealth', 'enemy', 'enemy', 'bomber', 'enemy', 'enemy', 'stealth', 'enemy', 'enemy'], // back for the finish
+    lastBelow: 4,       // out of reserves with fewer than this left: he sends for them early
     landTime: 1.6,      // s an escort counts as live before it lands (>= ARRIVAL.flare.time)
     arriveDist: 70,     // px outside its parade post
     minShipDist: 170,   // px: never warps in closer than this to the ship
@@ -1833,7 +1850,7 @@ export const MAXIM = {
     wander:    90,      // px it strays while scrambling
   },
   orders: {
-    firstWait: 0.6, wait: 1.6, lateWait: 1.2, // s between orders (late: once the codes are out)
+    firstWait: 0.6, wait: 1.6, lateWait: 1.2, // s between orders (late: once his last ships are called)
     formMin: 1.2, formMax: 3.0,  // s to park
     coached: 2,        // the first orders, which come with Dobbs's advice
     bullet: { speed: 270, range: 680, radius: 3, color: '#8cf' },
@@ -1843,14 +1860,17 @@ export const MAXIM = {
     broadside: { dist: 270, spacing: 46, minTurn: 2.0, maxTurn: 2.7, aim: 2.6, lock: 0.6, volleys: 3, volleyGap: 0.32, hold: 0.7 },
     pincer:    { dist: 205, spacing: 40, minTurn: 1.9, maxTurn: 2.4, aim: 2.6, lock: 0.6, volleys: 2, volleyGap: 0.45, hold: 1.2 },
     ram:       { dist: 265, arc: 0.24, minTurn: 2.0, maxTurn: 2.7, aim: 2.0, stagger: 0.55, lock: 0.45, speed: 400, range: 720, hold: 0.4 },
-    forged:    { out: 78, aim: 0.9, volleys: 4, volleyGap: 0.4, hold: 0.8, color: '#6f9' },
+    forged:    { out: 78, aim: 0.8, volleys: 2, volleyGap: 0.4, hold: 0.8, color: '#6f9' },
     laneAlpha: 0.7, laneDash: [3, 7], laneHotColor: '#fd4', // lanes that would hit him light up
     laneNear: 60,      // px from its post at which an escort's lane shows
   },
-  // Vex's codes: fly through one to send the fleet a forged order.
+  // Vex's beacons: fly through one and the fleet turns on him for one short order.
   codes: {
-    first: 3, gap: 9, life: 14, max: 4, // s before the first and between them, s each lasts, how many
-    radius: 22, minShip: 190, minHull: 80, margin: 60, color: '#6f9',
+    lastFirst: 1.5, lastGap: 3, // s: the last beacon, at 10% (it keeps coming back until it's used)
+    first: 14, gap: 16, missedGap: 9, life: 12, // s: into the fighting, after one is used, after one is missed, each lasts
+    radius: 22, minShip: 190, maxShip: 420,   // px: how far from the ship they turn up
+    clearHull: 60, pushed: 70,                // the hull pushes one along (px/s) rather than drift over it
+    minHull: 80, margin: 60, ring: 7, color: '#6f9',
   },
   // The last stand: no fleet, every gun. His own missiles still hurt him.
   alone: {
@@ -1858,6 +1878,7 @@ export const MAXIM = {
     ports: 5, portSpan: 0.62,                         // x r: how far along the hull the ports run
     broadside: { aim: 1.0, volleys: 3, volleyGap: 0.3 },
     missiles: 2,
+    burn: { min: 0.08, max: 0.4, count: 4 }, // s between bursts of flame off the hull (min: nearly dead), sparks in each
     fan: { shots: 7, arc: 1.1, aim: 0.6 },
   },
   missile: { arm: 0.35 },   // s before a missile can hurt anyone on his side

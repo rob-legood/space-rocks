@@ -205,18 +205,49 @@ test('Maxim: shooting down the whole fleet leaves his armour up', () => {
   assert.ok(Math.abs(110 - w.boss.hp - MAXIM.armouredDamage) < 1e-9);
 });
 
-test("Maxim: at half health Vex's codes come through, and one turns the fleet on him", () => {
+test("Maxim: Vex's beacons keep coming, and each turns the fleet on him for a while", () => {
   const w = world();
   w.battle(6);
-  w.boss.hit(56, { force: true });
-  assert.equal(w.boss.codesOut, true);
+  w.boss.hp = w.boss.maxHp = 1000;
+  for (let n = 0; n < 3; n++) {
+    w.target.pos = { x: 600, y: 750 };
+    w.until(() => w.boss.code !== null);
+    w.target.pos = { ...w.boss.code.pos };
+    w.step(1 / 60);
+    assert.equal(w.boss.order.kind, 'forged');
+    const before = w.boss.hp;
+    w.until(() => w.boss.order === null, 6);
+    w.step(1);
+    assert.ok(before - w.boss.hp >= 6, `only lost ${before - w.boss.hp}`);
+    w.boss._orderT = Infinity;
+  }
+  assert.ok(w.taunts().includes(w.boss.lines.vex));
+});
+
+test('Maxim: no beacons during the speech, and a missed one is replaced', () => {
+  const w = world();
+  w.step(20);
+  assert.equal(w.boss.code, null);
+  w.battle(6);
   w.until(() => w.boss.code !== null);
-  w.target.pos = { ...w.boss.code.pos };
-  w.step(1 / 60);
-  assert.equal(w.boss.order.kind, 'forged');
-  const before = w.boss.hp;
-  w.until(() => w.boss.order === null || w.boss.mode === 'alone');
-  assert.ok(before - w.boss.hp >= 10, `only lost ${before - w.boss.hp}`);
+  const first = w.boss.code;
+  w.target.pos = { x: 600, y: 450 }; // out of its way, over the hull
+  w.until(() => w.boss.code !== null && w.boss.code !== first);
+});
+
+test('Maxim: the hull pushes a beacon along instead of covering it', () => {
+  const w = world();
+  w.battle(6);
+  w.boss.code = { pos: { x: 640, y: 500 }, t: 0 };
+  w.step(3);
+  assert.ok(!w.boss.overlaps({ pos: w.boss.code.pos, radius: MAXIM.codes.clearHull - 5 }, bounds));
+});
+
+test('Maxim: at half health he calls in the last of his ships', () => {
+  const w = world();
+  w.battle(2);
+  w.boss.hit(56, { force: true });
+  assert.ok(w.boss._incoming.length > 0);
 });
 
 test('Maxim: at a quarter the fleet deserts and he fights alone', () => {
@@ -231,16 +262,32 @@ test('Maxim: at a quarter the fleet deserts and he fights alone', () => {
   assert.ok(w.events.some(e => e.type === 'fireMissile'));
 });
 
-test('Maxim: his reserves run out: the codes come through early, and then he fights alone', () => {
+test('Maxim: his reserves run out: he calls in the last of his ships early, and then he fights alone', () => {
   const w = world();
   w.battle(1);
   w.boss._orderT = 0;
   w.enemies = [];
   w.step(0.1);
-  assert.equal(w.boss.codesOut, true);
   assert.ok(w.boss._incoming.length > 0, 'he calls in the last of his ships');
   w.until(() => { w.enemies = []; w.stealth = []; return w.boss.mode === 'alone'; }, 20);
   assert.equal(w.boss.hp, 110);
+});
+
+test("Maxim: at a tenth, Vex's last beacon brings the fleet back to finish him", () => {
+  const w = world();
+  w.battle(6);
+  w.boss.hit(85, { force: true });
+  w.step(1);
+  w.boss.hit(15, { force: true });
+  assert.equal(w.boss.finale, true);
+  w.until(() => w.boss.code !== null);
+  w.target.pos = { ...w.boss.code.pos };
+  w.step(1 / 60);
+  assert.equal(w.boss.mode, 'mutiny');
+  assert.equal(w.boss.commanding, true);
+  w.until(() => w.boss.dying, 12);
+  w.step(0.1);
+  assert.equal(w.fleet().length, 0);
 });
 
 test("Maxim: his debris hits the pod; shooting it first pays out", () => {
