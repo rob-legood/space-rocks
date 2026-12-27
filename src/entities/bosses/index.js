@@ -24,7 +24,7 @@ export const BOSS_CLASSES = {
   maxim:    Maxim,
   queen:    Queen,
   original: Original,
-  dreadnought: Dreadnought, // prototype for L45, in Level 0
+  architect:  Dreadnought,
   jailer:   Jailer, // spare: not in the campaign
 };
 

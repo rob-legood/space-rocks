@@ -341,7 +341,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 ## Current levels
 
-> **Boss behaviours are placeholders.** Every fifth level is a named boss fight: a `boss` entry with the shared HP bar, taunts and death sequence. So far L5's (the Wrangler), L10's (the Hollow), L15's (the Tug), L20's (the Acquisitions Officer), L25's (the Inquisitor), L30's (Admiral Maxim), L35's (the Queen) and L40's (the Original) have their own behaviour. The others use the base `Boss` placeholder behaviour (drift and shoot) until their class is built (FUTURE.md, *Bosses*).
+> **Boss behaviours are placeholders.** Every fifth level is a named boss fight: a `boss` entry with the shared HP bar, taunts and death sequence. So far L5's (the Wrangler), L10's (the Hollow), L15's (the Tug), L20's (the Acquisitions Officer), L25's (the Inquisitor), L30's (Admiral Maxim), L35's (the Queen), L40's (the Original) and L45's (the Architect) have their own behaviour. The others use the base `Boss` placeholder behaviour (drift and shoot) until their class is built (FUTURE.md, *Bosses*).
 
 ### Act I — Last Captain Standing (L1–L10)
 
@@ -456,7 +456,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 | 42    | The Last Captain Standing | 3 large · 2 fragile (1 rifts in at 8–14 s) · 5 enemies (hp 2, spawns 4–10 s)                     |
 | 43    | Operation: Bad Idea  | 2 large · 3 bomber · 2 stealth · 4 enemies (hp 2, spawns 5–12 s)                                       |
 | 44    | The Edge of Forever  | 3 large · 2 dangerous (1 rifts in at 10–15 s) · 1 fragile · 2 bomber · 5 enemies (hp 2, spawns 4–10 s) |
-| 45    | The Architect        | 2 large · 2 shielded · 1 doppel · **mothership** (hp 250) · **boss** (hp 180, spawns 4–7 s)            |
+| 45    | The Architect        | **boss** (hp 100, spawns 2–3 s), alone                                                                   |
 | 46    | Empty Stars          | 2 large · 3 comet                                                                                        |
 | 47    | Burn the Maps        | 3 large (1 rifts in at 8–12 s) · 2 fragile · 2 dangerous (1 rifts in at 14–20 s) · 4 mine               |
 | 48    | Bring Everything     | 3 large · 3 bomber · 2 stealth · 6 enemies (hp 2, spawns 3–8 s)                                        |
@@ -464,6 +464,6 @@ A scratch level for testing new entities and combinations. Its contents change o
 | 50    | The Truth            | 3 large · 2 shielded · 2 doppel · 2 bomber · 8 drone · **mothership** (hp 350) · **boss** (hp 300)     |
 
 **Notes:**
-- L45 is the Act V mid-boss — The Architect — with both a mothership and a boss enemy simultaneously.
+- L45 is the Act V mid-boss: the Architect, fought from inside his ship (`DREADNOUGHT` in config, `src/hull.js`). In through the bow; shoot the hangar's two locks; trams, presses and laser gates; clear the barracks; shoot the reactor's four couplings, then its core (the hp above), which blows a hole in the wall that sucks the ship over to it; then outrun the fire down a new way out. Walls kill, or cost the bubble a hit. A lost ship comes back at the last checkpoint. The core has 100 hp for a gun with a few upgrades; Level 0's has 50, which is what the fight was tuned at with the starting gun.
 - L50 is the final level with every enemy type on screen. The boss is the Truth Engine.
 - After L50, `ENDGAME_TEXT` is surfaced on a dedicated end-of-campaign screen.

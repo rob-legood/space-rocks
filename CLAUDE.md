@@ -46,7 +46,7 @@ src/
   brood.js         Game mixin: THE NURSERY, calling one of the Queen's children to fight (Down)
   ship-shield.js   Game mixin: THE BUBBLE, the player's own shield (hits taken, the bounce, its HUD ring)
   walls.js         Game mixin: energized walls (edges that bounce instead of wrapping), bank shots, the bank sight
-  hull.js          Game mixin: inside the Architect's ship (prototype): deadly walls, the camera that follows the ship, checkpoints
+  hull.js          Game mixin: inside the Architect's ship: deadly walls, the camera that follows the ship, checkpoints
   save.js          Game mixin: SAVE & QUIT at the station, CONTINUE on the title screen
   intro.js         campaign intro: captain's log text box, scripted cinematic, title card
   config.js        all tunables, one UPPERCASE export per system
@@ -59,7 +59,7 @@ src/
                    comet, blackhole, plasmacloud, civilian, wormhole, starfield, doppel, mulligan,
                    salvage, beacon, shield (a component others wear), child (a freed drone's looks),
                    boss (shared boss framework), bosses/ (per-boss classes + registry; cathedral.js is the Inquisitor's scenery,
-                   jailer.js a spare boss; dreadnought.js is the Architect prototype and dreadnought-hull.js his ship, walls and hazards; queen-leash.js is the end of the Queen's fight, queen-art.js her teeth; original-finale.js is the end of the Original's)
+                   jailer.js a spare boss; dreadnought.js is the Architect and dreadnought-hull.js his ship, walls and hazards; queen-leash.js is the end of the Queen's fight, queen-art.js her teeth; original-finale.js is the end of the Original's)
   utils/           vector.js, canvas.js (drawPolygon, drawAtWrappedPositions, wrap), collision.js, walls.js (bounceOffWalls),
                    save-data.js (checks a stored save), story.js (the story`` tag for level text)
 scripts/           check-levels.mjs, level-data.mjs, screenshot.mjs

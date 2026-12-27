@@ -196,10 +196,17 @@ try {
         for (let i = 0; i < 1500; i++) { for (const b of boss.livingParts) b.hp = b.maxHp; run(1); } // every order
         for (let i = 0; i < 3; i++) { boss.hit(1, { force: true }); run(30); }
         if (boss.act !== 'free' || g._bossBar?.target === boss && g._bossBar.alpha >= 1) return `act '${boss.act}' after the bolts`;
-        g.ship.pos = { x: 20, y: 20 }; g.ship.vel = { x: 0, y: 0 };
-        run(300);
+        // Stay across the field from her: the exit opens where she leaves, unless the ship is near.
+        const across = (n) => {
+          for (let i = 0; i < n; i++) {
+            if (g._bosses.length) g.ship.pos = { x: (boss.pos.x + g.bounds.width / 2) % g.bounds.width, y: (boss.pos.y + g.bounds.height / 2) % g.bounds.height };
+            g.ship.vel = { x: 0, y: 0 };
+            run(1);
+          }
+        };
+        across(300);
         if (g._drones.length || g.asteroids.length) return 'something is still fighting after she is freed';
-        run(300);
+        across(300);
         if (g._exitWormhole && g._wrappedDelta(g._exitWormhole.pos, g._exitAt).x !== 0) return 'the exit is not where she left';
         delete g._getUpgradeValue;
         return g._state === 'levelcomplete' ? null : `state '${g._state}' after she was beaten`;
@@ -279,6 +286,57 @@ try {
     const async = errors.splice(0);
     if (!result.ok || async.length) failures.push(`boss: ${result.ok ? async.join('\n') : result.error}`);
     else console.log('ok    boss: arrival, music, armour, phases, death sequence, loot, level complete; both L40 bars');
+  }
+
+  // --- 1e2. The Architect (L45): in, a rewind from inside, the Queen's child, the reactor, out, L46
+  {
+    const result = await page.evaluate(() => {
+      const g = window.__game;
+      const run = (s, f) => { for (let i = 0; i < s * 60; i++) { g._invulnTimer = 9; f?.(); g.update(1 / 60); if (i % 20 === 0) g.render(); } };
+      const until = (f, s) => { for (let i = 0; i < s * 60 && !f(); i++) run(1 / 60); return f(); };
+      const enter = () => { g._startEntering(); g._state = 'playing'; return until(() => g._hull && g._bosses[0].act === 'inside', 20); };
+      try {
+        g._resetGame(1);
+        g._level = 44;
+        g._advanceLevel();
+        if (!enter()) return 'never got inside his ship';
+        g._snapshot = { level: 45, score: 0, lives: 3 };
+        g._rewindReady = true;
+        g._tape = { frames: [], next: 0, timer: 0, due: false };
+        g._startRewind();
+        if (!until(() => g._state === 'station', 30)) return `rewind ended in '${g._state}'`;
+        if (g._level !== 45 || g._hull || g.bounds.width !== g.canvas.width) return 'the rewind left his ship behind';
+
+        if (!enter()) return 'never got inside his ship the second time';
+        const boss = g._bosses[0];
+        g.ship.pos = { x: 1950, y: 2960 }; // under a turret in the throat
+        g.ship.vel = { x: 0, y: 0 };
+        const turret = boss.parts.find(p => p.kind === 'turret' && Math.hypot(p.pos.x - 1950, p.pos.y - 2800) < 20);
+        g._callBrood();
+        run(9, () => { g.ship.vel = { x: 0, y: 0 }; });
+        if (turret.hp === turret.maxHp) return "the Queen's child left the turret alone";
+        if (g._bossBarTarget()) return 'HP bar up before the reactor';
+        for (let i = 0; i < 6; i++) g._devSkipHull();
+        run(0.2);
+        if (boss.act !== 'core' || g._bossBarTarget() !== boss) return `act '${boss.act}' in the reactor`;
+        for (const p of boss.parts) if (p.kind === 'coupling') g._hitBossPart(boss, p, 99, p.pos);
+        g._hitBoss(boss, 999, boss.pos);
+        run(0.1);
+        if (boss.act !== 'escape') return `act '${boss.act}' after the reactor went`;
+        run(2);
+        if (Math.abs(g.ship.pos.y - 3680) > 40 || g._camera().cx + g.canvas.width / 2 / g._camera().zoom < 11250) return 'the way out is off screen';
+        g.ship.pos = { x: 11500, y: 6500 };
+        if (!until(() => !g._hull && !g._bosses.length, 20)) return 'his ship never finished blowing up';
+        run(0.5);
+        if (g._coins.length < 50) return `only ${g._coins.length} coins`;
+        if (g._state !== 'levelcomplete') return `state '${g._state}' at the end`;
+        g._advanceLevel();
+        return g._level === 46 && g.asteroids.length ? null : `level ${g._level} after his`;
+      } catch (e) { return e.stack; }
+    });
+    const async = errors.splice(0);
+    if (result || async.length) failures.push(`architect: ${result ?? async.join('\n')}`);
+    else console.log('ok    architect: inside, a rewind, the child, the reactor, the way out, on to L46');
   }
 
   // --- 1f. Dying, and regressions: black-hole respawns, lost focus, low frame rates, loop errors

@@ -1080,7 +1080,7 @@ export const TRACKS = {
   bossOriginalHeal:  { stepTime: HEAL_STEP, steps: originalHeal(HEAL_STEP) },
   bossOriginalEnd:   { stepTime: 0.42, steps: originalEnd(0.42) },
 
-  // The Architect's fight (BOSS.roster.dreadnought): a floor for each checkpoint on the way in, the
+  // The Architect's fight (BOSS.roster.architect): a floor for each checkpoint on the way in, the
   // reactor shielded and exposed; the race out, a key higher at every turn; the whole ship in view.
   bossArchitect:        { stepTime: 0.125, group: 'architect', steps: architectSteps(0.125, 0) },
   bossArchitect1:       { stepTime: 0.125, group: 'architect', steps: architectSteps(0.125, 1) },

@@ -1341,10 +1341,9 @@ export const BOSS = {
       ending:        ['...quiet. I\'d forgotten quiet.', 'I don\'t want this any more, Captain. No more of us.'],
       healCoach:     'It\'s HEALING him! And it\'s printing more of... you. Shoot the copies, Captain!',
     },
-    architect:  { color: '#6fc', music: 'bossArchitect' },
     truth:      { color: '#fff', music: 'bossTruth', title: 'The Truth Engine' },
-    // Prototype for L45, in the Level 0 sandbox (DREADNOUGHT below).
-    dreadnought: {
+    // His ship and everything in it: DREADNOUGHT below.
+    architect: {
       color:   '#6fc',
       title:   'The Architect',
       music:   'bossArchitect',
@@ -1738,7 +1737,7 @@ export const TUG = {
   },
 };
 
-// The Architect (prototype, Level 0): a ship too big to kill, fought from the inside. The world
+// The Architect (L45): a ship too big to kill, fought from the inside. The world
 // grows to hold all of it, the camera follows the player in through the bow (src/hull.js), and
 // the reactor deep inside is the only thing that can be hurt. Once it goes, a new way out opens and
 // the fire follows. Everything below is in world px.
@@ -1898,6 +1897,9 @@ export const DREADNOUGHT = {
   // The way out: a line down its middle from the core. Fire follows it, `s` px along.
   escape: {
     path: [[10450, 3700], [11150, 3680], [12580, 3680], [12580, 4900], [11500, 4900], [11500, 6400]],
+    // First the hole sucks the ship across the room to here, facing out, so the way is on screen.
+    pull: { x: 10930, y: 3680, time: 1.3, leave: 70, after: 0.6,  // leave: px/s it lets go at; after: s it's still safe
+            streaks: 3, reach: 520 },                             // sparks a frame rushing for the hole, from this far round the ship
     exitY: 6480,                                                // past here the ship is clear
     delay: 2.6, speed: 205, maxGap: 1000,                       // s before the fire sets off, px/s, px it may fall behind
     respawnGap: 620,                                            // px behind a replacement ship it starts from

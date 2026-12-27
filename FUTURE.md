@@ -39,11 +39,10 @@ Every fifth level is a boss fight, named in the level title, and the story build
 
 ### Boss framework follow-ups
 - **A unique music track for every boss**, playing for the whole fight in place of the `enemy` track (L20 literally opens with "Boss music time"). The hook is built: each `BOSS.roster` entry names its track (`bossWrangler` … `bossTruth`; the Wrangler's, the Hollow's, the Tug's, the Officer's and the Inquisitor's are done), and the game plays it as soon as it exists in `TRACKS`. A phase can name a faster or heavier variant (`phases[].music`). Use the `add-music-track` skill, and add each track to SONGS.md. Starting points:
-  - **Architect:** cold, precise arpeggios that build up layer by layer, like construction.
   - **Truth Engine:** a collage of fragments from the earlier boss themes, rewritten and colliding, that resolves for the finale.
 - **Per-boss death flavours** (listed under each boss below): the shared sequence is chained blasts → explosion → slow-mo → loot. A boss's `onDeath()` hook and its `blast` events are where its own flavour goes (the Queen isn't killed at all: `peaceful`).
 - **Arrival taunts** for the bosses other than the Wrangler, the Hollow, the Tug, the Officer, the Inquisitor and Maxim: each roster entry can take `arrival`, `defeat` and phase taunts. They show "Hostile signature inbound." until they're written.
-- **L45 and L50 also list a `mothership`** (planned). L35's Queen is that level's mothership, so its entry is gone.
+- **L50 also lists a `mothership`** (planned). At L35 the Queen is it, and at L45 the Architect's ship is.
 
 ### L5 The Wrangler (shipped in v0.31)
 Tethers, the brim crack and shed, the whip, Stampede and Frenzy are built (LEVELS.md). Follow-ups:
@@ -143,19 +142,19 @@ The Mirror, the two heals, the hunt, the turn and the ending are built (LEVELS.m
 - **The Last Duel:** one ship each, one hit each.
 - **Clones carry the heal** to him and can be shot down on the way. Rejected: the printer does the healing.
 
-### L45 The Architect: the builder
-"It's the one who built the warp tunnels … a vessel the size of a city. It has windows. The windows have people in them." "It designed the captain catapult." The level has a `mothership` plus a placeholder boss `enemy`.
-- **Decided 2026-12-26: fought from the inside.** The ship is too big to kill. The player flies in through the bow, fights through it to a weak point deep inside, and destroying that blows up the rest. A prototype is in Level 0 as the `dreadnought` boss (`DREADNOUGHT` in config, `src/hull.js`): hangar and two locks → tram tunnel → press shaft → laser spine → barracks (two waves of guards) → reactor (four couplings, then the core) → a race against the fire down a new way out. L45 still has its placeholder.
+### L45 The Architect: the builder (built)
+"The Architect built them. Command just inherited the keys." "It designed the captain catapult." He is in L45 (LEVELS.md).
+- **Decided 2026-12-26: fought from the inside.** The ship is too big to kill. The player flies in through the bow, fights through it to a weak point deep inside, and destroying that blows up the rest. The route: hangar and two locks → tram tunnel → press shaft → laser spine → barracks (two waves of guards) → reactor (four couplings, then the core) → a race against the fire down a new way out.
 - **After the first playtest (2026-12-26):** too easy, too roomy, too small, and it gave its size away. Now the crew fly guard ships that shoot back, walls kill (a shield takes it and bounces), solid structure hides the stars from every room, the arrival shows only the bow, and the pull-out at the end first shows only a stretch of the ship.
 - **After the second playtest:** much tougher, and liked. The first version's big reveal is back, at the end only: the camera goes on out from that stretch until the whole ship is in view, then it blows.
-- **Before it goes into L45:** playtest it; drop L45's `mothership` (he is the mothership) and fold its loot in; move the rocks, shields and doppel out of the approach, or make them part of the run; rename the roster entry to `architect`.
+- **Play it in L45 with real upgrades.** It was tuned in Level 0 with the starting ship. Only the core's hp went up (50 → 100); the locks, couplings, turrets and guards are as they were, so a fast gun, the bubble and the Queen's child make the way in easier.
 - **Retune after the second playtest:** guard hp, fire rate and squad sizes, the fire's speed (205 px/s) and the blasts ahead of it are first guesses. Guards chase you out of their room; if that snowballs, have them give up at the door.
 - **Trams and presses could kill guards** you lure into them.
 - **Blueprints:** he designs things at you. A dashed outline with dimension lines draws itself in the corridor and becomes a real turret, wall or cage unless you shoot its drafting point first.
 - **The catapult** (L38 promised to "do something rude to it"): a room that fires doppels at you. A shot into the barrel while it's loading goes off inside.
 - **More rooms:** a fabricator line, a gravity shaft, a branching route, rocks swallowed with you.
 - **On death:** "It used its dying breath to deliver a lecture" (L46), which Dobbs mutes mid-sentence.
-- **Rejected:** lit windows with people in them, as targets or as rescues (L45's text still mentions them). Fighting the hull from outside as it slides past.
+- **Rejected:** lit windows with people in them, as targets or as rescues. Fighting the hull from outside as it slides past.
 
 ### L50 The Truth Engine: the final boss
 - **The Queen returns** (decided 2026-12-23): freed at L35, she comes back to help. How is open. Ideas: she arrives at the lowest point, when the Engine has taken something away (controls, guns); a hole opens and a claw drags part of the Engine off it; her holes give the player shots at its back; the Engine tries the leash voice on her and it no longer works. It should pay off for players who never bought THE NURSERY too.
@@ -175,7 +174,7 @@ It's different from `civilian`, which is an escort that attaches to the ship. A 
 - Could start life as a beacon with `real: true` that releases the pod instead of an ambush.
 
 ### Remaining planned spawn types
-`mothership`. `npm run check:levels` lists the levels that are waiting on it. L35's Queen took its place there; decide what it is at L45 and L50 (see Bosses above).
+`mothership`. `npm run check:levels` lists the levels that are waiting on it. Only L50 still does; decide what it is there (see Bosses above).
 
 ### Delayed-arrival follow-ups (the rift and the shared warp flare shipped)
 - **Per-type entrances.** Everything except rocks and bosses uses the shared cyan flare. Some ideas: drones drop out of a swarm streak; a stealth arrives already cloaked, so only a shimmer shows; a mine is towed in by a tiny tug, which leaves; a comet's tail shows up first from off-screen; a black hole starts as a point that pulls in the starfield; a plasma cloud seeps in from a haze; a cargo pod falls out of a passing freighter's warp; a civilian makes a panicked, wobbly warp-in. Add a kind to `_startArrival` / `_renderArrivals`.

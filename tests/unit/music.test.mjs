@@ -100,7 +100,7 @@ test('the Original\'s healing music lasts as long as the heal', () => {
 });
 
 test('the Architect\'s music is built: every floor keeps all of the one below it', () => {
-  const R = BOSS.roster.dreadnought;
+  const R = BOSS.roster.architect;
   for (const name of [R.music, ...R.floorMusic, R.coreMusic, R.exposedMusic, ...R.escapeMusic, R.wholeMusic]) assert.ok(TRACKS[name], name);
   assert.equal(R.floorMusic.length, DREADNOUGHT.lastSkip); // one for each checkpoint before the reactor
   const notes = (name) => TRACKS[name].steps.map(step => step.map(String));

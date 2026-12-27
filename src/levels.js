@@ -919,21 +919,20 @@ export const LEVELS = [
   {
     id: 45,
     title: 'Level 45: The Architect',
+    // Alone: he is the level. Rocks would only end up inside his walls.
     spawn: [
-      { type: 'large', count: 2 },
-      { type: 'shielded', count: 2 },
-      { type: 'doppel', count: 1 },
-      { type: 'mothership', count: 1, hp: 250, size: 280, minCoins: 80, maxCoins: 140, minPlatinum: 20, maxPlatinum: 35, minDilithium: 5, maxDilithium: 10 },
-      { type: 'boss', name: 'architect', speed: 16, shotInterval: 1.2, minSpawnTime: 4, maxSpawnTime: 7, hp: 180, size: 220, minCoins: 50, maxCoins: 80, minPlatinum: 12, maxPlatinum: 20, minDilithium: 3, maxDilithium: 6 },
+      { type: 'boss', name: 'architect', hp: 100, minSpawnTime: 2, maxSpawnTime: 3, minCoins: 130, maxCoins: 220, minPlatinum: 32, maxPlatinum: 55, minDilithium: 8, maxDilithium: 16 },
     ],
     storytext: story`
       Wave three held. Upload at 73%. The cat caught a mouse. The mouse is suing. There is, somehow, still bureaucracy.
 
       Long-range sensors picking up something. Big. Old. Older than the Queen. It's called "The Architect."
 
-      Remember when I said Command built the warp tunnels? I was wrong. The Architect built them. Command just inherited the keys. It's a vessel the size of a city. It has windows. The windows have people in them. The people are not waving.
+      Remember when I said Command built the warp tunnels? I was wrong. The Architect built them. Command just inherited the keys. It lives in its own ship, and the ship is the size of a city. We can't shoot down a city. I asked Engineering. Engineering laughed until they had to sit down.
 
-      It designed the captain catapult. It designed the Queen's feeding cycle. It is, technically, your CREATOR, Captain. So this is going to be a weird family dinner.
+      But a city needs a power plant, and this one has a front door. Go in. Find the reactor. Break it. Don't touch the walls. Then come out again, faster than you went in.
+
+      The Architect also designed the captain catapult. It designed the Queen's feeding cycle. It is, technically, your CREATOR, Captain. So this is going to be a weird family dinner.
     `,
   },
 
@@ -1065,8 +1064,8 @@ export const LEVEL_ZERO = {
   id: 0,
   title: 'Level 0: Dev Sandbox',
   spawn: [
-    // The Architect, prototype: fly in through the bow and find the reactor. Shift+K skips ahead.
-    { type: 'boss', name: 'dreadnought', hp: 50, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 20, maxCoins: 30, minPlatinum: 5, maxPlatinum: 8 },
+    // The Architect, with a core to suit a ship with no upgrades: fly in through the bow and find the reactor. Shift+K skips ahead.
+    { type: 'boss', name: 'architect', hp: 50, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 20, maxCoins: 30, minPlatinum: 5, maxPlatinum: 8 },
     // The Original: he mirrors you through the printer. Fly him into rocks.
 //    { type: 'large', count: 2 },
 //    { type: 'drone', count: 3 },

@@ -2,14 +2,14 @@ import { BOSS, DREADNOUGHT as D } from '../../config.js';
 import { Boss, BossPart } from '../boss.js';
 import { DreadnoughtHull, inWall, escapeProgress, escapePoint, escapeStretch } from './dreadnought-hull.js';
 
-// The Architect, prototype (Level 0 only so far). A ship too big to kill: the player flies in
+// L45: the Architect. A ship too big to kill: the player flies in
 // through the bow, fights through to the reactor, the only thing on it that can be hurt, and has
 // to get out again. The boss itself is that reactor (pos, hp, the HP bar); the ship around it is
 // `hull`, which the game takes over with an 'enterHull' event (src/hull.js). Acts:
 //   arrive  the bow slides in and fills the screen
 //   inside  throat → hangar (shoot both locks) → trams → presses → lasers → barracks (kill everyone)
 //   core    the reactor door shuts. Four couplings shield the core; then the core itself
-//   escape  it has blown a hole in the far wall. The fire comes after the ship down a new way out
+//   escape  it has blown a hole in the far wall, which sucks the ship over to it. The fire comes after the ship down a new way out
 //   blow    clear of it: the camera pulls out, and the ship goes up
 // The crew are ordinary enemies whose `owner` is a squad here, so the game leaves them to _flyGuards.
 const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -39,11 +39,12 @@ export class Dreadnought extends Boss {
     }
   }
 
-  get gripping()     { return this.act === 'arrive' || this.act === 'blow'; }
+  get gripping()     { return this.act === 'arrive' || this.act === 'blow' || (this.act === 'escape' && !!this._pull); }
   get vulnerable()   { return ['inside', 'core', 'escape'].includes(this.act); }
   get materialising() { return false; }
   get finished()     { return this._over; }
-  get freed()        { return this.act !== 'core'; } // the HP bar belongs to the reactor
+  get hidesBar()     { return this.act !== 'core'; } // the HP bar belongs to the reactor
+  get freed()        { return this.act === 'escape' || this.act === 'blow'; } // nothing left to fight
   get shielded()     { return this.parts.some(p => p.kind === 'coupling' && !p.dead); }
   get exposed()      { return this.act === 'core' && !this.shielded; }
   get low()          { return this.hp / this.maxHp <= D.core.lowAt; }
@@ -339,6 +340,8 @@ export class Dreadnought extends Boss {
   // The reactor goes. It blows out the far wall, and the rest of the ship is only a matter of time.
   _startDying() {
     this._setAct('escape');
+    this._pull = { from: null };
+    this.hull.checkpoint = Math.max(this.hull.checkpoint, D.lastSkip + 1); // a lost ship comes back beyond the hole
     this._shots = [];
     this._guards = [];
     this.hull.powered = false;
@@ -354,13 +357,35 @@ export class Dreadnought extends Boss {
     this.emit({ type: 'sfx', name: 'implode' });
     this.emit({ type: 'sfx', name: 'burst' });
     this.emit({ type: 'shake', px: 24 });
-    this.emit({ type: 'protectShip', time: 1 });
+    this.emit({ type: 'protectShip', time: D.escape.pull.time + D.escape.pull.after });
     this.playTrack('silence');
     this._stretch = 0; // of the way out, the furthest reached: the music climbs with it
   }
 
+  // The air going out through the hole takes the ship with it, and leaves it facing the way out.
+  _pullToBreach(ship) {
+    const P = D.escape.pull;
+    if (!ship) { this._pull = null; return; }
+    const from = this._pull.from ??= { x: ship.pos.x, y: ship.pos.y, angle: wrapAngle(ship.angle ?? 0) };
+    const t = Math.min(1, this.actT / P.time), k = t * t * (3 - 2 * t);
+    ship.pos.x = from.x + (P.x - from.x) * k;
+    ship.pos.y = from.y + (P.y - from.y) * k;
+    ship.angle = from.angle * (1 - k);
+    ship.vel.x = ship.vel.y = 0;
+    const B = D.doors.breach;
+    for (let i = 0; i < P.streaks; i++) {
+      const at = { x: ship.pos.x + (Math.random() * 2 - 1) * P.reach, y: ship.pos.y + (Math.random() * 2 - 1) * P.reach };
+      if (at.x > B.x || inWall(at.x, at.y)) continue;
+      this.emit({ type: 'sparks', at, count: 1, angle: Math.atan2(B.y + B.h / 2 - at.y, B.x + B.w - at.x), spread: 0.1, color: D.escapeColor });
+    }
+    if (t < 1) return;
+    ship.vel.x = P.leave;
+    this._pull = null;
+  }
+
   _escape(dt, ship) {
     const E = D.escape, hull = this.hull;
+    if (this._pull) this._pullToBreach(ship);
     if (this.actT > E.tipAt && !this._said.has('tip')) {
       this._said.add('tip');
       this.emit({ type: 'taunt', ...this.lines.escape });

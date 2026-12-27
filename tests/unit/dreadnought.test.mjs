@@ -1,4 +1,4 @@
-// The Architect prototype: the ship as a place (walls, route, hazards) and the run to its reactor.
+// The Architect (L45): the ship as a place (walls, route, hazards) and the run to its reactor.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BOSS, DREADNOUGHT as D } from '../../src/config.js';
@@ -9,7 +9,7 @@ const bounds = { ...D.world, walls: { x: true, y: true, inset: 0, hidden: true }
 const shipAt = (x, y) => ({ pos: { x, y }, vel: { x: 0, y: 0 }, radius: 10 });
 const run = (b, s, ship = null) => { for (let t = 0; t < s; t += 1 / 60) b.update(1 / 60, bounds, { target: ship, drones: [], enemies: [] }); };
 const inside = () => {
-  const b = new Dreadnought(0, 0, { name: 'dreadnought', hp: 50 });
+  const b = new Dreadnought(0, 0, { name: 'architect', hp: 50 });
   run(b, D.arrive.end + 0.1);
   b.takeEvents();
   return b;
@@ -110,7 +110,7 @@ test('the reactor: shuts you in, is shielded by its couplings, then opens the wa
   b.hit(b.hp);
   assert.equal(b.act, 'escape');
   assert.equal(b.hull.doors.breach.shown, 1);
-  assert.ok(!b.gripping && !b.finished);
+  assert.ok(b.gripping && !b.finished); // the hole has hold of the ship
 });
 
 test('the escape: the fire catches a ship that waits, backs off for a new one, and ends outside', () => {
@@ -134,7 +134,7 @@ test('the escape: the fire catches a ship that waits, backs off for a new one, a
 });
 
 test('the music follows the run: a floor per checkpoint, the reactor, the way out, the end', () => {
-  const R = BOSS.roster.dreadnought;
+  const R = BOSS.roster.architect;
   const b = inside();
   const heard = [];
   const go = (s, x, y) => { run(b, s, shipAt(x, y)); if (heard.at(-1) !== b.music) heard.push(b.music); };
@@ -145,9 +145,29 @@ test('the music follows the run: a floor per checkpoint, the reactor, the way ou
   b.hit(b.hp);
   go(0.1, 10950, 3680);
   b.hull.checkpoint = 7;
-  go(D.escape.musicAt, 11320, 3680);
+  go(D.escape.pull.time + 0.1, 11320, 3680);
   for (const s of [2300, 3500, 4600]) { const p = escapePoint(s); go(0.1, p.x, p.y); }
   go(0.1, 11500, D.escape.exitY + 20);
   go(D.finale.breakAt + 0.1, 11500, D.escape.exitY + 20);
   assert.deepEqual(heard, [...R.floorMusic, R.coreMusic, R.exposedMusic, 'silence', ...R.escapeMusic, R.wholeMusic, 'silence']);
+});
+
+test('the blast leaves the ship in front of the hole, facing out, from anywhere in the reactor', () => {
+  const P = D.escape.pull, B = D.doors.breach;
+  assert.ok(B.x - P.x < 350 && P.y > B.y && P.y < B.y + B.h, 'the hole is on screen from there');
+  for (const [x, y, angle] of [[9800, 3700, Math.PI], [10450, 3150, -2], [10100, 4300, 40], [11100, 4000, 1]]) {
+    const b = inside();
+    run(b, 0.1, shipAt(x, y));
+    kill(b, 'coupling');
+    b.hit(b.hp);
+    const ship = { ...shipAt(x, y), angle };
+    run(b, P.time / 2, ship);
+    assert.equal(b.gripping, true);
+    run(b, P.time / 2 + 0.1, ship);
+    assert.equal(b.gripping, false);
+    assert.ok(Math.hypot(ship.pos.x - P.x, ship.pos.y - P.y) < 5, `from ${x},${y}`);
+    assert.ok(Math.abs(ship.angle) < 1e-6);
+    assert.equal(b.hull.fire, 0);
+    assert.ok(b.hull.respawn().x > B.x, 'a lost ship comes back beyond the hole');
+  }
 });

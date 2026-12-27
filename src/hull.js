@@ -1,4 +1,4 @@
-// Inside the Architect's ship (prototype): a world bigger than the screen, with walls in it.
+// Inside the Architect's ship: a world bigger than the screen, with walls in it.
 // A mixin: its methods run as part of Game. State lives in `this._hull`, null or the boss's
 // DreadnoughtHull, and `this._hullCam`, the camera that follows the ship while it's up.
 // The boss starts it with an 'enterHull' event and ends it with 'leaveHull', which cuts the

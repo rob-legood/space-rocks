@@ -46,11 +46,12 @@ export const withBrood = (Base) => class extends Base {
     const a = this.ship.angle + Math.PI;
     const at = { x: this.ship.pos.x + Math.cos(a) * BROOD.tearFrom, y: this.ship.pos.y + Math.sin(a) * BROOD.tearFrom };
     wrap(at, this.bounds);
+    if (this._hull?.stops(at.x, at.y)) Object.assign(at, this.ship.pos); // no room behind it
     this._flashes.push({ pos: { ...at }, radius: BROOD.tearRadius, age: 0 });
     this._spawnBossSparks({ at, count: BROOD.tearSparks, color: CHILD.color });
     const angle = this.ship.angle;
     this._brood.push({ pos: { ...at }, vel: { x: Math.cos(angle) * CHILD.speed, y: Math.sin(angle) * CHILD.speed },
-      angle, age: 0, wait: BROOD.firstBite });
+      angle, radius: CHILD.radius, age: 0, wait: BROOD.firstBite });
     playBroodCall();
   }
 
@@ -60,6 +61,7 @@ export const withBrood = (Base) => class extends Base {
     const near = (list) => {
       let best = null, bestD = Infinity;
       for (const o of list) {
+        if (this._hull && !this._hull.sees(c.pos, o.pos)) continue; // the other side of a wall
         const d = this._wrappedDelta(c.pos, o.pos);
         const dist = Math.hypot(d.x, d.y) - o.radius;
         const s = this._wrappedDelta(this.ship.pos, o.pos);

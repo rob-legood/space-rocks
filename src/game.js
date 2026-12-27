@@ -689,7 +689,10 @@ export class Game extends withStation(withRewind(withSave(withHull(withWalls(wit
   }
 
   _spawnExitWormhole() {
-    const tooClose = (x, y) => Math.hypot(x - this.ship.pos.x, y - this.ship.pos.y) < WORMHOLE.safeDistance;
+    const tooClose = (x, y) => {
+      const d = this._wrappedDelta(this.ship.pos, { x, y });
+      return Math.hypot(d.x, d.y) < WORMHOLE.safeDistance;
+    };
     if (this._exitAt && !tooClose(this._exitAt.x, this._exitAt.y)) return new Wormhole(this._exitAt.x, this._exitAt.y);
     let x, y;
     do {
@@ -1885,7 +1888,7 @@ export class Game extends withStation(withRewind(withSave(withHull(withWalls(wit
 
   // What the HP bar follows: a boss, or its barTarget (the Original's printer).
   _bossBarTarget() {
-    const boss = this._bosses.find(b => !b.lurking && !b.freed);
+    const boss = this._bosses.find(b => !b.lurking && !b.freed && !b.hidesBar);
     return boss?.barTarget ?? boss ?? null;
   }
 
