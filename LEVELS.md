@@ -348,18 +348,19 @@ A scratch level for testing new entities and combinations. Its contents change o
 | Level | Title                           | Spawn                                                                               |
 |-------|---------------------------------|-------------------------------------------------------------------------------------|
 | 1     | First Contact                   | 1 massive                                                                           |
-| 2     | Of Coins and Concerns           | 1 massive · 1 large (rifts in at 8–12 s)                                            |
-| 3     | The Paperwork                   | 2 massive · 1 large · 1 enemy (hp 1, spawns at 8 s)                                 |
-| 4     | Welcome Aboard the Rusty Lemon  | 2 massive · 2 large (one massive at the start; the rest rift in: large 6–8 s, massive 15–18 s, large 23–27 s) · 1 enemy (hp 1, spawns 11–13 s) |
+| 2     | Of Coins and Concerns           | 1 massive · 1 large (rifts in at 8–12 s) · 1 cargo |
+| 3     | The Paperwork                   | 2 massive · 1 large · 1 enemy (hp 1, spawns at 8 s) · 1 cargo |
+| 4     | Welcome Aboard the Rusty Lemon  | 2 massive · 2 large (one massive at the start; the rest rift in: large 6–8 s, massive 15–18 s, large 23–27 s) · 1 enemy (hp 1, spawns 11–13 s) · 1 cargo |
 | 5     | The Wrangler                    | 4 small · **Wrangler** with a herd of 3 large (hp 50, size 60, spawns 3–5 s, drops 25–35 coins + 2–4 ₧) |
-| 6     | Salvage Rights                  | 3 large (1 rifts in at 12–18 s) · 4 salvage                                         |
-| 7     | Distress Becomes You            | 1 beacon (wave: 3 enemies, hp 1) · 2 large                                          |
+| 6     | Salvage Rights                  | 3 large (1 rifts in at 12–18 s) · 4 salvage · 2 cargo |
+| 7     | Distress Becomes You            | 1 beacon (wave: 3 enemies, hp 1) · 2 large · 1 cargo |
 | 8     | The Suit From Sector 12         | 2 large · 5 enemies (hp 1, spawns 4–10 s)                                          |
-| 9     | Pretty in Purple                | 2 large · 3 fragile (1 rifts in at 8–12 s)                                          |
+| 9     | Pretty in Purple                | 2 large · 3 fragile (1 rifts in at 8–12 s) · 1 cargo |
 | 10    | The Hollow                      | 2 fragile · 2 large · **Hollow** (hp 40, size 100, spawns 5–8 s, drops 30–40 coins + 4–8 ₧ + 1–2 ♦) |
 
 **Notes:**
 - L1–L4 open on massive asteroids (5 hits → 2 large): one on L1–L2, two on L3. L4 has two as well, but its four rocks arrive one at a time.
+- L2 introduces cargo crates, and L3's story text says they carry the missing ships' names. One to three drift through a little over half of the levels up to L22 (none in the boss fights).
 - L3 has the campaign's first enemy ship. L4's story text says it was too small to warp in on its own, so something bigger dropped it off, which leads to the Wrangler on L5.
 - L1–L2 are flown on a slower ship: THRUSTERS and WEAPONS open before L2 for §1 each, and L2's story text points to them. L1's warns that the laser overheats, and L3's introduces the HEAT SINK and COOLANT doors (UPGRADE.md).
 - L2 introduces delayed arrivals: its large rock tears in through a rift partway through. L3's story text reacts to it ("Space tore open like a cheap zipper and threw it at you").
@@ -377,18 +378,18 @@ A scratch level for testing new entities and combinations. Its contents change o
 | Level | Title                   | Spawn                                                                                    |
 |-------|-------------------------|------------------------------------------------------------------------------------------|
 | 11    | Suspiciously Quiet      | 3 large (1 rifts in at 15–20 s) · 3 medium · 5 small · 3 cargo · 1 mulligan (warps in 4–6 s) |
-| 12    | Red Light, Red Right    | 3 large · 2 dangerous (1 rifts in at 10–15 s)                                           |
+| 12    | Red Light, Red Right    | 3 large · 2 dangerous (1 rifts in at 10–15 s) · 2 cargo |
 | 13    | Crossfire               | 3 large · 1 fragile · 4 enemies (hp 1, spawns 5–12 s) · 1 blackhole                    |
-| 14    | Static Cling            | 2 large (1 rifts in at 8–12 s) · 2 dangerous · 1 fragile · 1 blackhole                  |
+| 14    | Static Cling            | 2 large (1 rifts in at 8–12 s) · 2 dangerous · 1 fragile · 1 blackhole · 1 cargo |
 | 15    | The Tug                 | 2 large · 2 fragile · **Tug** (hp 35, size 90, spawns 4–8 s) · 1 blackhole (towed by the Tug) |
-| 16    | A Merchant Arrives      | 1 civilian · 2 large · 2 enemies (hp 1, spawns 6–12 s)                                 |
-| 17    | Escort Service          | 2 civilian · 2 large (1 rifts in at 12–18 s) · 1 fragile · 3 enemies (hp 1, spawns 5–10 s) |
+| 16    | A Merchant Arrives      | 1 civilian · 2 large · 2 enemies (hp 1, spawns 6–12 s) · 1 cargo |
+| 17    | Escort Service          | 2 civilian · 2 large (1 rifts in at 12–18 s) · 1 fragile · 3 enemies (hp 1, spawns 5–10 s) · 2 cargo |
 | 18    | Trust Issues            | 3 large · 1 dangerous · 4 enemies (hp 1, spawns 4–10 s)                                |
-| 19    | Corporate Synergy       | 2 large · 2 bomber · 4 enemies (hp 2, spawns 4–12 s)                                   |
+| 19    | Corporate Synergy       | 2 large · 2 bomber · 4 enemies (hp 2, spawns 4–12 s) · 1 cargo |
 | 20    | The Acquisitions Officer| 1 bomber (warps in 1–2 s) · 2 large · **Officer** (hp 50, size 115, spawns 3–6 s; buys its own enemies and bombers) |
 
 **Notes:**
-- L11 introduces cargo crates and the Mulligan, with small and medium rocks for it to regrow. L12's story text has Dr. Penn study its wreck, which introduces the DO-OVER door (UPGRADE.md).
+- L11 introduces the Mulligan, with small and medium rocks for it to regrow. L12's story text has Dr. Penn study its wreck, which introduces the DO-OVER door (UPGRADE.md).
 - L12 introduces dangerous asteroids (red; 1 shot → 12 tiny fast shards, `dyingDuration` countdown).
 - L13 introduces the blackhole environmental hazard (DONE — gravity well; pulls ship toward center, instant kill at event horizon; no effect on an invulnerable ship; indestructible). L14 has another; the story reveals at L15 where they come from.
 - L15 introduces the boss The Tug, which tows a black hole, cuts it loose at 66% and takes it down with it when it dies.
@@ -403,8 +404,8 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 | Level | Title              | Spawn                                                                                       |
 |-------|--------------------|---------------------------------------------------------------------------------------------|
-| 21    | Stand Down         | 3 large (1 rifts in at 6–10 s) · 2 fragile (1 rifts in at 14–20 s)                          |
-| 22    | Stand Up           | 3 large · 2 dangerous (1 rifts in at 10–16 s) · 3 enemies (hp 2, spawns 6–12 s)           |
+| 21    | Stand Down         | 3 large (1 rifts in at 6–10 s) · 2 fragile (1 rifts in at 14–20 s) · 2 cargo |
+| 22    | Stand Up           | 3 large · 2 dangerous (1 rifts in at 10–16 s) · 3 enemies (hp 2, spawns 6–12 s) · 1 cargo |
 | 23    | Marshals           | 2 large · 2 stealth · 3 enemies (hp 2, spawns 6–12 s)                                     |
 | 24    | The Vanguard       | 2 large · 2 stealth · 1 bomber · 4 enemies (hp 2, spawns 5–10 s)                          |
 | 25    | The Inquisitor     | 2 large · **boss** (hp 60, spawns 3–6 s, drops 50–80 coins + 12–18 ₧)|

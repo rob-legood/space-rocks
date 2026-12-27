@@ -125,7 +125,11 @@ export const LEVELS = [
   {
     id: 2,
     title: 'Level 2: Of Coins and Concerns',
-    spawn: [{ type: 'massive', count: 1 }, { type: 'large', count: 1, minSpawnTime: 8, maxSpawnTime: 12 }],
+    spawn: [
+      { type: 'massive', count: 1 },
+      { type: 'large', count: 1, minSpawnTime: 8, maxSpawnTime: 12 }, // rifts in
+      { type: 'cargo', count: 1 },
+    ],
     storytext: story`
       Captain. I have questions.
 
@@ -144,6 +148,7 @@ export const LEVELS = [
       { type: 'massive', count: 2 },
       { type: 'large', count: 1 },
       { type: 'enemy', count: 1, speed: 50, shotInterval: 1.5, minSpawnTime: 8, maxSpawnTime: 8, hp: 1 }, // the first ship of the campaign
+      { type: 'cargo', count: 1 },
     ],
     storytext: story`
       I spent the night filling out Form 7-J ("Unexplained Currency Emission from Inorganic Bodies"). Space Command requires it in triplicate. One copy must be notarized by an Admiral.
@@ -151,6 +156,8 @@ export const LEVELS = [
       We have no Admirals on staff. The cat does not count, regardless of what the cat says.
 
       Then there's Form 7-K, for the second rock. It didn't drift in like a normal, law-abiding asteroid. Space tore open like a cheap zipper and threw it at you. Sensors logged the event as "rock: arrived." There is no form for that. I checked. I'm writing one.
+
+      And that cargo box drifting around out there yesterday? It has a ship's name stencilled on the side. One of the missing ones. Nobody's claimed it. I'm going to tell myself they've been sending us supplies. Yeah... that's it. There's another one out there today. Shoot it open.
 
       Engineering read your flight recorder. Apparently you fire the cannon until it cooks itself, then say a word I had to look up. They've added two more doors to the upgrade bay. HEAT SINK gets you more shots before it overheats. COOLANT gets it working again sooner. They built both out of things from the cafeteria. We no longer have a cafeteria sink.
 
@@ -167,6 +174,7 @@ export const LEVELS = [
       { type: 'enemy', count: 1, speed: 55, shotInterval: 1.4, minSpawnTime: 11, maxSpawnTime: 13, hp: 1 },
       { type: 'massive', count: 1, minSpawnTime: 15, maxSpawnTime: 18 },
       { type: 'large', count: 1, minSpawnTime: 23, maxSpawnTime: 27 },
+      { type: 'cargo', count: 1 },
     ],
     storytext: story`
       Quick note from Engineering: your ship has been officially renamed.
@@ -202,6 +210,7 @@ export const LEVELS = [
       { type: 'large', count: 2 },
       { type: 'large', count: 1, minSpawnTime: 12, maxSpawnTime: 18 }, // rifts in
       { type: 'salvage', count: 4, message: 'Wrangler audio log: "Hold position. New orders follow." Voice match to Rusty Lemon captain: 97%. Probably a glitch.' },
+      { type: 'cargo', count: 2 },
     ],
     storytext: story`
       The Wrangler is debris. It left a TRAIL of strange material. Glittery. Heavier than gold. Quartermaster called it "platinum." ₧ Sales floor called it "Tuesday." Either way: pricier coins. Spend better.
@@ -222,6 +231,7 @@ export const LEVELS = [
         { type: 'enemy', count: 3, speed: 60, shotInterval: 1.2, hp: 1 },
       ] },
       { type: 'large', count: 2 },
+      { type: 'cargo', count: 1 },
     ],
     storytext: story`
       Sensors picked up a distress beacon at the edge of the salvage field.
@@ -255,6 +265,7 @@ export const LEVELS = [
       { type: 'large', count: 2 },
       { type: 'fragile', count: 2 },
       { type: 'fragile', count: 1, minSpawnTime: 8, maxSpawnTime: 12 }, // rifts in
+      { type: 'cargo', count: 1 },
     ],
     storytext: story`
       Suit Man sent me a calendar invite for "your demise." It's set as recurring. Delete, delete, delete.
@@ -304,7 +315,7 @@ export const LEVELS = [
 
       But it's quiet out there now. Real quiet. I hate it. The cat hates it. Even Dr. Penn hates it, and Dr. Penn hasn't blinked since Tuesday. Do a sweep. Pretend it's routine.
 
-      There are cargo pods drifting out there. Nobody's claimed them. They have the names of some of the missing ships stencilled on the side. I'm going to tell myself they've been sending us supplies. Yeah... that's it. Shoot them open.
+      There are more of those cargo boxes drifting out there, too. Three of them, from three different ships. I've stopped reading the names out loud. Shoot them open.
     `,
   },
 
@@ -315,6 +326,7 @@ export const LEVELS = [
       { type: 'large', count: 3 },
       { type: 'dangerous', count: 1 },
       { type: 'dangerous', count: 1, minSpawnTime: 10, maxSpawnTime: 15 }, // rifts in
+      { type: 'cargo', count: 2 },
     ],
     storytext: story`
       So. A giant hourglass was giving the rocks a second chance. Engineering calls it "The Mulligan." I have filled in a form about it. The form was blank again this morning.
@@ -362,6 +374,7 @@ export const LEVELS = [
       { type: 'dangerous', count: 2 },
       { type: 'fragile', count: 1 },
       { type: 'blackhole', count: 1 },
+      { type: 'cargo', count: 1 },
     ],
     storytext: story`
       Comms are full-on broken now. Static. Half-words. A burst that sounded like someone laughing.
@@ -399,6 +412,7 @@ export const LEVELS = [
       { type: 'civilian', count: 1, reward: 50 },
       { type: 'large', count: 2 },
       { type: 'enemy', count: 2, speed: 60, shotInterval: 1.2, minSpawnTime: 6, maxSpawnTime: 12, hp: 1 },
+      { type: 'cargo', count: 1 },
     ],
     storytext: story`
       The Tug is debris. The gravity field collapsed and took half the inbound rocks with it. Then it ate its own black hole. That was satisfying. The crew cheered. By "the crew," I mean the four people who haven't resigned this week.
@@ -420,6 +434,7 @@ export const LEVELS = [
       { type: 'large', count: 1, minSpawnTime: 12, maxSpawnTime: 18 }, // rifts in
       { type: 'fragile', count: 1 },
       { type: 'enemy', count: 3, speed: 70, shotInterval: 1.0, minSpawnTime: 5, maxSpawnTime: 10, hp: 1 },
+      { type: 'cargo', count: 2 },
     ],
     storytext: story`
       Bex is in. He's shaking hands and selling thruster polish. THRUSTER POLISH, Captain. You don't polish thrusters. He laughed at me when I said this. He has a great laugh. I'm suspicious of his laugh.
@@ -454,6 +469,7 @@ export const LEVELS = [
       { type: 'large', count: 2 },
       { type: 'bomber', count: 2 },
       { type: 'enemy', count: 4, speed: 65, shotInterval: 1.0, minSpawnTime: 4, maxSpawnTime: 12, hp: 2 },
+      { type: 'cargo', count: 1 },
     ],
     storytext: story`
       Bex sent a polite email apologizing for the "scope creep" of his visit. He included a coupon. The coupon is for thruster polish. It was cc'd to a man in a very nice suit. I have set my desk on fire.
@@ -494,6 +510,7 @@ export const LEVELS = [
       { type: 'large', count: 1, minSpawnTime: 6, maxSpawnTime: 10 }, // rifts in
       { type: 'fragile', count: 1 },
       { type: 'fragile', count: 1, minSpawnTime: 14, maxSpawnTime: 20 }, // rifts in
+      { type: 'cargo', count: 2 },
     ],
     storytext: story`
       The yacht is wreckage. We pulled a LOT of dilithium out of it. ♦♦♦ The CEO's last words, per the black box, were "I have a non-compete with God." So that was a thing. Also in the galley: our coffee maker. Price tag still on it. Bex sold it to him. It still doesn't work. It's back in its spot.
@@ -514,6 +531,7 @@ export const LEVELS = [
       { type: 'dangerous', count: 1 },
       { type: 'dangerous', count: 1, minSpawnTime: 10, maxSpawnTime: 16 }, // rifts in
       { type: 'enemy', count: 3, speed: 70, shotInterval: 1.0, minSpawnTime: 6, maxSpawnTime: 12, hp: 2 },
+      { type: 'cargo', count: 1 },
     ],
     storytext: story`
       Space Command sent a follow-up directive. We replied with a screenshot of the first directive in the trash folder.
