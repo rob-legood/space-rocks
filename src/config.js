@@ -602,6 +602,20 @@ export const BULLET = {
   // Fire rate is the WEAPONS door's FIRE DELAY upgrade (src/upgrades.json). Hold Space to auto-fire.
 };
 
+// Weapon heat (src/heat.js), counted in shots. How many the cannon takes and how fast it cools
+// are the HEAT SINK and COOLANT doors' upgrades (src/upgrades.json).
+export const HEAT = {
+  coolDelay: 0.5,        // s without firing before it starts to cool (longer than the slowest FIRE DELAY)
+  showFrom:  0.35,       // share of the limit at which the bar appears
+  hotFrom:   0.75,       // ... and at which it turns hotColor
+  warmColor: '#fb0',
+  hotColor:  '#f53',
+  sparks:    12,         // thrown off as it overheats
+  flashHz:   4,          // of the label while it's offline
+  label:     'OVERHEATED',
+  bar: { width: 30, height: 3, offset: 26, labelGap: 4, backColor: 'rgba(255,255,255,0.18)', font: '11px "Courier New", monospace' }, // offset: px below the ship's centre
+};
+
 export const SHIP = {
   size: 14,                // base radius in px
   rotationSpeed: 4.5,      // radians per second

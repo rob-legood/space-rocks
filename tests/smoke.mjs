@@ -580,6 +580,47 @@ try {
       return null;
     }));
 
+    await check('heat: the closed doors are slower, and the cannon overheats, cools and fires again', () => page.evaluate(() => {
+      const g = window.__game;
+      const step = (n = 1) => { for (let i = 0; i < n; i++) { g._invulnTimer = 9; g.update(1 / 90); g.render(); } };
+      const start = (level) => {
+        g._resetGame(level);
+        g._state = 'playing';
+        g.asteroids = []; g._pendingEnemySpawns = [];
+        g._spawnHostile('enemy', 60, 60, { hp: 1e6, speed: 0, shotInterval: 1e9 }); // holds the level open
+      };
+      const values = () => ['thrustAccel', 'rechargeCooldown', 'heatSink', 'coolant'].map((id) => g._getUpgradeValue(id)).join();
+      start(3);
+      if (values() !== '250,0.25,24,10') return `starting on level 3 gives ${values()}`;
+      start(1);
+      if (values() !== '170,0.34,24,10') return `a new game gives ${values()}`;
+      Object.assign(g._paidDoors, { thrustAccel: true, rechargeCooldown: true, heatSink: true, coolant: true });
+      if (values() !== '250,0.25,30,13') return `opening the doors gives ${values()}`;
+
+      let shots = 0;
+      const heatShot = g._heatShot;
+      g._heatShot = function () { shots++; heatShot.call(this); };
+      try {
+        Object.defineProperty(g.input, 'fire', { value: true, configurable: true });
+        for (let i = 0; i < 90 * 20 && !g._overheated; i++) step();
+        if (shots !== 30) return `overheated after ${shots} shots, expected 30`;
+        step(90 * 2);
+        if (shots !== 30) return 'it fired while overheated';
+        step(90);
+        if (shots <= 30) return 'it never came back';
+        delete g.input.fire;
+        step(90 * 2);
+        if (g._heat) return 'it did not cool once the trigger was let go';
+        g._heat = 20; g._overheated = true;
+        g._clearField();
+        return g._heat || g._overheated ? 'a new level starts hot' : null;
+      } finally {
+        delete g.input.fire;
+        delete g._heatShot;
+        g._resetGame();
+      }
+    }));
+
     await check('bubble: takes its hits, bounces, and refills at launch and on a new ship', () => page.evaluate(() => {
       const g = window.__game;
       const step = () => { g.update(1 / 90); g.render(); };

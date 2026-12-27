@@ -53,6 +53,15 @@ export const withStation = (Base) => class extends Base {
     return !!door && (this._level === 0 || this._level > door.unlockLevel);
   }
 
+  // Starting a run part-way (?level=N, the jump picker, the sandbox): a door with a `locked`
+  // value that an earlier visit could have opened starts open, as in any real run.
+  _openBasicDoors() {
+    for (const door of UPGRADES.doors) {
+      if (door.locked === undefined) continue;
+      if (this._level === 0 || this._level > door.unlockLevel + 1) this._paidDoors[door.id] = true;
+    }
+  }
+
   _isDoorOpen(door) {
     return !!door && !!this._revealedDoors[door.id] && (!door.unlockCost || !!this._paidDoors[door.id]);
   }

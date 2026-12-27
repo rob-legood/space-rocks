@@ -68,6 +68,22 @@ export function playFire(pitch = 1) {
   sweep('sine', 1400 * pitch, 200 * pitch, 0.10, 0.25);
 }
 
+export function playOverheat() {
+  // The cannon cuts out: a falling buzz under a long hiss of steam.
+  sweep('sawtooth', 340, 60, 0.35, 0.16);
+  noiseBurst(3200, 0.7, 0.9, 0.3);
+}
+
+export function playDryFire() {
+  // A trigger pulled on an overheated cannon: a dull click.
+  noiseBurst(1500, 3, 0.04, 0.3);
+}
+
+export function playCooled() {
+  // Weapons back online: a quick rising blip.
+  sweep('triangle', 440, 990, 0.12, 0.2);
+}
+
 // Rock breaks, by bangSize. Layers:
 //   body   band-passed noise: [Hz, Q, s, vol]
 //   thump  a falling sine (plus a quieter triangle an octave up, so it carries on small

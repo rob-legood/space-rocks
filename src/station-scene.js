@@ -516,6 +516,66 @@ export const ROOM_PROPS = {
     },
   },
 
+  sink: {
+    left(ctx, t) { // the sink Procurement sent, still dripping
+      line(ctx, [-13, -1], [13, -1]);
+      line(ctx, [-11, -1], [-9, 6], [9, 6], [11, -1]);
+      line(ctx, [0, 6], [0, 9], [6, 9]);
+      ctx.beginPath(); // the tap
+      ctx.moveTo(7, -1);
+      ctx.lineTo(7, -6);
+      ctx.quadraticCurveTo(7, -9, 3, -9);
+      ctx.quadraticCurveTo(0, -9, 0, -6);
+      ctx.stroke();
+      line(ctx, [5, -4], [9, -4]);
+      const k = (t * 0.7) % 1;
+      if (k < 0.6) dot(ctx, 0, -5 + (k / 0.6) ** 2 * 9, 1);
+    },
+    right(ctx, t) { // the cannon, finned, with the heat coming off it
+      ctx.strokeRect(-14, 0, 10, 8);
+      ctx.strokeRect(-4, 2, 18, 4);
+      for (let x = -1; x <= 11; x += 4) line(ctx, [x, 0], [x, 8]);
+      ctx.save();
+      ctx.strokeStyle = DECKS.propAccent;
+      for (const x of [-1, 5, 11]) {
+        ctx.beginPath();
+        for (let y = -2; y >= -9; y -= 1) ctx.lineTo(x + Math.sin(y * 0.9 + t * 4 + x) * 1.3, y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    },
+  },
+
+  coffee: {
+    left(ctx, t) { // the coffee maker, with a hose where the filter goes
+      line(ctx, [8, 9], [-9, 9], [-9, -9], [8, -9], [8, -4], [-3, -4], [-3, 9]);
+      line(ctx, [-1, -1], [0, 7], [6, 7], [7, -1], [-1, -1]); // the jug
+      line(ctx, [7, 0], [10, 1], [9, 5], [6.4, 5]);
+      ctx.fillRect(0.3, 3.5, 5.6, 3);
+      const k = (t * 0.9) % 1;
+      dot(ctx, 3, -3 + k * 6, 0.8);
+      line(ctx, [-9, -6], [-14, -6], [-14, 9]);
+      if (t % 1.6 < 0.8) ctx.fillRect(-7, -7, 2, 2); // it still thinks it's brewing
+    },
+    right(ctx, t) { // the radiator fan, and a gauge
+      ctx.strokeRect(-14, -9, 18, 18);
+      ctx.beginPath();
+      ctx.arc(-5, 0, 7.5, 0, TAU);
+      ctx.stroke();
+      for (let i = 0; i < 4; i++) {
+        const a = t * 3 + (i / 4) * TAU;
+        line(ctx, [-5, 0], [-5 + Math.cos(a) * 6.5, Math.sin(a) * 6.5], [-5 + Math.cos(a + 0.6) * 5, Math.sin(a + 0.6) * 5], [-5, 0]);
+      }
+      ctx.strokeRect(9, -9, 4, 14);
+      ctx.beginPath();
+      ctx.arc(11, 7, 2.6, 0, TAU);
+      ctx.stroke();
+      const h = 6 + Math.sin(t * 0.8) * 3;
+      ctx.fillRect(10.2, 5 - h, 1.6, h);
+      dot(ctx, 11, 7, 1.4);
+    },
+  },
+
   magnet: {
     left(ctx) {
       ctx.beginPath(); // horseshoe, open to the right

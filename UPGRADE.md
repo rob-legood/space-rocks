@@ -12,7 +12,7 @@ Space bucks (§) are spent at the Space Station between levels. The dock pane is
 
 - **Bay blast door:** until any door is available (the station before level 1, or whenever nothing has unlocked yet), one huge `UPGRADE BAY [ SEALED ]` blast door covers the whole station interior, and down from LAUNCH does nothing. The first time doors become available (the station before level 2), closing the story window starts a low rumble (`playBayRumble()`) as the top half slides up and the bottom half down over `SHOP.bayOpenDuration`, shuddering slightly, with a clunk at the end. `SHOP.bayBeat` later the new doors start their power-on flicker. Settings are the `bay*` keys in `SHOP`; the code is `_bayClosed` / `_bayOpenness` / `_drawBayDoor` in `game.js`. With `?level=N` past 1 the bay starts open.
 - A door becomes available once its `unlockLevel` has been cleared, i.e. at the station before level `unlockLevel + 1`. Newly available doors are revealed once the ship has docked and the story window is closed. Each one powers on like a halogen tube: it sputters on and off (dark, it still looks like a `??????` door), flares to a white glow, then fades back to its proper colour, with a ballast buzz (`playDoorBuzz()`) that cuts in and out with the flicker and fades with the glow. Doors revealed together light up one after another in grid order (`flicker*` settings in `SHOP`; `_doorFlicker` / `_drawDoorGlow` in `game.js`). Then pay-to-open doors show their name and price; free doors (no `unlockCost`) slide open once lit, staggered, with `playDoorOpen()`. A paid door slides open when bought. All current doors are pay-to-open: the first three cost §1 to teach the player that doors are bought open.
-- With `?level=N`, doors unlocked by earlier levels start open (no animation); pay-to-open doors start locked.
+- With `?level=N`, doors unlocked by earlier levels start revealed (no animation); pay-to-open doors start locked, except those with a `locked` value that an earlier station visit could have opened, which start open so the ship isn't crippled (`_openBasicDoors`). The dev sandbox opens those too.
 - Navigation: arrow keys move through the grid (left/right wrap within a row, `??????` doors included); up from the top row selects the dock pane (LAUNCH turns from grey to white and the pane gets corner brackets) and down from it returns to the column you left. The pane starts selected every visit.
 - "Can't afford it" and "not available" messages replace the key hint at the bottom for `SHOP.messageDuration` seconds.
 - **Room intro:** when a door opens, its `intro` text shows in a small transmission window (header `NAME // NOW OPEN`, styled like the story panel) over the title block beside the LAUNCH pane. It never covers a door and takes no input. It stays while the cursor is on that door, and for at least `minTime + perChar × length` seconds, then fades and the title block returns. A door bought open replaces the current intro; free doors that open together on arrival take turns. Launching clears it. Settings are in `ROOM_INTRO` in `src/config.js`; the code is `_showRoomIntro` / `_updateRoomIntro` / `_renderRoomIntro` in `game.js`.
@@ -50,6 +50,7 @@ All doors are defined in `src/upgrades.json` under `doors`. Each entry has:
 | `stat`   | string     | Short stat label shown inside the open door              |
 | `unlockLevel` | number | The door becomes available after this level is cleared |
 | `unlockCost`  | number | Optional: the door stays locked until bought open for this many § |
+| `locked` | number     | Optional, tiered doors with an `unlockCost`: the value until the door is bought open, worse than `levels[0]`, so that opening it is the first upgrade |
 | `type`   | string     | Optional: `life` for the EXTRA LIFE door, `single` for a one-off purchase, `rewind` for the DO-OVER door (none of them has `levels`/`costs`). A unit test checks each door has its type's fields |
 | `item`, `items` | string | `life` only: singular and plural item name (`Life`, `Lives`) for lines 2 and 3 |
 | `unlockCost` on a `single` door | number | The one-off price: paying the door open buys it, and `_getUpgradeValue(id)` then returns `true` |
@@ -69,7 +70,8 @@ Minimum time in seconds between shots. Hold Space to auto-fire at this rate. A t
 
 | Tier | Value | Shots/s | Cost |
 |------|-------|---------|------|
-| 0    | 0.25s | 4.0     | free |
+| Door closed | 0.34s | 2.9 | n/a |
+| 0    | 0.25s | 4.0     | §1 to open the door |
 | 1    | 0.21s | 4.8     | §8   |
 | 2    | 0.18s | 5.6     | §18  |
 | 3    | 0.15s | 6.7     | §30  |
@@ -81,16 +83,37 @@ Minimum time in seconds between shots. Hold Space to auto-fire at this rate. A t
 
 Available after level 1; §1 to open.
 
-Acceleration applied each frame when thrusting, in px/s². Higher values let the ship reach top speed faster and feel more responsive. With `SHIP.friction` 0.45, the top speed is about thrust × 1.25, capped at `SHIP.maxSpeed` (420 px/s), so tier 3 and above reach the cap and only add acceleration.
+Acceleration applied each frame when thrusting, in px/s². Higher values let the ship reach top speed faster and feel more responsive. With `SHIP.friction` 0.45, the top speed is about thrust × 1.25 (about 210 px/s with the door closed, 310 once it's open), capped at `SHIP.maxSpeed` (420 px/s), so tier 3 and above reach the cap and only add acceleration.
 
 | Tier | Value | Cost |
 |------|-------|------|
-| 0    | 250   | free |
+| Door closed | 170 | n/a |
+| 0    | 250   | §1 to open the door |
 | 1    | 300   | §10  |
 | 2    | 350   | §24  |
 | 3    | 410   | §42  |
 | 4    | 470   | §64  |
 | 5    | 540   | §90  |
+
+### HEAT SINK: HEAT LIMIT (`heatSink`) and COOLANT: COOLING (`coolant`)
+
+Both available after level 2; §5 each to open. L1's story text warns that the laser overheats, and L3's introduces the doors.
+
+The cannon overheats from the start of the game. Every shot adds 1 heat. At the HEAT LIMIT it overheats and goes offline until all of its heat is gone, at the COOLING rate. Short of that, it starts to cool after `HEAT.coolDelay` (0.5 s) without a shot, so firing in bursts avoids overheating altogether. A bar under the ship appears from 35% of the limit, turns red at 75%, and flashes `OVERHEATED` while the cannon is offline. Every level and every new ship starts cold.
+
+A higher limit also means more heat to lose after overheating, and a faster FIRE DELAY reaches the limit sooner, so the doors work best together.
+
+| Tier | HEAT LIMIT (shots) | COOLING (shots/s) | Cost (each) |
+|------|--------------------|-------------------|-------------|
+| Door closed | 24 | 10 | n/a |
+| 0    | 30 | 13 | §5 to open the door |
+| 1    | 38 | 17 | §6  |
+| 2    | 48 | 22 | §14 |
+| 3    | 60 | 28 | §26 |
+| 4    | 74 | 35 | §40 |
+| 5    | 90 | 44 | §60 |
+
+With both doors closed that is about 8 s of held fire, then 2.4 s offline. Values are placeholders, to be tuned. Code: `src/heat.js` (`HEAT` in config).
 
 ### MAGNET: RADIUS (`magnetRadius`)
 

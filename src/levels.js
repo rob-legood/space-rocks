@@ -114,7 +114,7 @@ export const LEVELS = [
 
       Large Space Rocks.. asteroids if you will.. are littering our warp tunnels, destroying ships and preventing travel anywhere in Space Command territory. Every other ship in range has gone dark. You're the only one who came back.
 
-      We've been able to get your thrusters and laser dots back online. Barely. The coffee maker is likely beyond repair.
+      We've been able to get your thrusters and laser dots back online. Barely. The thrusters have one speed, and it's "eventually." The laser overheats if you lean on the trigger, so don't lean on the trigger. The coffee maker is likely beyond repair.
 
       No time to settle in — long-range sensors have picked up a large asteroid drifting toward the station. One rock, but it's a big one. Intercept and destroy it before it reaches us. I know your ship isn't our finest model, but it's all we've got!
 
@@ -131,7 +131,7 @@ export const LEVELS = [
 
       The rock you destroyed? Rained gold. The crew is calling you a magician. Engineering is calling you a sucker, because they've already invoiced you for repairs.
 
-      Look — I don't know why asteroids contain currency. Physics doesn't know either. But the upgrade bay is open, and frankly, your ship sounds like a dishwasher full of cutlery. Spend wisely.
+      Look — I don't know why asteroids contain currency. Physics doesn't know either. But the upgrade bay is open, and frankly, your ship sounds like a dishwasher full of cutlery. THRUSTERS and WEAPONS are one space buck each to open. Start there. Spend wisely.
 
       Two more rocks are inbound. Trajectory is... let's say "interesting." Almost like they were aimed. I'm sure that's nothing. Rocks don't aim. Get going.
     `,
@@ -147,6 +147,8 @@ export const LEVELS = [
       We have no Admirals on staff. The cat does not count, regardless of what the cat says.
 
       Then there's Form 7-K, for the second rock. It didn't drift in like a normal, law-abiding asteroid. Space tore open like a cheap zipper and threw it at you. Sensors logged the event as "rock: arrived." There is no form for that. I checked. I'm writing one.
+
+      Engineering read your flight recorder. Apparently you fire the cannon until it cooks itself, then say a word I had to look up. They've added two more doors to the upgrade bay. HEAT SINK gets you more shots before it overheats. COOLANT gets it working again sooner. They built both out of things from the cafeteria. We no longer have a cafeteria sink.
 
       Three asteroids inbound today. Two of them are the size of a small moon, and the third is merely large, which is how low our standards have sunk. Make it look easy. The crew is taking bets — I've got money on you. I've got money on you NOT exploding. Just to be clear.
     `,

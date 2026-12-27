@@ -45,6 +45,7 @@ src/
   rewind.js        Game mixin: the DO-OVER rewind (snapshot, screen recording, playback)
   brood.js         Game mixin: THE NURSERY, calling one of the Queen's children to fight (Down)
   ship-shield.js   Game mixin: THE BUBBLE, the player's own shield (hits taken, the bounce, its HUD ring)
+  heat.js          Game mixin: weapon heat (HEAT SINK and COOLANT doors), overheating and its bar
   walls.js         Game mixin: energized walls (edges that bounce instead of wrapping), bank shots, the bank sight
   hull.js          Game mixin: inside the Architect's ship: deadly walls, the camera that follows the ship, checkpoints
   save.js          Game mixin: SAVE & QUIT at the station, CONTINUE on the title screen

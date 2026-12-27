@@ -360,6 +360,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 **Notes:**
 - L1–L4 open on massive asteroids (5 hits → 2 large): one on L1–L2, two on L3–L4.
+- L1–L2 are flown on a slower ship: THRUSTERS and WEAPONS open before L2 for §1 each, and L2's story text points to them. L1's warns that the laser overheats, and L3's introduces the HEAT SINK and COOLANT doors (UPGRADE.md).
 - L2 introduces delayed arrivals: its large rock tears in through a rift partway through. L3's story text reacts to it ("Space tore open like a cheap zipper and threw it at you").
 - From L4 on, rifts keep coming: about one level in two (boss levels aside) has a rock or two that tear in partway through, usually one of the level's own rocks held back rather than an extra. The exceptions add to the field: L11's quiet breaks with a third large rock at 15–20 s, and both of L29's fragile rocks rift in early, as part of the setup.
 - L5 introduces the first named boss — The Wrangler, who tethers the three large rocks and whips small ones at the ship. It leaves one salvage wreck when it dies (`BOSS.roster.wrangler.salvage`); there's no beam yet, so it can only be shot.

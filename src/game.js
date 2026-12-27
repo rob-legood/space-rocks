@@ -39,6 +39,7 @@ import {
   playCoinDrain, playDebtStamp, playDebtTick, startThrust, stopThrust,
   playRewindLock, playRewindTick, playRegrown, playMulliganOpen, playMulliganDestroy,
   playMulliganBurnout, playMulliganFizzle,
+  playDryFire,
   playDoorsClose, playStoneKnock, playScreech, playBell, playHymnNote, playSermon, playOrganOpen, playEyeOpen, playWince, playOrder, playChildFree, playLastLight, playPulpitShield,
 } from './audio.js';
 import { playMusic, stopMusic, setMusicLevel, hasTrack, musicClock, currentMusic } from './music.js';
@@ -47,6 +48,7 @@ import { withEffects } from './effects.js';
 import { withRewind } from './rewind.js';
 import { withBrood, BITE_SPARES } from './brood.js';
 import { withShipShield } from './ship-shield.js';
+import { withHeat } from './heat.js';
 import { withSave } from './save.js';
 import { withWalls } from './walls.js';
 import { withHull } from './hull.js';
@@ -98,7 +100,7 @@ const BOSS_SOUNDS = {
 const WARP_IN_TYPES = ['stealth', 'drone', 'bomber', 'doppel', 'mulligan'];
 const PLACED_TYPES = ['cargo', 'salvage', 'mine', 'comet', 'blackhole', 'plasmacloud', 'beacon', 'civilian', 'stealth', 'drone', 'bomber', 'doppel', 'mulligan'];
 
-export class Game extends withStation(withRewind(withSave(withHull(withWalls(withBrood(withShipShield(withEffects(class {})))))))) {
+export class Game extends withStation(withRewind(withSave(withHull(withWalls(withBrood(withShipShield(withHeat(withEffects(class {}))))))))) {
   // opts.startLevel: begin every new game on this level (dev/testing; see main.js).
   constructor(canvas, { startLevel } = {}) {
     super();
@@ -334,6 +336,7 @@ export class Game extends withStation(withRewind(withSave(withHull(withWalls(wit
     }
     this.ship.drawScale      = 1;
     this.ship.shield         = null; // the player's bubble (src/ship-shield.js), filled at launch
+    this._clearHeat();               // the cannon's (src/heat.js)
     this.bounds.walls        = null; // energized walls (src/walls.js)
     this._wallZaps           = [];   // flares where something hit one
     // Hostiles and what they fire
@@ -443,7 +446,8 @@ export class Game extends withStation(withRewind(withSave(withHull(withWalls(wit
     this._lifePurchases    = 0;    // extra lives bought this run (raises the price)
     this._fireTimer        = 999;  // time since last shot; 999 allows immediate first shot
     this._fireBuffer       = 0;    // s left on a buffered fire tap (BULLET.fireBuffer)
-    this._revealDoors(false); // ?level=N: doors unlocked by earlier levels start open
+    this._revealDoors(false); // ?level=N: doors unlocked by earlier levels start revealed
+    this._openBasicDoors();
   }
 
   // Blend a pickup's velocity toward the ship when it is within the magnet's
@@ -486,6 +490,7 @@ export class Game extends withStation(withRewind(withSave(withHull(withWalls(wit
     const def  = UPGRADES.doors.find(u => u.id === id);
     const tier = this._upgradeState[id] ?? 0;
     if (def.type === 'single') return !!this._paidDoors[id]; // owned once bought open
+    if (def.locked !== undefined && !this._paidDoors[id]) return def.locked; // opening the door is the first upgrade
     return def.levels[tier];
   }
 
@@ -2304,19 +2309,23 @@ export class Game extends withStation(withRewind(withSave(withHull(withWalls(wit
     // is buffered for BULLET.fireBuffer seconds so it isn't lost. The one-shot press
     // is consumed every frame so it can't replay later.
     this._fireTimer += dt;
-    if (this.input.consumeFire()) this._fireBuffer = BULLET.fireBuffer;
-    else this._fireBuffer = Math.max(0, this._fireBuffer - dt);
+    this._coolWeapons(dt);
+    if (this.input.consumeFire()) {
+      this._fireBuffer = BULLET.fireBuffer;
+      if (this._overheated && !this.ship.dead) playDryFire();
+    } else this._fireBuffer = Math.max(0, this._fireBuffer - dt);
     const cooldown = this._getUpgradeValue('rechargeCooldown');
     const wantFire = this.input.fire || this._fireBuffer > 0;
     let playerFired = false; // echo doppels replay this
     const gripped = this._shipGripped();
-    if (!this.ship.dead && !gripped && wantFire && this._fireTimer >= cooldown && !this._inPlasma) {
+    if (!this.ship.dead && !gripped && wantFire && this._fireTimer >= cooldown && !this._inPlasma && !this._overheated) {
       playerFired = true;
       this.bullets.push(new Bullet(this.ship));
       playFire(this._firePitch(cooldown));
       // Carry at most one frame of overshoot so held fire keeps an even cadence.
       this._fireTimer  = Math.min(this._fireTimer - cooldown, dt);
       this._fireBuffer = 0;
+      this._heatShot();
     }
 
     if (this.ship.dead) {
@@ -2334,6 +2343,7 @@ export class Game extends withStation(withRewind(withSave(withHull(withWalls(wit
         this.ship.dead    = false;
         this._invulnTimer = INVULN.invulnDuration;
         this._chargeShipShield();
+        this._clearHeat();
       }
     } else if (gripped) {
       this.ship.thrusting = false;
@@ -3073,6 +3083,7 @@ export class Game extends withStation(withRewind(withSave(withHull(withWalls(wit
           c.drawAt(ctx, ox, oy);
         }
       }
+      this._renderHeat(ctx);
       if (this._inPlasma) {
         ctx.save();
         ctx.fillStyle    = plasmaWarn ? PLASMACLOUD.warnColor : PLASMACLOUD.arcColor;

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SHOP } from '../../src/config.js';
+import { SHOP, HEAT } from '../../src/config.js';
 import { ROOM_PROPS } from '../../src/station-scene.js';
 
 const UPGRADES = JSON.parse(readFileSync(new URL('../../src/upgrades.json', import.meta.url), 'utf8'));
@@ -35,6 +35,19 @@ test('upgrade doors: each door has the fields its type needs', () => {
       assert.equal(door.costs[0], 0, `${door.id}: costs[0] must be 0`);
     }
   }
+});
+
+test('upgrade doors: opening a door with a locked value improves it, in the direction its tiers go', () => {
+  for (const door of UPGRADES.doors.filter(d => d.locked !== undefined)) {
+    assert.ok(door.unlockCost > 0 && !door.type, `${door.id}: only a tiered door that is bought open can have a locked value`);
+    const up = Math.sign(door.levels[1] - door.levels[0]);
+    assert.equal(Math.sign(door.levels[0] - door.locked), up, `${door.id}: opening it should be an upgrade`);
+  }
+});
+
+test('weapon heat: held fire never pauses long enough to cool', () => {
+  const fire = UPGRADES.doors.find(d => d.id === 'rechargeCooldown');
+  assert.ok(HEAT.coolDelay > Math.max(fire.locked, ...fire.levels));
 });
 
 // A stand-in canvas that records how far from the origin anything is drawn. It ignores

@@ -205,7 +205,7 @@ Hold-to-fire, faster thrust and the coin magnet shipped in v0.18. The juice pass
 - **Juice follow-ups:** playtest and retune the `JUICE` / `ROCK_BREAK` numbers (shake amounts, the 35/50 ms hit-stop, the chain window). Maybe also add shake and hit-stop to hostile kills, which currently only get the explosion.
 - **Dead-time fix:** spawn the exit wormhole near the ship. (Collecting leftover coins at level end is the WORMHOLE MAGNET upgrade, v0.37.)
 - **Early-level density:** once the faster fire rate has had some play, check whether L1–4 (1–4 large rocks) still feel empty. Consider large + a few smalls, or bringing drones in sooner.
-- **Heat/ammo meter (optional):** bursts of ~6 fast shots and a short reload, if the ship should feel "rusty" again.
+- **Weapon heat follow-ups:** playtest the limits, cooling rates and prices (UPGRADE.md), above all with the fastest FIRE DELAY and in the boss fights, which were tuned before the cannon could overheat.
 
 ---
 

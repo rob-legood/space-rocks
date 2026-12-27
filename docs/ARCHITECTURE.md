@@ -94,11 +94,11 @@ Platinum (₧) and dilithium (♦) follow the same pattern. The score shows top-
 - **Definitions:** `src/upgrades.json`; see `UPGRADE.md`.
 - **Reading values:** `_getUpgradeValue(id)` returns the value for the current tier.
 - **State:** `_upgradeState` (id → tier), `_revealedDoors`, `_paidDoors` and `_lifePurchases` persist across levels and reset only in `_resetGame`.
-- **Firing:** holding Space auto-fires once per `rechargeCooldown`. `_fireTimer` advances every frame and starts at 999 so the first shot is immediate; after a shot it keeps at most one frame of overshoot so held fire has an even cadence. A tap during the cooldown sets `_fireBuffer` (`BULLET.fireBuffer` s), so it fires as soon as the cooldown ends instead of being lost.
+- **Firing:** holding Space auto-fires once per `rechargeCooldown`. `_fireTimer` advances every frame and starts at 999 so the first shot is immediate; after a shot it keeps at most one frame of overshoot so held fire has an even cadence. A tap during the cooldown sets `_fireBuffer` (`BULLET.fireBuffer` s), so it fires as soon as the cooldown ends instead of being lost. Each shot adds heat; an overheated cannon can't fire until it has cooled (`src/heat.js`, see UPGRADE.md).
 
 ## Entities
 
-**Where the code lives.** `Game` (`game.js`) is built from seven mixins: `withWalls` (`walls.js`), `withBrood` (`brood.js`), `withShipShield` (`ship-shield.js`), `withStation` (`station.js`), `withSave` (`save.js`), `withRewind` (`rewind.js`) and `withEffects` (`effects.js`). Their methods run on the same object and share its state; the split only keeps the files readable.
+**Where the code lives.** `Game` (`game.js`) is built from these mixins: `withWalls` (`walls.js`), `withBrood` (`brood.js`), `withShipShield` (`ship-shield.js`), `withHeat` (`heat.js`), `withStation` (`station.js`), `withSave` (`save.js`), `withRewind` (`rewind.js`) and `withEffects` (`effects.js`). Their methods run on the same object and share its state; the split only keeps the files readable.
 
 **Resetting.** `_clearField()` is the one place per-level state is initialised. `_resetGame` (which the constructor also uses), `_advanceLevel` and GAME OVER all call it; GAME OVER passes `keepBackdrop` so the rocks, black holes and clouds keep drifting behind the text.
 
