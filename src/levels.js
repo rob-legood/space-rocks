@@ -140,7 +140,11 @@ export const LEVELS = [
   {
     id: 3,
     title: 'Level 3: The Paperwork',
-    spawn: [{ type: 'massive', count: 2 }, { type: 'large', count: 1 }],
+    spawn: [
+      { type: 'massive', count: 2 },
+      { type: 'large', count: 1 },
+      { type: 'enemy', count: 1, speed: 50, shotInterval: 1.5, minSpawnTime: 8, maxSpawnTime: 8, hp: 1 }, // the first ship of the campaign
+    ],
     storytext: story`
       I spent the night filling out Form 7-J ("Unexplained Currency Emission from Inorganic Bodies"). Space Command requires it in triplicate. One copy must be notarized by an Admiral.
 
@@ -157,13 +161,21 @@ export const LEVELS = [
   {
     id: 4,
     title: 'Level 4: Welcome Aboard the Rusty Lemon',
-    spawn: [{ type: 'massive', count: 2 }, { type: 'large', count: 1 }, { type: 'large', count: 1, minSpawnTime: 10, maxSpawnTime: 14 }],
+    spawn: [
+      { type: 'massive', count: 1 },
+      { type: 'large', count: 1, minSpawnTime: 6, maxSpawnTime: 8 }, // the rest rift in, one at a time
+      { type: 'enemy', count: 1, speed: 55, shotInterval: 1.4, minSpawnTime: 11, maxSpawnTime: 13, hp: 1 },
+      { type: 'massive', count: 1, minSpawnTime: 15, maxSpawnTime: 18 },
+      { type: 'large', count: 1, minSpawnTime: 23, maxSpawnTime: 27 },
+    ],
     storytext: story`
       Quick note from Engineering: your ship has been officially renamed.
 
       They're calling it "The Rusty Lemon." I'm told the name was chosen democratically, in a vote you weren't invited to. I'm sorry. On the bright side, the dock crew painted it on the hull for free. The N is backwards. They were very drunk.
 
-      Four rocks inbound, formation loose. Science team thinks they're being shepherded — like, by something with intent. Dr. Penn is drawing diagrams on the cafeteria wall. With mustard. I don't love where this is going.
+      About that ship yesterday. The one that shot at you. It didn't answer our hails, and it isn't one of ours. Engineering measured it off your flight recorder, and it's too small to carry a warp drive. It's barely big enough to carry a sandwich. So it didn't warp in on its own. Something bigger dropped it off.
+
+      Four rocks inbound today, one after another, like they're taking turns. There's another of those little ships in with them. Science team thinks the rocks are being shepherded — like, by something with intent. Dr. Penn is drawing diagrams on the cafeteria wall. With mustard. I don't love where this is going.
     `,
   },
 
@@ -177,7 +189,7 @@ export const LEVELS = [
     storytext: story`
       Captain. We have eyes on it.
 
-      There's a SHIP out there, and it's herding asteroids toward us. Like a cosmic cowboy. A cosmic cowboy with a mortgage.
+      There's a BIG ship out there, and it's herding asteroids toward us. Like a cosmic cowboy. A cosmic cowboy with a mortgage.
 
       We're calling it "The Wrangler," because sensors say it's dragging space rocks around on ropes. Take it out. Try not to die. The crew has stopped taking bets — apparently the odds got "uncomfortable."
     `,

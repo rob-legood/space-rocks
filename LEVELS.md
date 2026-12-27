@@ -349,8 +349,8 @@ A scratch level for testing new entities and combinations. Its contents change o
 |-------|---------------------------------|-------------------------------------------------------------------------------------|
 | 1     | First Contact                   | 1 massive                                                                           |
 | 2     | Of Coins and Concerns           | 1 massive · 1 large (rifts in at 8–12 s)                                            |
-| 3     | The Paperwork                   | 2 massive · 1 large                                                                 |
-| 4     | Welcome Aboard the Rusty Lemon  | 2 massive · 2 large (1 rifts in at 10–14 s)                                         |
+| 3     | The Paperwork                   | 2 massive · 1 large · 1 enemy (hp 1, spawns at 8 s)                                 |
+| 4     | Welcome Aboard the Rusty Lemon  | 2 massive · 2 large (one massive at the start; the rest rift in: large 6–8 s, massive 15–18 s, large 23–27 s) · 1 enemy (hp 1, spawns 11–13 s) |
 | 5     | The Wrangler                    | 4 small · **Wrangler** with a herd of 3 large (hp 50, size 60, spawns 3–5 s, drops 25–35 coins + 2–4 ₧) |
 | 6     | Salvage Rights                  | 3 large (1 rifts in at 12–18 s) · 4 salvage                                         |
 | 7     | Distress Becomes You            | 1 beacon (wave: 3 enemies, hp 1) · 2 large                                          |
@@ -359,7 +359,8 @@ A scratch level for testing new entities and combinations. Its contents change o
 | 10    | The Hollow                      | 2 fragile · 2 large · **Hollow** (hp 40, size 100, spawns 5–8 s, drops 30–40 coins + 4–8 ₧ + 1–2 ♦) |
 
 **Notes:**
-- L1–L4 open on massive asteroids (5 hits → 2 large): one on L1–L2, two on L3–L4.
+- L1–L4 open on massive asteroids (5 hits → 2 large): one on L1–L2, two on L3. L4 has two as well, but its four rocks arrive one at a time.
+- L3 has the campaign's first enemy ship. L4's story text says it was too small to warp in on its own, so something bigger dropped it off, which leads to the Wrangler on L5.
 - L1–L2 are flown on a slower ship: THRUSTERS and WEAPONS open before L2 for §1 each, and L2's story text points to them. L1's warns that the laser overheats, and L3's introduces the HEAT SINK and COOLANT doors (UPGRADE.md).
 - L2 introduces delayed arrivals: its large rock tears in through a rift partway through. L3's story text reacts to it ("Space tore open like a cheap zipper and threw it at you").
 - From L4 on, rifts keep coming: about one level in two (boss levels aside) has a rock or two that tear in partway through, usually one of the level's own rocks held back rather than an extra. The exceptions add to the field: L11's quiet breaks with a third large rock at 15–20 s, and both of L29's fragile rocks rift in early, as part of the setup.
