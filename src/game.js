@@ -39,7 +39,7 @@ import {
   playCoinDrain, playDebtStamp, playDebtTick, startThrust, stopThrust,
   playRewindLock, playRewindTick, playRegrown, playMulliganOpen, playMulliganDestroy,
   playMulliganBurnout, playMulliganFizzle,
-  playDoorsClose, playStoneKnock, playScreech, playBell, playHymnNote, playSermon, playOrganOpen, playEyeOpen, playWince, playOrder, playChildFree, playPulpitShield,
+  playDoorsClose, playStoneKnock, playScreech, playBell, playHymnNote, playSermon, playOrganOpen, playEyeOpen, playWince, playOrder, playChildFree, playLastLight, playPulpitShield,
 } from './audio.js';
 import { playMusic, stopMusic, setMusicLevel, hasTrack, musicClock, currentMusic } from './music.js';
 import { withStation, LAUNCH_DOOR } from './station.js';
@@ -81,6 +81,7 @@ const BOSS_SOUNDS = {
   eyeOpen:     playEyeOpen,
   order:       playOrder,
   childFree:   playChildFree,
+  lastLight:   playLastLight,
   wince:       playWince,
   riftOpen:    playRiftOpen,
   warpIn:      playWarpIn,
@@ -1354,6 +1355,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
   _spawnHostile(type, x, y, entry) {
     const h = this._buildHostile(type, x, y, entry);
     if (h && entry.owner) h.owner = entry.owner; // bought by a boss (the Officer's contractors)
+    if (h && entry.quarry) h.quarry = entry.quarry; // a drone after something other than the ship
     if (h) h.shield = Shield.fromSpec(entry.shield, type === 'enemy' ? ENEMY.shieldPreset : SHIELD.defaultPreset);
     return h;
   }
@@ -1855,9 +1857,10 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
     }
   }
 
-  // The boss the HP bar follows: a framework boss, else the doppel Original.
+  // What the HP bar follows: a framework boss (or its barTarget), else the doppel Original.
   _bossBarTarget() {
-    return this._bosses.find(b => !b.lurking && !b.freed) ?? this._doppels.find(d => d.boss) ?? null;
+    const boss = this._bosses.find(b => !b.lurking && !b.freed);
+    return boss?.barTarget ?? boss ?? this._doppels.find(d => d.boss) ?? null;
   }
 
   // HP bar: fades in and fills on arrival, a white chip trails each loss, fades out
@@ -2183,7 +2186,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
   _updateDevTools() {
     if (this.input.consumeDevToggle()) this._devMode = !this._devMode;
 
-    const devW = this.input.consumeDevWormhole();
+    const devX = this.input.consumeDevWormhole();
     const devG = this.input.consumeDevCoin();
     const devT = this.input.consumeDevBucks();
     const devZero = this.input.consumeDevSandbox();
@@ -2211,7 +2214,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
     if (devT) this._score += 1000;
     if (devK && this._state === 'playing' && !this._paused) this._devDamageBoss();
 
-    if (devW && this._state === 'playing' && !this._paused) {
+    if (devX && this._state === 'playing' && !this._paused) {
       this.asteroids    = [];
       this._arrivals    = this._arrivals.filter(a => a.landed);
       this._pendingEnemySpawns = this._pendingEnemySpawns.filter(p => !ASTEROID.sizes[p.type]);
@@ -2422,7 +2425,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
       if (shot) { this._enemyBullets.push(shot); playEnemyFire(); }
     }
 
-    for (const d of this._drones) d.update(dt, this.bounds, this.ship.pos);
+    for (const d of this._drones) d.update(dt, this.bounds, (d.quarry ?? this.ship).pos); // the Original's printer sends some after him
 
     // Update stealth enemies; collect shots fired on uncloak.
     for (const s of this._stealth) {
@@ -2514,6 +2517,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
         music:      musicClock,
         shipSafe:   this._invulnTimer > 0,
         fired:      playerFired, // the Original copies it
+        firing:     this.input.fire, // the key is held
         thrustAccel: this._getUpgradeValue('thrustAccel'), // and flies with the player's upgrades
         cooldown,
       };

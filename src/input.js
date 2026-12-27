@@ -129,7 +129,6 @@ export class Input {
       case 'KeyW':
         this.thrust = value;
         if (value) this._upPressed = true;
-        if (value && this.shift) this._devWormholePressed = true;
         break;
       case 'ArrowDown':
       case 'KeyS':
@@ -149,6 +148,9 @@ export class Input {
         break;
       case 'F2':
         if (value) this._devTogglePressed = true;
+        break;
+      case 'KeyX': // not a flying key: Shift may be held for another cheat
+        if (value && this.shift) this._devWormholePressed = true;
         break;
       case 'KeyG':
         if (value && this.shift) this._devCoinPressed = true;

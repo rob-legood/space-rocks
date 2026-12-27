@@ -488,6 +488,12 @@ export function playChildFree() {
   sweep('triangle', 780, 1560, 0.24, 0.08);
 }
 
+export function playLastLight() {
+  // The Original lets go: a soft fifth that sinks and thins out.
+  sweep('sine', 440, 220, 2.6, 0.12);
+  sweep('sine', 660, 330, 3.2, 0.06);
+}
+
 export function playBroodCall() {
   // THE NURSERY: a tear, and small voices coming through it, one over another.
   sweep('sine', 180, 520, 0.3, 0.14);

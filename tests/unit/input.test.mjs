@@ -29,3 +29,12 @@ test('keys work normally after focus returns', () => {
   key('keyup', 'Enter'); // a Space left over from before the blur would keep fire on
   assert.equal(input.fire, false);
 });
+
+test('flying with Shift held never sets off the wormhole cheat', () => {
+  const { input, key } = setup();
+  key('keydown', 'ShiftLeft');
+  for (const code of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']) key('keydown', code);
+  assert.equal(input.consumeDevWormhole(), false);
+  key('keydown', 'KeyX');
+  assert.equal(input.consumeDevWormhole(), true);
+});

@@ -1330,6 +1330,12 @@ export const BOSS = {
         chen:   { printer: 'Loading Captain Chen.', dobbs: 'That\'s how Chen used to fly. Head down, straight at it. It KEPT them, Captain.' },
         lopez:  { printer: 'Loading Captain Lopez.', dobbs: 'Lopez. Always circling. Lopez taught me that one.' },
       },
+      turn:          'Cover me, Captain.',
+      turnCoach:     'He\'s going for the PRINTER! Keep those drones off him!',
+      rammed:        ['Captain. This is not an approved use of the Captain.', 'Please stop. Without me there will be no more of you.'],
+      ramming:       ['Again.', 'Good.'], // his answers
+      printerDies:   'Captain... please... remain...',
+      ending:        ['...quiet. I\'d forgotten quiet.', 'I don\'t want this any more, Captain. No more of us.'],
       healCoach:     'It\'s HEALING him! And it\'s printing more of... you. Shoot the copies, Captain!',
     },
     architect:  { color: '#6fc', music: 'bossArchitect' },
@@ -1911,7 +1917,7 @@ export const INQUISITOR = {
   rebuilt: { min: 4, hp: 1, pace: 0.7 }, // at least this many docked and none loose: +hp each, shots this much closer together
 };
 
-// The Original (src/entities/bosses/original.js), a PROTOTYPE of L40 (the Mirror, the heals and the hunt): only in
+// The Original (src/entities/bosses/original.js), a PROTOTYPE of L40 (the whole fight): only in
 // the dev sandbox so far (FUTURE.md has the whole fight). Taunts: BOSS.roster.original.
 export const ORIGINAL = {
   radius:     11,      // px hitbox: a touch wider than the player's ship, to be kind to the shooter
@@ -2000,7 +2006,7 @@ export const ORIGINAL = {
     rate:  2,          // x the gun's pace
   },
   // Out of hp, he isn't allowed to die: the printer shields him, reels him in and heals him, and
-  // prints weak copies until it's done. Once per entry in `to`; after that he does die (for now).
+  // prints weak copies until it's done. Once per entry in `to`; the last time, he turns on it.
   heal: {
     to:          [1, 0.6],  // fraction of his hp each heal brings back
     reelTime:    1.2,       // s to pull him in; the healing starts after it
@@ -2062,6 +2068,47 @@ export const ORIGINAL = {
     bedScale:  1.5,    // the outline on the print bed
   },
   coachDelay: 1.5,     // s after he arrives
+  // After the second heal he turns on the printer (original-finale.js): three rams break it.
+  turn: {
+    rams:       3,
+    tear:       2.4,   // s straining before the tether tears out
+    from:       310,   // px out from the printer that he starts each run
+    swing:      0.8,   // rad round from where the last one ended
+    near:       22,    // px: close enough to the start
+    speed:      240,   // px/s getting there
+    backMax:    2.6,   // s, however far he's got
+    settle:     0.02,  // fraction of a change of speed left after 1 s
+    turnRate:   7,     // per s
+    aim:        0.7,   // s lining up
+    accel:      620,   // px/s²
+    maxSpeed:   460,   // px/s
+    recoil:     230,   // px/s off the printer
+    recoilTime: 0.7,   // s
+    knock:      240,   // px/s when a drone or rock hits him
+    knockTime:  0.9,   // s
+    knockGrace: 1.2,   // s before he can be knocked again
+    maxKnocks:  2,     // per ram, so he always gets there
+    drag:       0.25,  // velocity kept per second while knocked back
+    shake:      10,    // px
+    reply:      3.2,   // s after a ram that he answers the printer
+    crackColor: '#fff',
+    drones: { first: 0.8, every: 2, max: 6, spread: 0.7, playerEvery: 3 }, // every 3rd goes for the player
+  },
+  ending: {
+    smash:      2.0,   // s of blasts before the printer goes
+    blastEvery: 0.13,
+    shake:      18,    // px
+    drag:       0.4,   // velocity kept per second
+    crawl:      14,    // px/s he never slows below
+    spin:       0.35,  // rad/s
+    sparkEvery: 0.8,   // s
+    lines:      [2.5, 7], // s after the printer goes that he speaks
+    shieldDown: 11.5,  // s after it goes that he lets the shield down
+    wait:       12,    // s his ship lasts if nobody shoots
+    fade:       3.5,   // s
+    lightColor: '#fff',
+    lightRadius: 60,   // px
+  },
 };
 
 // Spare boss (src/entities/bosses/jailer.js), not in the campaign: the first version of the

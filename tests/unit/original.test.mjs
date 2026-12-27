@@ -194,22 +194,104 @@ test('Original: the ship bounces off the printer and off him at the edge', () =>
   near(w.ship.vel.x, -ORIGINAL.mirror.shove);
 });
 
-test('Original: after the last heal he dies, and his rocks and copies go too', () => {
+// Into the turn: both heals done, the tether torn out.
+function turning() {
   const w = world();
-  for (const frac of ORIGINAL.heal.to) {
+  for (const _ of ORIGINAL.heal.to) {
     w.boss.hit(999, { force: true });
     w.step(ORIGINAL.heal.reelTime + ORIGINAL.heal.time + 0.1);
-    near(w.boss.hp, 80 * frac);
   }
-  const copy = { owner: w.boss };
-  w.ctx.doppels = [copy, {}];
+  assert.equal(w.boss.state, 'turn');
+  w.step(ORIGINAL.turn.tear);
+  w.events.length = 0;
+  return w;
+}
+// ... and to the end of it, with the printer gone and him talking.
+function quiet() {
+  const w = turning();
+  for (let i = 0; i < ORIGINAL.turn.rams; i++) w.boss.barTarget.hit();
+  w.step(ORIGINAL.ending.smash + 0.1);
+  assert.equal(w.boss.state, 'adrift');
+  return w;
+}
+const said = (w, text) => w.events.some(e => e.type === 'taunt' && e.text === text);
+
+test('Original: after the last heal he rams the printer to pieces, shielded all the way', () => {
+  const w = turning();
+  assert.equal(w.boss.barTarget.title, BOSS.roster.original.printerPrefix);
+  let seconds = 0;
+  while (w.boss.state === 'turn' && seconds < 40) {
+    w.step(0.5);
+    seconds += 0.5;
+    assert.equal(w.boss.hit(99, { force: true }).blocked, true);
+  }
+  assert.equal(w.boss.state, 'smash');
+  assert.ok(seconds > 8 && seconds < 20, `${seconds} s`);
+  assert.ok(w.events.some(e => e.type === 'spawnHostile' && e.kind === 'drone' && e.entry.quarry === w.boss));
+});
+
+test('Original: a drone knocks him off his run, but only so often', () => {
+  const w = turning();
+  const T = ORIGINAL.turn;
+  for (let i = 0; i < T.maxKnocks + 1; i++) {
+    const drone = { pos: { ...w.boss.pos }, radius: 8, hp: 1, owner: w.boss };
+    w.ctx.drones = [drone];
+    w.step(1 / 60);
+    assert.equal(drone.hp, 0);
+    assert.equal(w.boss._run.phase === 'knocked', i < T.maxKnocks, `hit ${i}`);
+    w.ctx.drones = [];
+    w.step(T.knockGrace + 0.05);
+  }
+});
+
+test('Original: when the printer goes, everything it made goes, and the loot is its own', () => {
+  const w = turning();
+  const drone = { owner: w.boss, pos: { x: 0, y: 0 }, radius: 8, hp: 1 }, rock = new Asteroid(50, 850, 'large');
+  const shot = { pos: { x: 100, y: 100 }, radius: 2, dead: false };
+  w.ctx.drones = [drone]; w.ctx.asteroids = [rock]; w.ctx.enemyBullets = [shot];
   w.step(1 / 60);
-  assert.ok(w.events.some(e => e.type === 'spawnAsteroid'));
-  w.boss.hit(999, { force: true });
+  w.ctx.asteroids = [rock];
+  for (let i = 0; i < ORIGINAL.turn.rams; i++) w.boss.barTarget.hit();
+  assert.equal(w.boss.freed, true);
+  w.step(ORIGINAL.ending.smash + 0.1);
+  assert.deepEqual(w.events.find(e => e.type === 'dismissHostiles').hostiles, [drone]);
+  assert.deepEqual(w.events.find(e => e.type === 'crumbleAsteroids').rocks, [rock]);
+  assert.equal(shot.dead, true);
+  assert.equal(w.events.filter(e => e.type === 'loot').length, 1);
+});
+
+test('Original: he lets the shield down when he has finished talking, and one shot ends it', () => {
+  const w = quiet();
+  assert.equal(w.boss.hit(5).blocked, true);
+  w.step(ORIGINAL.ending.shieldDown);
+  for (const line of BOSS.roster.original.ending) assert.ok(said(w, line), line);
+  assert.equal(w.boss.state, 'plea');
+  w.boss.hit(1);
+  assert.equal(w.boss.state, 'last');
+  w.step(ORIGINAL.ending.fade + 0.1);
+  assert.ok(said(w, BOSS.roster.original.defeat));
+  assert.equal(w.boss.finished, true);
+  assert.equal(w.boss.peaceful, true);
+});
+
+test('Original: a fire key held since the fight does not end it', () => {
+  const w = quiet();
+  const old = { pos: { x: 100, y: 100 }, radius: 2, dead: false };
+  w.ctx.firing = true;
+  w.step(ORIGINAL.ending.shieldDown + 1);
+  assert.equal(w.boss.state, 'plea');
+  assert.equal(w.boss.vulnerable, false);
+  w.ctx.bullets = [old];
+  w.ctx.firing = false;
   w.step(1 / 60);
-  assert.equal(w.boss.dying, true);
-  assert.deepEqual(w.events.find(e => e.type === 'dismissHostiles').hostiles, [copy]);
-  assert.ok(w.events.find(e => e.type === 'crumbleAsteroids').rocks.length > 0);
+  assert.deepEqual([w.boss.vulnerable, old.dead], [true, true]);
+});
+
+test('Original: left alone, he goes by himself', () => {
+  const w = quiet();
+  w.step(ORIGINAL.ending.shieldDown + ORIGINAL.ending.wait + 0.2);
+  assert.equal(w.boss.state, 'last');
+  assert.ok(said(w, BOSS.roster.original.defeat));
 });
 
 // Into Life 2, with the first heal done.

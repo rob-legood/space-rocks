@@ -57,7 +57,7 @@ src/
                    comet, blackhole, plasmacloud, civilian, wormhole, starfield, doppel, mulligan,
                    salvage, beacon, shield (a component others wear), child (a freed drone's looks),
                    boss (shared boss framework), bosses/ (per-boss classes + registry; cathedral.js is the Inquisitor's scenery,
-                   jailer.js a spare boss; queen-leash.js is the end of the Queen's fight, queen-art.js her teeth)
+                   jailer.js a spare boss; queen-leash.js is the end of the Queen's fight, queen-art.js her teeth; original-finale.js is the end of the Original's)
   utils/           vector.js, canvas.js (drawPolygon, drawAtWrappedPositions, wrap), collision.js, walls.js (bounceOffWalls),
                    save-data.js (checks a stored save), story.js (the story`` tag for level text)
 scripts/           check-levels.mjs, level-data.mjs, screenshot.mjs
@@ -70,6 +70,6 @@ tests/             unit/*.test.mjs (node:test), smoke.mjs, harness.mjs (Playwrig
 - `LEVELS.md`: level schema, spawn options per type, all 50 levels. Update it when levels or spawn types change.
 - `UPGRADE.md`: the upgrade system and the tier tables. Update it when upgrades change.
 - `SONGS.md`: the music system and every track. Update it when tracks change.
-- `DEVTOOLS.md`: the Shift+0 dev sandbox and the dev-mode cheat keys (F2, then Shift+W/G/T). Update it when you add a dev key.
+- `DEVTOOLS.md`: the Shift+0 dev sandbox and the dev-mode cheat keys (F2, then Shift+X/G/T). Update it when you add a dev key.
 - `STORY.md`: open review notes on the campaign story text. Remove notes as they're fixed or rejected.
 - `FUTURE.md`: the backlog. Remove items as they're implemented.

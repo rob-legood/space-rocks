@@ -1,12 +1,13 @@
 import { ORIGINAL, BOSS, SHIP, BULLET, DOPPEL } from '../../config.js';
 import { Boss } from '../boss.js';
+import { withFinale } from './original-finale.js';
 import { Asteroid } from '../asteroid.js';
 import { Ship, SHIP_SHAPE, FLAME_SHAPE } from '../ship.js';
 import { drawPolygon, wrap } from '../../utils/canvas.js';
 import { circlesOverlap, wrappedDelta } from '../../utils/collision.js';
 
-// The Original: PROTOTYPE of L40, as far as Life 2 (dev sandbox only; the whole fight is
-// planned in FUTURE.md). The printer stands in the middle of the arena and flies him down a
+// The Original: PROTOTYPE of L40's fight (dev sandbox only; what's left to do is in
+// FUTURE.md). The printer stands in the middle of the arena and flies him down a
 // cable with the player's own moves, so he is always at the player's position reflected through
 // it, facing the opposite way and shooting when they shoot. Any shot aimed to hit him has a twin
 // that hits the player, so the way to hurt him is to steer him into a rock. States:
@@ -17,7 +18,8 @@ import { circlesOverlap, wrappedDelta } from '../../utils/collision.js';
 //   heal     out of hp: shielded and held by the printer while it heals him and prints copies
 //   hunt     after a heal: the printer flies him with a captain's tactics (ORIGINAL.hunt.order).
 //            Shooting through the cable drops the signal, and he tumbles
-export class Original extends Boss {
+// After the second heal he turns on the printer: original-finale.js has those states.
+export class Original extends withFinale(Boss) {
   constructor(x, y, opts) {
     super(x, y, opts);
     this.roster = BOSS.roster.original;
@@ -71,6 +73,7 @@ export class Original extends Boss {
   }
 
   get healing() { return this.state === 'heal'; }
+  get shielded() { return this.healing || this.state === 'turn' || this.state === 'smash' || this.state === 'adrift'; }
 
   get profile() { return ORIGINAL.hunt.order[this._profile] ?? null; }
   get cableOpen() { return this.state === 'hunt' && this._signalRest <= 0; }
@@ -79,16 +82,16 @@ export class Original extends Boss {
 
   // Nothing gets through the printer's shield, not even the dev damage key.
   hit(damage, opts) {
-    return this.healing ? { dead: false, blocked: true } : super.hit(damage, opts);
+    return this.shielded ? { dead: false, blocked: true } : super.hit(damage, opts);
   }
 
   overlaps(obj, bounds) {
-    return circlesOverlap(obj, { pos: this.pos, radius: this.healing ? ORIGINAL.heal.shield : this.radius }, bounds);
+    return circlesOverlap(obj, { pos: this.pos, radius: this.shielded ? ORIGINAL.heal.shield : this.radius }, bounds);
   }
 
   _startDying() {
     if (this._heals < ORIGINAL.heal.to.length) this._startHeal();
-    else super._startDying();
+    else this._farewell();
   }
 
   update(dt, bounds, ctx = {}) {
@@ -110,6 +113,13 @@ export class Original extends Boss {
     this._safe = !!ctx.shipSafe;
     this._coachTick(dt);
     this._linesTick(dt);
+    if (this.inFinale) {
+      this._printerTick(bounds, ctx);
+      this._gunTick(dt, target, bounds);
+      this._finale(dt, bounds, { ...ctx, bounds });
+      if (target) this._keepApart(target, bounds);
+      return;
+    }
     this._printerTick(bounds, ctx);
     this._cableTick(dt, target, ctx.fired);
     this._signalTick(dt, ctx.bullets);
@@ -228,6 +238,7 @@ export class Original extends Boss {
   // when he's out of hp and the printer wants him back).
   _tetherTick(dt) {
     const T = ORIGINAL.tether;
+    if (this._torn) { this._reach = Math.max(0, this._reach - dt / T.recoil); return; }
     if (this.state !== 'dazed') this._loose = false;
     if (!this._loose) { this._reach = Math.min(1, this._reach + dt / T.snatch); return; }
     const left = this._dazeTime - this._t;
@@ -341,11 +352,12 @@ export class Original extends Boss {
     if (healed < 1) return;
 
     this.thrusting = false;
-    this._takeOff({ quiet: true });
+    if (n === 0) this.emit({ type: 'sfx', name: 'shieldDown' });
+    if (n === 0) this._takeOff({ quiet: true });
+    else this._startTurn();
     if (n === 0) this._lines.push({ t: ORIGINAL.signal.tip, ev: { prefix: R.coachPrefix, text: R.signalTip } });
     this._gun = ORIGINAL.gun.first;
     this._rocksLeft = ORIGINAL.rocks.budget;
-    this.emit({ type: 'sfx', name: 'shieldDown' });
     this.emit({ type: 'taunt', prefix: R.printerPrefix, text: R.healEnd[n] });
   }
 
@@ -610,17 +622,11 @@ export class Original extends Boss {
     this.emit({ type: 'sfx', name: 'warpIn' });
   }
 
-  onDeath() {
-    this.spin = ORIGINAL.daze.spin;
-    this._aim = null;
-    this.emit({ type: 'dismissHostiles', hostiles: this._minions });
-    this.emit({ type: 'crumbleAsteroids', rocks: [...this._made] });
-  }
-
   // --- the printer ----------------------------------------------------------------
 
   // Shots stop at it, and his and the player's wipe each other out where they meet.
   _printerTick(bounds, { bullets = [], enemyBullets = [] }) {
+    if (this.printer.dead) return;
     const mine = enemyBullets.filter(b => b.mirrored && !b.dead);
     for (const b of enemyBullets) if (!b.fromPrinter && circlesOverlap(b, this.printer, bounds)) b.dead = true;
     for (const b of bullets) {
@@ -660,9 +666,9 @@ export class Original extends Boss {
       return true;
     };
     const P = ORIGINAL.printer, M = ORIGINAL.mirror;
-    if (push(this.printer.pos, P.radius + ship.radius, P.bounce) ||
+    if ((!this.printer.dead && push(this.printer.pos, P.radius + ship.radius, P.bounce)) ||
         (this.state === 'mirror' && push(this.pos, M.shoveRange, M.shove)) ||
-        (this.healing && push(this.pos, ORIGINAL.heal.shield + ship.radius, ORIGINAL.heal.shove))) {
+        (this.shielded && push(this.pos, ORIGINAL.heal.shield + ship.radius, ORIGINAL.heal.shove))) {
       this.emit({ type: 'sfx', name: 'bounce' });
     }
   }
@@ -703,7 +709,7 @@ export class Original extends Boss {
   // It leaves the shooting to the copies while it heals him.
   _gunTick(dt, ship, bounds) {
     const G = ORIGINAL.gun, life = this._heals;
-    if (this.healing || this._loose) return; // the drones and copies do the work
+    if (this.healing || this._loose || (this.inFinale && !(this.state === 'turn' && this._torn))) return; // the drones and copies do the work
     if (this._aim) {
       this._aim.t += dt;
       if (this._aim.t < G.warn) return;
@@ -756,6 +762,7 @@ export class Original extends Boss {
   }
 
   drawBackdrop(ctx) {
+    if (this.printer.dead) return;
     const P = ORIGINAL.printer, C = ORIGINAL.cable;
     const { pos, radius, arm } = this.printer;
     ctx.save();
@@ -855,6 +862,8 @@ export class Original extends Boss {
       ctx.stroke();
     }
     ctx.strokeStyle = P.armColor;
+    this._drawCracks(ctx);
+    ctx.strokeStyle = P.armColor;
     const print = this.copyStage?.print ?? null;
     if (print !== null) this._drawPrint(ctx, print);
     else drawPolygon(ctx, SHIP_SHAPE, { x: 0, y: 0, angle: -Math.PI / 2 });
@@ -891,7 +900,11 @@ export class Original extends Boss {
   // --- him ------------------------------------------------------------------------
 
   drawBody(ctx, x, y) {
-    if (this.healing) {
+    if (this.state === 'last') {
+      this._drawLastLight(ctx, x, y);
+      ctx.globalAlpha *= this.lastLight; // Boss.draw restores it
+    }
+    if (this.shielded) {
       const H = ORIGINAL.heal;
       ctx.save();
       ctx.strokeStyle = H.shieldColor;
@@ -914,7 +927,7 @@ export class Original extends Boss {
         ctx.stroke();
       }
       ctx.restore();
-      if (this._heals > 1) {
+      if (this._heals > 1 && (this.healing || this.tearing)) {
         x += (Math.random() * 2 - 1) * H.strain;
         y += (Math.random() * 2 - 1) * H.strain;
       }
