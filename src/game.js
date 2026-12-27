@@ -1,4 +1,4 @@
-import { LOOP, CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, WARP, WORMHOLE, PAUSE, TITLE_MENU, EXPLOSION, SHIP, BULLET, MAGNET, ENEMY, STEALTH, BOMBER, DRONE, DOPPEL, MINE, MULLIGAN, REWIND, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON, SHIELD, BOSS, ARENA, DEV_JUMP, JUICE, ARRIVAL } from './config.js';
+import { LOOP, CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, WARP, WORMHOLE, PAUSE, TITLE_MENU, EXPLOSION, SHIP, BULLET, MAGNET, ENEMY, STEALTH, BOMBER, DRONE, DOPPEL, MINE, MULLIGAN, REWIND, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON, SHIELD, BOSS, ARENA, DEV_JUMP, DEV_HELP, JUICE, ARRIVAL } from './config.js';
 import UPGRADES from './upgrades.json';
 import { version } from '../package.json'; // shown on the title screen; Vite inlines only this field
 import { getLevel, LEVELS } from './levels.js';
@@ -125,6 +125,7 @@ export class Game extends withStation(withRewind(withSave(withTimeline(withPorta
     this._state = 'splash';
 
     this._devMode = false;
+    this._devHelp = false;   // Shift+H: the list of dev keys is up
     this._jumpPicker = null; // Shift+J dev picker: { level, keepRun } while open
 
     this.lastTime = 0;
@@ -427,6 +428,7 @@ export class Game extends withStation(withRewind(withSave(withTimeline(withPorta
     this._saveFailed          = false; // ... or the browser wouldn't store it
     this._fromSave            = false; // continued from the save, which goes at the next launch
     this._jumpPicker          = null;
+    this._devHelp             = false;
     this.ship.radius = SHIP.size * 0.7;
     this._score        = level === 0 ? HUD.sandboxStartBucks : 0;
     this._lives       = HUD.lives;
@@ -597,6 +599,16 @@ export class Game extends withStation(withRewind(withSave(withTimeline(withPorta
     const keepRun = !['splash', 'intro', 'timeline', 'gameover'].includes(this._state);
     const level   = keepRun ? Math.min(this._level + 1, LEVELS.length) : 1;
     this._jumpPicker = { level, keepRun };
+    this._hushForDevPanel();
+  }
+
+  _closeJumpPicker() {
+    this._jumpPicker = null;
+    this._endDevPanel();
+  }
+
+  // A dev panel (the picker, the key list) freezes whatever is under it.
+  _hushForDevPanel() {
     stopThrust();
     stopSalvageHum();
     this._wasThrusting = false;
@@ -604,10 +616,58 @@ export class Game extends withStation(withRewind(withSave(withTimeline(withPorta
     playMenuNav();
   }
 
-  _closeJumpPicker() {
-    this._jumpPicker = null;
+  _endDevPanel() {
     this._fireBuffer = 0;
     setMusicLevel(this._paused ? PAUSE.musicLevel : 1);
+  }
+
+  // Shift+H opens and closes the list of dev keys, over anything but the picker.
+  _toggleDevHelp() {
+    this._devHelp = !this._devHelp;
+    if (this._devHelp) this._hushForDevPanel();
+    else { this._endDevPanel(); playMenuNav(); }
+  }
+
+  _updateDevHelp(pausePressed) {
+    this.input.consumeUp();
+    this.input.consumeDown();
+    this.input.consumeFire();
+    if (pausePressed) this._toggleDevHelp();
+  }
+
+  _renderDevHelp(ctx) {
+    const H = DEV_HELP;
+    const J = DEV_JUMP;
+    const height = H.titleHeight + H.keys.length * H.rowHeight + H.hintHeight;
+    const cx  = CANVAS.width / 2;
+    const x   = cx - H.panelWidth / 2;
+    const top = (CANVAS.height - height) / 2;
+    ctx.save();
+    ctx.fillStyle = J.dimColor;
+    ctx.fillRect(0, 0, CANVAS.width, CANVAS.height);
+    ctx.fillStyle   = J.panelFill;
+    ctx.strokeStyle = J.panelStroke;
+    ctx.lineWidth   = CANVAS.lineWidth;
+    ctx.fillRect(x, top, H.panelWidth, height);
+    ctx.strokeRect(x, top, H.panelWidth, height);
+    ctx.textBaseline = 'middle';
+    ctx.textAlign    = 'center';
+    ctx.font      = J.titleFont;
+    ctx.fillStyle = J.titleColor;
+    ctx.fillText(H.title, cx, top + H.titleHeight / 2);
+    ctx.font      = J.hintFont;
+    ctx.fillStyle = J.hintColor;
+    ctx.fillText(H.hint, cx, top + height - H.hintHeight / 2);
+    ctx.textAlign = 'left';
+    ctx.font      = H.rowFont;
+    H.keys.forEach(({ key, does }, i) => {
+      const y = top + H.titleHeight + (i + 0.5) * H.rowHeight;
+      ctx.fillStyle = H.keyColor;
+      ctx.fillText(key, x + H.pad, y);
+      ctx.fillStyle = H.doesColor;
+      ctx.fillText(does, x + H.pad + H.keyWidth, y);
+    });
+    ctx.restore();
   }
 
   _updateJumpPicker(pausePressed, leftPressed, rightPressed) {
@@ -1000,7 +1060,7 @@ export class Game extends withStation(withRewind(withSave(withTimeline(withPorta
     ctx.textBaseline = 'top';
     ctx.font = HUD.devTagFont;
     ctx.fillStyle = HUD.devTagColor;
-    ctx.fillText('[DEV]', CANVAS.width / 2, y);
+    ctx.fillText(this._state === 'splash' ? `[DEV]  ${DEV_HELP.tagHint}` : '[DEV]', CANVAS.width / 2, y);
     ctx.restore();
   }
 
@@ -2253,10 +2313,11 @@ export class Game extends withStation(withRewind(withSave(withTimeline(withPorta
     const devK = this.input.consumeDevBoss();
     const devJ = this.input.consumeDevJump();
     const devU = this.input.consumeDevUnlocks();
+    const devH = this.input.consumeDevHelp();
 
     // Shift+0 on the splash screen: new game in the LEVEL_ZERO dev sandbox.
     // Works without F2 so testing a new entity is one key press away.
-    if (devZero && this._state === 'splash') {
+    if (devZero && this._state === 'splash' && !this._devHelp) {
       playMenuSelect();
       this._resetGame(0);
       this._startStation();
@@ -2264,10 +2325,13 @@ export class Game extends withStation(withRewind(withSave(withTimeline(withPorta
     }
 
     if (!this._devMode) {
-      if (this._jumpPicker) this._closeJumpPicker(); // F2 turned off with the picker up
+      if (this._jumpPicker) this._closeJumpPicker(); // F2 turned off with a panel up
+      if (this._devHelp) this._toggleDevHelp();
       return;
     }
 
+    if (devH && !this._jumpPicker) { this._toggleDevHelp(); return; }
+    if (this._devHelp) return; // modal, like the picker
     if (devJ && !this._jumpPicker) { this._openJumpPicker(); return; }
     if (this._jumpPicker) return; // the picker is modal
 
@@ -2295,6 +2359,7 @@ export class Game extends withStation(withRewind(withSave(withTimeline(withPorta
     const pausePressed = this.input.consumePause();
     const leftPressed  = this.input.consumeLeft();
     const rightPressed = this.input.consumeRight();
+    if (this._devHelp) { this._updateDevHelp(pausePressed); return; }
     if (this._jumpPicker) { this._updateJumpPicker(pausePressed, leftPressed, rightPressed); return; }
     if (this._paused) { this._updatePause(pausePressed); return; }
     // At the station, Esc cancels a pending door unlock instead of pausing.
@@ -3048,6 +3113,7 @@ export class Game extends withStation(withRewind(withSave(withTimeline(withPorta
     this._renderScene();
     if (this._paused) this._renderPause(this.ctx);
     if (this._jumpPicker) this._renderJumpPicker(this.ctx);
+    if (this._devHelp) this._renderDevHelp(this.ctx);
   }
 
   _renderScene() {

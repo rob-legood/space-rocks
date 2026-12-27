@@ -75,6 +75,6 @@ tests/             unit/*.test.mjs (node:test), smoke.mjs, harness.mjs (Playwrig
 - `LEVELS.md`: level schema, spawn options per type, all 50 levels. Update it when levels or spawn types change.
 - `UPGRADE.md`: the upgrade system and the tier tables. Update it when upgrades change.
 - `SONGS.md`: the music system and every track. Update it when tracks change.
-- `DEVTOOLS.md`: the Shift+0 dev sandbox and the dev-mode cheat keys (F2, then Shift+X/G/T/U). Update it when you add a dev key.
+- `DEVTOOLS.md`: the Shift+0 dev sandbox and the dev-mode cheat keys (F2, then Shift+H lists them all on screen). When you add a dev key, add it here and to that pop-up list, `DEV_HELP.keys` in `src/config.js` (a unit test fails if it's missing there).
 - `STORY.md`: open review notes on the campaign story text. Remove notes as they're fixed or rejected.
 - `FUTURE.md`: the backlog. Remove items as they're implemented.

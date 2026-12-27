@@ -1,7 +1,9 @@
 // Unit tests for src/input.js. Run with `npm run test:unit`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { Input } from '../../src/input.js';
+import { DEV_HELP } from '../../src/config.js';
 
 // Input listens on `window`; a bare EventTarget stands in for it.
 function setup() {
@@ -37,4 +39,13 @@ test('flying with Shift held never sets off the wormhole cheat', () => {
   assert.equal(input.consumeDevWormhole(), false);
   key('keydown', 'KeyX');
   assert.equal(input.consumeDevWormhole(), true);
+});
+
+test('dev keys: the Shift+H list has every key input.js reads with Shift, and no others', () => {
+  const source = readFileSync(new URL('../../src/input.js', import.meta.url), 'utf8');
+  const read = [...source.matchAll(/case '(\w+)':(?:(?!case '|break;)[\s\S])*?this\._dev\w+Pressed = true/g)].map((m) => m[1]);
+  assert.ok(read.length >= 9, `only found ${read}`);
+  const listed = DEV_HELP.keys.map((k) => k.code);
+  const same = { Numpad0: 'Digit0' }; // a second key for the same command
+  assert.deepEqual([...new Set(read.map((c) => same[c] ?? c))].sort(), [...listed].sort());
 });

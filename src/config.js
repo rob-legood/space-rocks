@@ -2941,6 +2941,34 @@ export const PAUSE = {
   hint:          '↑ ↓  NAVIGATE     SPACE/ENTER  SELECT     ESC  RESUME',
 };
 
+// Dev-Tools (F2) Shift+H: every dev key, on one screen. A new dev key must be added to `keys`;
+// a unit test compares them with the Shift keys src/input.js reads. The panel is DEV_JUMP's.
+export const DEV_HELP = {
+  title: 'DEV KEYS',
+  keys: [ // code: the KeyboardEvent code in input.js
+    { code: 'F2',     key: 'F2',      does: 'Dev mode on / off' },
+    { code: 'KeyH',   key: 'SHIFT+H', does: 'This list' },
+    { code: 'KeyJ',   key: 'SHIFT+J', does: 'Jump to any level' },
+    { code: 'KeyX',   key: 'SHIFT+X', does: 'Clear the level: open the exit wormhole (in flight)' },
+    { code: 'KeyK',   key: 'SHIFT+K', does: 'Boss loses 10% hp, or skip to a checkpoint (in flight)' },
+    { code: 'KeyG',   key: 'SHIFT+G', does: 'Add §1' },
+    { code: 'KeyT',   key: 'SHIFT+T', does: 'Add §1000' },
+    { code: 'KeyU',   key: 'SHIFT+U', does: 'Forget doors kept from earlier runs (title screen)' },
+    { code: 'Digit0', key: 'SHIFT+0', does: 'Dev sandbox, dev mode or not (title screen)' },
+  ],
+  hint:        'SHIFT+H or ESC  CLOSE',
+  tagHint:     'SHIFT+H: ALL KEYS',   // beside the [DEV] tag on the title screen
+  panelWidth:  640,
+  pad:         36,                    // px from the panel's edges to the text
+  titleHeight: 60,                    // px from the panel's top to the first row
+  rowHeight:   30,
+  hintHeight:  50,                    // px under the last row
+  keyWidth:    100,                   // px from the keys to what they do
+  rowFont:     '15px "Courier New", monospace',
+  keyColor:    '#0f0',
+  doesColor:   '#fff',
+};
+
 // Dev-Tools (F2) Shift+J: the JUMP TO picker. Pick a level and land at its space dock.
 // Mid-run the score, lives and upgrades carry over; from the title, intro or game
 // over it starts a fresh run on that level (like ?level=N).

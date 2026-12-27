@@ -592,6 +592,27 @@ try {
       }
     }));
 
+    await check('Shift+H: lists the dev keys and freezes what is under it', () => page.evaluate(() => {
+      const g = window.__game;
+      const devMode = g._devMode;
+      const press = (flag) => { g.input[flag] = true; g.update(1 / 60); g.render(); };
+      try {
+        g._devMode = false; press('_devHelpPressed');
+        if (g._devHelp) return 'it opened without dev mode';
+        g._devMode = true; g._resetGame(3); g._state = 'playing';
+        press('_devHelpPressed');
+        const at = JSON.stringify(g.asteroids.map((a) => a.pos));
+        press('_devBucksPressed');
+        if (!g._devHelp || g._score || JSON.stringify(g.asteroids.map((a) => a.pos)) !== at) return 'the game went on under it';
+        press('_pausePressed');
+        if (g._devHelp || g._paused) return 'Esc did not just close it';
+        press('_devHelpPressed'); press('_devHelpPressed');
+        return g._devHelp ? 'Shift+H did not close it' : null;
+      } finally {
+        g._devMode = devMode; g._resetGame(); g._state = 'splash';
+      }
+    }));
+
     await check('Shift+U: forgets the doors that outlive a run, on the title screen only', () => page.evaluate(async () => {
       const g = window.__game;
       const { TIMELINE, PORTAL } = await import('/src/config.js');

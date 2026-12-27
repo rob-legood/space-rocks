@@ -22,6 +22,7 @@ The dev sandbox (Shift+0) has the door for sale and never stores it, so its firs
 
 Once Dev-Tools mode is activated by pressing F2, the following commands become available. For all commands, press Shift + the letter. Dev mode also shows a `[DEV]` tag at the top of the screen (on the title screen too) and the phase-threshold tick marks on the boss HP bar (hidden in normal play).
 
+H - Help: lists every dev key on screen, over whatever is running, which freezes until Shift+H or Esc closes it. The list is `DEV_HELP.keys` in `src/config.js`: **a new dev key must be added there as well as here** (a unit test fails if it's missing).
 X - immediately spawn the wormhole to the next level
 G - Add one spacebuck to the player total
 T - Add 1000 spacebucks to the player total
