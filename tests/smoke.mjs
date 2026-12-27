@@ -28,6 +28,12 @@ try {
   const sandboxLevel = await page.evaluate(() => window.__game._level);
   if (sandboxLevel !== 0) failures.push(`Shift+0 on splash started level ${sandboxLevel}, expected 0`);
   else console.log('ok    Shift+0 on splash → dev sandbox (level 0)');
+  const bay = await page.evaluate(async () => {
+    const { doors } = (await import('/src/upgrades.json')).default;
+    return { closed: window.__game._bayClosed(), hidden: doors.filter(d => !window.__game._revealedDoors[d.id]).map(d => d.id) };
+  });
+  if (bay.closed || bay.hidden.length) failures.push(`sandbox upgrade bay: closed ${bay.closed}, doors not shown: ${bay.hidden.join(', ')}`);
+  else console.log('ok    dev sandbox: the upgrade bay is open with every door');
   await page.evaluate(() => { window.__game._resetGame(); window.__game._state = 'splash'; });
 
   // --- 1a. F2 + Shift+J: the JUMP TO picker docks at the chosen level --------

@@ -127,8 +127,32 @@ The false exit, the holes, the claw, the brood, the leash and the freed ending a
 - **The Lullaby:** a sleeping boss that noise wakes and food puts back under.
 - **The Hand:** fingers close in from the edges; break gaps before the fist shuts.
 
-### L40 Yourself: the Original (shipped)
-The doppel boss already does this. Follow-ups are listed under Doppel follow-ups.
+### L40 Yourself: the Original (brainstormed 2026-12-24, not built)
+Today he is a doppel with `boss: true`: ship-sized, 200 hp, the doppel AI, two waves of printed copies, then a surrender. The plan is to make him a full framework boss (`name: 'original'`), still ship-sized, with the printer as the big thing on screen.
+
+**Rob's direction:** the Original isn't simply killed. The printer is the villain: it has kept him alive for ages and won't let him die. When he's beaten, it puts an invulnerable shield round him and heals him, and prints weak clones of him while the heal runs. That happens twice. Then, tired of being cloned, he flies at the printer, still in the shield, and smashes its emitter, which destroys it and cripples him. He says he doesn't want this any more, lowers his shield and waits for the end.
+
+**Agreed on top of that (2026-12-24):**
+- **The Mirror (Life 1):** he sits at the player's position reflected through the printer and does what they do. Fly him into rocks to knock him out of it: the damage window. **Why it works:** the player isn't controlling him, the printer is. He has been wired in for a century and can't really fly any more, so the printer reads its newest copy (the player) and pipes their flying down the cable. It copies the moves but doesn't look where he's going. It's the doppel echo with no delay.
+- **He may be letting the player do it:** he smiles as he flies out, and says "Good. Again." at the first rock. Never stated outright.
+- **The ending:** the clones go dark, the music and HP bar stop, and no prompt is shown. For the first time the player moves and he doesn't. His shield stays up until he has finished talking, and firing then needs a fresh key press. One shot ends it; if the player holds fire, his ship gives out by itself after about 12 s. Either way: "Thank you, finally." (fixed by L41). All the loot comes from the printer.
+
+**Prototype built:** the Mirror, both heals and Life 2 (the hunt), in the dev sandbox (Shift+0): `src/entities/bosses/original.js`, `ORIGINAL` in config. Life 3 is a placeholder: Life 2 again, and then he dies for good. Next: the turn and the ending. From the first playtest: the Mirror feels ok but wasn't dangerous enough (the printer now shoots), and the 3 s tumble felt too long to do nothing in. From the second: it dragged, so a smash now does far more damage and takes his tether off for 10 s while the printer launches 3 drones and 3 rocks, and each heal makes just 2 copies, visibly scanned off him. Idea not built: drones flying the plug back to him, so shooting them delays the reconnect. Rejected: shots that push him while he drifts (nothing else in the game moves when shot). If Life 1 still needs more, the printer could clone him slowly during it. When it ships it replaces the doppel's `boss: true` mode, and L40 needs a Dobbs line for the mirror.
+
+**Proposed (not discussed further):**
+- **The heal is the scan:** the printer can only copy him while it holds him still to heal him, so every time the player beats him, the printer gets what it wants.
+- **Only he can break it:** the player's shots clink off the printer's shield from the start. His gets through because it's the printer's own.
+- **Life 2 (built, not playtested):** the printer cuts the link and flies him with captains it has kept, in turn, using the player's thrust and fire rate: the player's own style, Chen (rams; can be led into a rock) and Lopez (circles, firing from both sides). Shooting the cable through drops the signal, he tumbles, and the next captain is loaded. If it's one idea too many, cut the captains and keep the cable.
+- **The turn:** he tears out the cable and goes for the printer. The HP bar becomes the printer's, and the player clears him a path for about 15 s, so the climax isn't a cutscene.
+- **Lines:** "Again." / "No. Not again." / "Cover me, Captain." The printer is flat and polite: "Captain integrity restored." / "Please remain still."
+- **Keep clear of:** L35 (the Queen is rescued; he frees himself), L50's rewind and its "last few of you", and L45's catapult.
+
+**Set aside** (same brainstorm):
+- **Takes:** each round also plays back the player's own flight from the last one as a ghost whose shots hurt everyone, so you set up your own crossfire.
+- **Your Ship, Maxed:** he has every upgrade at the top tier and the player shoots them off one at a time. His magnet steals coins.
+- **The Hundred Captains:** old captains launched one by one, each with one habit; he takes over whichever body is left.
+- **The Last Duel:** one ship each, one hit each.
+- **Clones carry the heal** to him and can be shot down on the way. Rejected: the printer does the healing.
 
 ### L45 The Architect: the builder
 "It's the one who built the warp tunnels … a vessel the size of a city. It has windows. The windows have people in them." "It designed the captain catapult." The level has a `mothership` plus a placeholder boss `enemy`.

@@ -1805,7 +1805,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
         // They warp out: no loot, no explosion (Maxim's fleet deserting).
         const gone = new Set(ev.hostiles);
         for (const h of gone) this._flashes.push({ pos: { ...h.pos }, radius: h.radius * EXPLOSION.flashRadius, age: 0 });
-        for (const key of ['_enemies', '_stealth', '_bombers', '_drones']) this[key] = this[key].filter(h => !gone.has(h));
+        for (const key of ['_enemies', '_stealth', '_bombers', '_drones', '_doppels']) this[key] = this[key].filter(h => !gone.has(h));
         this._arrivals = this._arrivals.filter(a => a.landed || a.entry?.owner !== boss);
         break;
       }
@@ -2505,6 +2505,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
         enemies:    this._enemies,
         bombers:    this._bombers,
         stealth:    this._stealth,
+        doppels:    this._doppels,
         missiles:   this._missiles,
         enemyBullets: this._enemyBullets,
         bank:       this._score,
@@ -2512,6 +2513,9 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
         blackholes: this._blackholes,
         music:      musicClock,
         shipSafe:   this._invulnTimer > 0,
+        fired:      playerFired, // the Original copies it
+        thrustAccel: this._getUpgradeValue('thrustAccel'), // and flies with the player's upgrades
+        cooldown,
       };
       for (const boss of this._bosses) {
         boss.update(dt, this.bounds, bossCtx);

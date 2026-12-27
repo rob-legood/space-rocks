@@ -48,8 +48,9 @@ export const withStation = (Base) => class extends Base {
   }
 
   // A door becomes available once its unlockLevel is cleared: at the station before the next level.
+  // In the dev sandbox (level 0) they all are.
   _isDoorAvailable(door) {
-    return !!door && this._level > door.unlockLevel;
+    return !!door && (this._level === 0 || this._level > door.unlockLevel);
   }
 
   _isDoorOpen(door) {

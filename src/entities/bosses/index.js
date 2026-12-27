@@ -6,6 +6,7 @@ import { Officer } from './officer.js';
 import { Inquisitor } from './inquisitor.js';
 import { Maxim } from './maxim.js';
 import { Queen } from './queen.js';
+import { Original } from './original.js';
 import { Jailer } from './jailer.js';
 
 // Boss registry: BOSS.roster name → Boss subclass. To build a boss, add its class
@@ -21,6 +22,7 @@ export const BOSS_CLASSES = {
   inquisitor: Inquisitor,
   maxim:    Maxim,
   queen:    Queen,
+  original: Original, // prototype: dev sandbox only
   jailer:   Jailer, // spare: not in the campaign
 };
 

@@ -1061,9 +1061,13 @@ export const LEVEL_ZERO = {
   id: 0,
   title: 'Level 0: Dev Sandbox',
   spawn: [
+    // The Original, Life 1 (prototype): he mirrors you through the printer. Fly him into rocks.
+    { type: 'large', count: 2 },
+    { type: 'drone', count: 3 },
+    { type: 'boss', name: 'original', hp: 120, size: 14, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 5, maxCoins: 10 },
     // The Queen: clear the small rock, and an exit opens.
-    { type: 'small', count: 1 },
-    { type: 'boss', name: 'queen', lure: true, hp: 80, minCoins: 5, maxCoins: 10 },
+//    { type: 'small', count: 1 },
+//    { type: 'boss', name: 'queen', lure: true, hp: 80, minCoins: 5, maxCoins: 10 },
 //    { type: 'massive', count: 2 },
 //    { type: 'dangerous', count: 2 },
 //    { type: 'doppel', count: 1 },

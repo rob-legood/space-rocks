@@ -1308,6 +1308,30 @@ export const BOSS = {
       losing: 'Queen, h-h-hold. Hold. Do not listen to the children. Do n-n-not-',
       freed:  '...oh. ...It is quiet. Was that you? The other you?',
     },
+    original: { // prototype, dev sandbox only: L40 still uses the doppel Original
+      color:   '#fa3',
+      title:   'The Original',
+      arrival: '...you got here. ...Good.',
+      defeat:  '...thank you, finally.',
+      coachPrefix:   'ENSIGN DOBBS',
+      coach:         'He\'s moving when you move! That thing is flying him with YOUR hands. So... fly him into something?',
+      firstHit:      'Good. Again.',
+      printerPrefix: 'THE PRINTER',
+      tetherOff:     'Tether disconnected. Deploying drones. Please wait.',
+      printer:       ['Collision recorded. Resynchronising.', 'Collision recorded. Please fly responsibly.'], // the 2nd and 3rd hits
+      idle:          'Movement data required. Please move.',
+      healStart:     ['Captain damaged. Please remain still.', 'Captain damaged. Again. Please stop struggling.'],
+      healLine:      ['...Again.', 'No. Not again. NOT AGAIN.'],
+      healEnd:       ['Captain integrity restored. Synchronisation disabled. Combat profile loaded.', 'Captain integrity: acceptable.'],
+      signalTip:     'The cable! That\'s what\'s flying him! Shoot the CABLE!',
+      signalLost:    'Signal lost. Rerouting.',
+      profiles: { // as each is loaded; Dobbs only the first time
+        number: { printer: 'Loading current Captain.' },
+        chen:   { printer: 'Loading Captain Chen.', dobbs: 'That\'s how Chen used to fly. Head down, straight at it. It KEPT them, Captain.' },
+        lopez:  { printer: 'Loading Captain Lopez.', dobbs: 'Lopez. Always circling. Lopez taught me that one.' },
+      },
+      healCoach:     'It\'s HEALING him! And it\'s printing more of... you. Shoot the copies, Captain!',
+    },
     architect:  { color: '#6fc', music: 'bossArchitect' },
     truth:      { color: '#fff', music: 'bossTruth', title: 'The Truth Engine' },
     // Spare bosses, not in the campaign (FUTURE.md, "Spare boss abilities").
@@ -1885,6 +1909,159 @@ export const INQUISITOR = {
   tower:   { interval: 3.4, tell: 0.6, speed: 180, color: '#f8a' }, // a docked tower's
   bell:    { stun: 4, shake: 8 },
   rebuilt: { min: 4, hp: 1, pace: 0.7 }, // at least this many docked and none loose: +hp each, shots this much closer together
+};
+
+// The Original (src/entities/bosses/original.js), a PROTOTYPE of L40 (the Mirror, the heals and the hunt): only in
+// the dev sandbox so far (FUTURE.md has the whole fight). Taunts: BOSS.roster.original.
+export const ORIGINAL = {
+  radius:     11,      // px hitbox: a touch wider than the player's ship, to be kind to the shooter
+  innerScale: 0.5,     // the inner hull outline
+  mirror: {
+    resyncTime:  0.9,  // s to glide back into the mirror
+    grace:       1.0,  // s back in it before a rock can knock him out again
+    cancel:      12,   // px: his shot and the player's wipe each other out this close
+    shotColor:   '#fa3',
+    shoveRange:  34,   // px between the two ships at which they're thrown apart
+    shove:       170,  // px/s
+  },
+  // Smashed into a rock: no steering and no guns until it's over. In the mirror the tether comes off
+  // too, and he drifts until it has found him again.
+  daze: {
+    time:       10,    // s in the mirror
+    huntTime:   3,     // s once the printer flies him itself: the tether holds
+    speed:      120,   // px/s, away from the rock
+    drag:       0.9,   // velocity kept per second
+    spin:       4,     // rad/s
+    sparkEvery: 0.18,  // s
+    // Fraction of his max hp each size of rock takes.
+    rockDamage: { massive: 0.45, large: 0.35, medium: 0.28, fragile: 0.28, small: 0.15, dangerous: 0.28, tiny: 0.03 },
+    huntShare:  0.5,   // x that in the hunt
+  },
+  // The tether: off him, it springs back to the printer, hangs loose, then reaches out again.
+  tether: {
+    recoil:    0.3,    // s to spring back
+    reconnect: 4,      // s before the end of the drift that it starts reaching for him
+    snatch:    0.4,    // s to grab him when he's out of hp instead
+    loose:     40,     // px of it left hanging from the printer
+    whip:      16,     // px it lashes about while loose
+    whipRate:  7,      // rad/s
+    tip:       4,      // px radius of the plug on its end
+  },
+  // What the printer sends out to cover him while the tether is off.
+  drones: {
+    count: 3,
+    first: 0.6,        // s after the smash
+    every: 0.7,        // s between them
+    max:   6,          // of its own alive at once
+    // A rock goes out with each drone, the opposite way: a hazard now, something to fly him into later.
+    rock: { sizes: ['medium', 'large', 'medium'], speed: 190, maxRocks: 9 }, // px/s; none while this many (medium or bigger) are about
+  },
+  // The printer: the mirror's centre. Nothing hurts it yet.
+  printer: {
+    radius:    46,     // px
+    color:     '#9fd',
+    armColor:  '#5a8f80',
+    armSpeed:  0.8,    // rad/s of its scanning arm
+    bounce:    150,    // px/s the ship is thrown off it
+    clinkGap:  0.08,   // s between clinks, however many shots land
+  },
+  cable: {
+    sag:        26,    // px
+    swayRate:   1.3,   // rad/s
+    pulseEvery: 0.12,  // s between pulses while the player is steering, thrusting or shooting
+    pulseTime:  0.45,  // s from the printer to him
+    pulseSize:  2.5,
+    color:      '#5a8f80',
+    pulseColor: '#dff',
+  },
+  // It keeps rocks coming, so there's always something to fly him into.
+  rocks: {
+    floor:    4,       // tops up below this many worth hitting (medium or bigger)
+    interval: 2.5,     // s
+    budget:   30,      // per fight
+    clear:    220,     // px from both ships
+    sizes:    ['medium', 'large', 'medium'],
+  },
+  // The printer's gun: an aim line locks on where the ship is, then a fan of shots follows it.
+  gun: {
+    first:     4,           // s after he arrives, or after a heal
+    interval:  [3.2, 4.5, 3.5], // s between volleys, by life (from the 2nd he has guns of his own)
+    shots:     [3, 3, 3],   // per volley, by life
+    warn:      0.7,         // s the aim line shows
+    spread:    0.2,         // rad between shots
+    speed:     290,         // px/s
+    lineLength: 260,        // px
+    color:     '#f66',
+  },
+  // A ship that sits still gives the printer no data, so it shoots more often.
+  idle: {
+    speed: 25,         // px/s: slower than this is sitting still
+    time:  5,          // s
+    rate:  2,          // x the gun's pace
+  },
+  // Out of hp, he isn't allowed to die: the printer shields him, reels him in and heals him, and
+  // prints weak copies until it's done. Once per entry in `to`; after that he does die (for now).
+  heal: {
+    to:          [1, 0.6],  // fraction of his hp each heal brings back
+    reelTime:    1.2,       // s to pull him in; the healing starts after it
+    time:        10,        // s of healing
+    dist:        115,       // px he is held from the printer's centre
+    shield:      30,        // px radius
+    shieldColor: '#9fd',
+    shove:       150,       // px/s the ship is thrown off the shield
+    beamWidth:   5,         // px glow along the cable
+    pulseEvery:  0.18,      // s: healing runs out to him, his pattern runs back
+    strain:      3,         // px he shakes by, fighting the second heal
+    line:        5,         // s into it that he speaks
+    coach:       2.4,       // s into the first that Ensign Dobbs does
+  },
+  // After the first heal: the printer stops copying the player and flies him with the tactics of
+  // captains it has kept, one after another. He has the player's own thrust and fire rate.
+  hunt: {
+    order:       ['number', 'chen', 'lopez'],
+    profileTime: 11,        // s before it loads the next one (losing the signal does too)
+    shotSpeed:   420,       // px/s
+    grace:       1.0,       // s after taking off before a rock can knock him out
+    avoid:       50,        // px of clearance from rocks (not while dashing)
+    clearPrinter: 130,      // px from the printer's edge, so the cable is long enough to shoot
+    thrustCone:  0.5,       // rad: thrusts only when facing this close to where he's going
+    line:        2.8,       // s after a profile loads that Ensign Dobbs comments
+    // The player's own way of flying: aims ahead of the ship, keeps its distance, dodges sideways.
+    number: { standoff: 240, close: 130, fireCone: 0.14, fireRange: 520, cooldown: 2, aimError: 0.06,
+              jukeEvery: 1.8, jukeTime: 0.5 },
+    // Rams: turns to the ship, locks a line, dashes down it. He can be led into a rock.
+    chen:   { aim: 0.9, lock: 0.35, dash: 0.75, speed: 620, rest: 0.8, lineLength: 420 },
+    // Circles the ship, firing out of both sides.
+    lopez:  { radius: 230, pull: 0.012, cooldown: 4 },
+  },
+  // The cable that flies him can be shot. Enough hits and the signal drops: he tumbles.
+  signal: {
+    hp:       12,
+    reach:    7,            // px from the cable that a shot hits it
+    clearEnd: 0.85,         // fraction of its length, from the printer, that can be hit
+    daze:     2.4,          // s he tumbles
+    rest:     4,            // s after he recovers before it can be hit again
+    color:    '#9fd',       // while it can be hit
+    hurtColor: '#f66',      // as it wears through
+    flash:    0.1,
+    tip:      4.5,          // s into the hunt that Ensign Dobbs points it out
+  },
+  // The printer copies him while it heals him: a scan line crosses him, his pattern runs down the
+  // cable, and the copy is drawn on the print bed and thrown out at the player.
+  clones: {
+    count:     2,      // per heal
+    first:     0.3,    // s into the healing that the first scan starts
+    every:     4.6,    // s between scans
+    scan:      1.0,    // s
+    travel:    0.8,    // s
+    print:     1.2,    // s
+    hp:        2,
+    learnTime: 3,      // s of echoing before it hunts
+    offset:    26,     // px beyond the printer's edge
+    scanColor: '#fff',
+    bedScale:  1.5,    // the outline on the print bed
+  },
+  coachDelay: 1.5,     // s after he arrives
 };
 
 // Spare boss (src/entities/bosses/jailer.js), not in the campaign: the first version of the
