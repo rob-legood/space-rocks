@@ -22,7 +22,7 @@ A single master gain node (`_bus`) sits between all note nodes and the destinati
 
 **Groups.** Tracks that share a `group` (versions of one piece with the same number of steps; the tempo may differ) swap without losing their place, so one piece can gain and lose layers. `beat` (steps) and `bar` (beats) are only needed by `musicClock()`.
 
-**Boss tracks.** Each `BOSS.roster` entry in `src/config.js` names a track (`bossWrangler`, `bossHollow`, … `bossTruth`), and a phase can name another. Only the Wrangler's, the Hollow's, the Tug's, the Officer's, the Inquisitor's and Maxim's are written so far; the other bosses play `enemy`. Add a track to `TRACKS` under the roster's name and the game plays it for that boss's fight with no other change (`_combatMusic()` in `game.js`). A boss can also change its own `music` and emit a `music` event; `silence` is an empty track for when it wants quiet.
+**Boss tracks.** Each `BOSS.roster` entry in `src/config.js` names a track (`bossWrangler`, `bossHollow`, … `bossTruth`), and a phase can name another. Only the Architect's and the Truth Engine's are still to write; they play `enemy`. Add a track to `TRACKS` under the roster's name and the game plays it for that boss's fight with no other change (`_combatMusic()` in `game.js`). A boss can also change its own `music` and emit a `music` event; `silence` is an empty track for when it wants quiet. A `peaceful` boss's `exitMusic` plays over the open exit in place of `victory`.
 
 ### Adding a new track
 
@@ -263,6 +263,23 @@ An original march, built by `maximSteps()`. **The key says whose side the fleet 
 | Lead       | Triangle music box with a detuned sine octave and a flat echo; held sawtooth and square (Leash); clean triangle and sine (mended passes, Free) |
 | Bass       | Sine heartbeat; creeping sawtooth (Claw, Brood, Leash); square pulse (Leash) |
 | Trigger    | The holes open; 70%; 40%; 15% (silence); she comes through; each bolt; 1.8 s after the last one |
+
+### `bossOriginal` — The Original (L40 boss), plus `…Loose`, `…Heal`, `…Hunt`, `…Turn` and `…End`
+
+> Your own theme, in somebody else's hands.
+
+**The whole fight is `playing`:** the four notes the player has flown to since Level 1, E C D E (`CAPTAIN_THEME`), over its heartbeat. **The Mirror** plays the tune together with its reflection (`reflectTune()`): turned through the middle the way he is, so upside down and backwards, a buzzing voice below that swells into each note. The two agree on the outer notes and clash on the inner ones. A dry rattle is the print head. **With the tether off** the reflection drops out, and the player's tune is left alone over a thin pulse until it reconnects. **The heal** starts from the top and lasts exactly as long as the healing: the printer's arpeggio climbs a semitone every eight steps while the tune lies under it, slow and out of tune. **The hunt** is the printer's own performance: every note stuttered, a tritone underneath, a copy twelve steps behind. When he strains at the tether there is silence, and as it tears out comes **the turn**: no print head, a running bass, and for the first time the tune goes past its four notes and climbs, a step higher each pass. The printer's death brings silence again, through everything he says and while he waits. Then **the end** (`originalEnd()`): the four notes the right way round, slowly, over major chords. It plays on until the player leaves, in place of `victory`. The Mirror, Loose and Hunt swap without losing their place.
+
+| Property   | Value                                                         |
+|------------|---------------------------------------------------------------|
+| Tempo      | 120 BPM (Mirror, Loose), 130 (Hunt), 143 (Turn); End: a note every 1.7 s |
+| Loop       | 128 steps, 16.0, 14.7 and 13.4 s; Heal: 96 steps, 11.2 s (from `ORIGINAL.heal`); End: 32 steps, 13.4 s |
+| Chords     | Am \| F \| G \| E; End: F \| Am \| G \| C \| Dm \| F \| G \| C |
+| Lead       | Triangle with a fading repeat; stuttered square (Hunt); held triangle, sawtooth and square (Turn); triangle and sine (End) |
+| Reflection | Held sawtooth and a detuned square, mirrored in time and through G♯3 (Mirror only) |
+| Bass       | Square root and fifth over a sine kick; running sawtooth (Turn) |
+| Percussion | Print-head noise (Mirror, Heal, Hunt); snare and hats (Turn)   |
+| Trigger    | He arrives, and reconnects; a smash; out of hp; healed; the tether tears; he lets go |
 
 ---
 

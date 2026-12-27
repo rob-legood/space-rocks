@@ -2,7 +2,7 @@
 // Uses a look-ahead scheduler for drift-free, gap-free looping.
 // All tones are synthesised — no audio files.
 
-import { INQUISITOR, MAXIM, TUG } from './config.js';
+import { INQUISITOR, MAXIM, TUG, ORIGINAL } from './config.js';
 
 let _ctx = null;
 let _bus = null;
@@ -779,6 +779,116 @@ function maximSteps(stepTime, layer) {
 // Optional: `group`, tracks that swap without losing their place (versions of one piece,
 // with the same number of steps; the tempo may differ), and `beat` (steps) and `bar` (beats), for musicClock().
 
+// The Original (L40): the player's own theme (`playing`: E C D E over a heartbeat), handled by a
+// machine. Four passes of 32 sixteenths. Everything is in semitones from A3.
+//   mirror  the tune and its reflection, turned through the middle as he is: upside down and backwards
+//   loose   the tether is off, and so is the reflection
+//   hunt    the printer plays it: no feeling, every note stuttered, and an echo behind it
+//   turn    his own: for once the tune gets past its four notes, and climbs
+export const CAPTAIN_THEME = [[4, 7], [12, 3], [20, 5], [28, 7]]; // [step, semitones]
+export const MIRROR_AXIS = -1; // the pitch it's reflected through
+const captain = (semitones) => 220 * Math.pow(2, semitones / 12);
+const CAPTAIN_ROOTS = [-24, -28, -26, -29]; // Am F G E
+const CAPTAIN_CLIMB = [[7, 3, 5, 7], [8, 5, 7, 8], [10, 7, 8, 10], [12, 8, 10, 11]]; // a step higher each pass
+const PRINT_HEAD = [1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0, 1, 0];
+
+export const reflectTune = (notes, length) =>
+  notes.map(([step, n]) => [(length - step) % length, 2 * MIRROR_AXIS - n]);
+
+function originalSteps(stepTime, layer) {
+  const L = 128;
+  const steps = Array.from({ length: L }, () => []);
+  const at = (i, ...note) => steps[((i % L) + L) % L].push(note);
+  const passes = (tune) => [0, 1, 2, 3].flatMap(p => tune(p).map(([s, n]) => [p * 32 + s, n]));
+  const turn = layer === 'turn', hunt = layer === 'hunt', loose = layer === 'loose';
+
+  for (let i = 0; i < L; i++) {
+    const s = i % 16, root = CAPTAIN_ROOTS[Math.floor(i / 32)];
+    // The theme's heartbeat, root and fifth, over a kick.
+    if (s % 8 === 0) at(i, captain(root + (s === 8 ? 7 : 0)), stepTime * 1.7, loose ? 0.1 : 0.15, 'square');
+    if (s % (hunt || turn ? 4 : 8) === 0) {
+      at(i, 58, 0.16, 0.28, 'sine');
+      at(i, 116, 0.08, 0.08, 'triangle');
+    }
+    if (turn) { // running
+      if (s % 2 === 0) at(i, captain(root + [0, 0, 12, 0, 7, 0, 12, 7][s / 2]), stepTime * 1.5, 0.075, 'sawtooth');
+      if (s % 8 === 4) at(i, 1700, stepTime * 1.3, 0.13, 'noise');
+      if (s % 4 === 2) at(i, 6500, stepTime * 0.4, 0.035, 'noise');
+    } else if (!loose || s % 8 === 6) { // a sixteenth-note murmur; adrift, only its last note
+      if (s % 2 === 0 && s % 8 !== 0) at(i, captain(root + 12 + (s % 4 ? 0 : 7)), stepTime * 0.8, 0.045, 'square');
+    }
+    // The print head. It has stopped printing by the time he turns on it.
+    if (!turn && !loose && PRINT_HEAD[s]) at(i, i % 32 < 16 ? 3600 : 4300, stepTime * 0.35, hunt ? 0.045 : 0.03, 'noise');
+    if (loose && s % 4 === 0) at(i, 2600, stepTime * 0.3, 0.03, 'noise'); // searching
+  }
+
+  if (turn) {
+    CAPTAIN_CLIMB.forEach((notes, p) => notes.forEach((n, k) => {
+      const i = p * 32 + k * 8;
+      at(i, captain(n + 12), stepTime * 6.5, 0.085, 'triangle', true);
+      at(i, captain(n), stepTime * 6.5, 0.045, 'sawtooth', true);
+      at(i, captain(n + 12) * 1.004, stepTime * 6.5, 0.02, 'square', true);
+      at(i + 6, captain(notes[(k + 1) % 4] + 12), stepTime * 1.6, 0.05, 'triangle'); // leaning into the next
+    }));
+  } else if (hunt) {
+    for (const [i, n] of passes(() => CAPTAIN_THEME)) {
+      for (let k = 0; k < 4; k++) {
+        at(i + k, captain(n + 12), stepTime * 0.6, 0.055 - k * 0.008, 'square');
+        at(i + k + 12, captain(n + 24), stepTime * 0.5, 0.016, 'square'); // the copy, behind
+      }
+      at(i, captain(n + 6), stepTime * 3, 0.022, 'sawtooth'); // a tritone under it
+    }
+  } else {
+    // Each note and its fading repeat, so that the reflection swells into its notes, like a tape reversed.
+    const voice = passes(() => CAPTAIN_THEME);
+    for (const [i, n] of voice) {
+      at(i, captain(n + 12), stepTime * 5, 0.08, 'triangle');
+      at(i + 3, captain(n + 12), stepTime * 2.5, 0.03, 'triangle');
+    }
+    if (!loose) for (const [i, n] of reflectTune(voice, L)) {
+      at(i - 3, captain(n), stepTime * 2.5, 0.025, 'sawtooth');
+      at(i, captain(n), stepTime * 5, 0.055, 'sawtooth', true);
+      at(i, captain(n) * 1.008, stepTime * 5, 0.03, 'square', true);
+    }
+  }
+  return steps;
+}
+
+// The heal, exactly as long as it takes: the printer's arpeggio creeps up a semitone at a time while
+// the tune lies under it, slow and out of tune.
+const HEAL_STEPS = 96;
+const HEAL_STEP = (ORIGINAL.heal.reelTime + ORIGINAL.heal.time) / HEAL_STEPS;
+function originalHeal(stepTime) {
+  const steps = Array.from({ length: HEAL_STEPS }, () => []);
+  for (let i = 0; i < HEAL_STEPS; i++) {
+    const up = Math.floor(i / 8);
+    const swell = 0.018 + 0.03 * i / HEAL_STEPS;
+    steps[i].push([captain(up + [0, 3, 6, 9][i % 4]), stepTime * 0.7, swell, 'square']);
+    if (i % 8 === 0) steps[i].push([captain(up - 24), stepTime * 7, 0.09, 'triangle', true]);
+    if (i % 16 === 0) steps[i].push([58, 0.22, 0.24, 'sine']);
+    if (PRINT_HEAD[i % 16]) steps[i].push([3600 + up * 120, stepTime * 0.35, 0.035, 'noise']);
+    if (i % 24 === 0) {
+      const n = CAPTAIN_THEME[i / 24][1];
+      steps[i].push([captain(n) * 0.985, stepTime * 20, 0.05, 'triangle', true], [captain(n) * 1.01, stepTime * 20, 0.03, 'sine', true]);
+    }
+  }
+  return steps;
+}
+
+// The end: the same four notes, the right way round and in no hurry, over chords that at last turn
+// them towards home (F Am G C, then Dm F G C).
+function originalEnd(stepTime) {
+  const steps = Array.from({ length: 32 }, () => []);
+  const chords = [[-16, -9, 0], [-12, -5, 0], [-14, -7, -2], [-21, -9, -5], [-19, -7, 0], [-16, -4, 0], [-14, -7, -2], [-21, -9, -2]];
+  chords.forEach((chord, k) => {
+    const n = CAPTAIN_THEME[k % 4][1];
+    for (const c of chord) steps[k * 4].push([captain(c), stepTime * 4.4, 0.04, 'triangle', true]);
+    steps[k * 4].push([captain(n), stepTime * 3.8, 0.1, 'triangle'], [captain(n + 12), stepTime * 3, 0.028, 'sine']);
+    steps[k * 4 + 2].push([captain(chord[2] + 12), stepTime * 1.8, 0.02, 'sine']);
+  });
+  return steps;
+}
+
 const CHOIR = { stepTime: INQUISITOR.hymn.beat / 2, group: 'choir', beat: 2, bar: 4 };
 
 const TUG_STEP = TUG_BEAT / 3, TUG_FAST = TUG_STEP * TUG.overclock;
@@ -845,6 +955,15 @@ export const TRACKS = {
   bossQueenLeash1: { stepTime: 0.14, group: 'queen', steps: queenSteps(0.14, 'leash', 1) },
   bossQueenLeash2: { stepTime: 0.14, group: 'queen', steps: queenSteps(0.14, 'leash', 2) },
   bossQueenFree:   { stepTime: 0.18, steps: queenFree(0.18) },
+
+  // The Original's fight (BOSS.roster.original): the Mirror, the tether off, the hunt, turning on the
+  // printer; the heal, which starts from the top; and the end, which plays on until the player leaves.
+  bossOriginal:      { stepTime: 0.125, group: 'original', steps: originalSteps(0.125, 'mirror') },
+  bossOriginalLoose: { stepTime: 0.125, group: 'original', steps: originalSteps(0.125, 'loose') },
+  bossOriginalHunt:  { stepTime: 0.115, group: 'original', steps: originalSteps(0.115, 'hunt') },
+  bossOriginalTurn:  { stepTime: 0.105, steps: originalSteps(0.105, 'turn') },
+  bossOriginalHeal:  { stepTime: HEAL_STEP, steps: originalHeal(HEAL_STEP) },
+  bossOriginalEnd:   { stepTime: 0.42, steps: originalEnd(0.42) },
 
   // Campaign intro, captain's log: a lazy Fmaj7 → Cmaj7 sine lullaby. Nothing ever happens out here.
   // 16 steps × 0.6 s = 9.6 s loop (100 BPM, quarter notes).

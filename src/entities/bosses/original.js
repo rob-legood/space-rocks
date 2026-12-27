@@ -230,6 +230,7 @@ export class Original extends withFinale(Boss) {
   _loseTether() {
     this._loose = true;
     this._launched = 0;
+    this.playTrack(this.roster.looseMusic);
     this.emit({ type: 'sfx', name: 'tetherSnap' });
   }
 
@@ -294,6 +295,7 @@ export class Original extends withFinale(Boss) {
     else {
       this.vel = { x: 0, y: 0 };
       this._enter('resync');
+      this.playTrack(this.roster.music);
     }
   }
 
@@ -302,6 +304,7 @@ export class Original extends withFinale(Boss) {
   _startHeal() {
     this._heals++;
     this._enter('heal');
+    this.playTrack(this.roster.healMusic);
     this.hp   = 0;
     this.vel  = { x: 0, y: 0 };
     this.spin = 0;
@@ -365,6 +368,7 @@ export class Original extends withFinale(Boss) {
   // Out of a heal or a tumble, with the next captain loaded.
   _takeOff({ quiet = false } = {}) {
     this._enter('hunt');
+    this.playTrack(this.roster.huntMusic);
     this.pilot = new Ship(this.pos.x, this.pos.y);
     this.pilot.vel   = { ...this.vel };
     this.pilot.angle = this.angle;

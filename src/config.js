@@ -1296,6 +1296,11 @@ export const BOSS = {
     original: {
       color:   '#fa3',
       music:   'bossOriginal',
+      looseMusic: 'bossOriginalLoose', // his tether is off
+      healMusic:  'bossOriginalHeal',
+      huntMusic:  'bossOriginalHunt',
+      turnMusic:  'bossOriginalTurn',
+      endMusic:   'bossOriginalEnd',   // plays on over the open exit, in place of the victory tune
       title:   'The Original',
       arrival: '...you got here. ...Good.',
       defeat:  '...thank you, finally.',

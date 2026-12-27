@@ -26,6 +26,7 @@ export const withFinale = (Base) => class extends Base {
     this._told   = 0;      // lines spoken while adrift
     this._ctx    = {};
     this._gone   = false;
+    this.exitMusic = BOSS.roster.original.endMusic; // in place of the victory tune
     this.peaceful = true;  // no explosion of his own: the exit opens where he was
     this.printerBar = {    // what the HP bar follows while he rams
       title: BOSS.roster.original.printerPrefix, bossColor: ORIGINAL.printer.color,
@@ -55,6 +56,7 @@ export const withFinale = (Base) => class extends Base {
 
   _startTurn() {
     this._enter('turn');
+    this.playTrack('silence'); // a held breath, until the tether goes
     this._copy = null;
     this._run = { phase: 'tear', t: 0 };
     this._sendTimer = ORIGINAL.turn.drones.first;
@@ -124,6 +126,7 @@ export const withFinale = (Base) => class extends Base {
   _tearOut() {
     const R = this.roster;
     this._torn = true;
+    this.playTrack(R.turnMusic);
     this._lines = [{ t: BOSS.banner.messageDuration - 0.5, ev: { prefix: R.coachPrefix, text: R.turnCoach } }];
     this._phase('back', { side: Math.random() < 0.5 ? -1 : 1 });
     this.emit({ type: 'sfx', name: 'tetherSnap' });
@@ -272,6 +275,7 @@ export const withFinale = (Base) => class extends Base {
 
   _farewell() {
     this._enter('last');
+    this.playTrack(this.roster.endMusic);
     this._lines = [];
     this.vel.x *= 0.5;
     this.vel.y *= 0.5;

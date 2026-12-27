@@ -229,6 +229,7 @@ Its bullets and hull kill the ship. **Bosses block level completion** until the 
 - **The cable:** in the hunt, 12 hits on it drop the signal. He tumbles for 2.4 s and the next captain is loaded; it can't be hit again until 4 s after that.
 - **The turn:** after the second heal he tears the tether out and rams the printer three times, shielded. The HP bar is the printer's. It sends drones at him (every third at the player), fires at the player, and prints a copy after each of the first two rams. A drone or rock that reaches him knocks him back, at most twice a ram, so it can't be failed.
 - **The ending:** the printer blows up with all the loot, every hostile and rock goes, and the music stops. He speaks, then lowers his shield 11.5 s later. One shot (on a fresh press of the key) ends it; otherwise his ship gives out after 12 s. There's no explosion, and the exit opens where he was.
+- **Music:** the player's own theme, mirrored, stuttered, and in the end played right: `bossOriginal` to `bossOriginalEnd` (SONGS.md).
 
 **The Jailer** (`name: 'jailer'`; `src/entities/bosses/jailer.js`, tunables in `JAILER`): a spare boss, in no campaign level. It is the first version of the Inquisitor; see FUTURE.md, *Spare boss abilities*.
 

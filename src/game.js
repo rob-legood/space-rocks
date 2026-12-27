@@ -343,6 +343,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
     this._broodCharge        = 0;  // s until one can be called
     this._broodDeny          = 0;  // s the icon shows it can't be, yet
     this._exitAt             = null; // where a freed boss left: the exit opens there
+    this._exitMusic          = null; // ... and the tune it left playing, if not the victory one
     this._bossBar            = null; // HP bar state (see _updateBossBar)
     this._bossMessage        = null; // { text, prefix, timer } boss taunt banner
     this._pendingEnemySpawns = [];
@@ -2713,7 +2714,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
     }
     // A boss whose death sequence has run: final explosion, slow-mo beat, loot burst.
     const bossGone = this._reap('_bosses', (boss) => {
-      if (boss.peaceful) { this._exitAt = { ...boss.pos }; return; } // freed, not killed (the Queen)
+      if (boss.peaceful) { this._exitAt = { ...boss.pos }; this._exitMusic = boss.exitMusic ?? null; return; } // freed, not killed (the Queen)
       this._explodeHostile(boss, { segments: boss.outline(), color: boss.color, sound: false });
       playExplosion();
       this._spawnResources(boss.pos, boss);
@@ -2730,7 +2731,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
     });
 
     if ((enemiesGone || dronesGone || stealthGone || bomberGone || mulliganGone || doppelGone || bossGone) &&
-        this._hostileCount() === 0) playMusic('playing');
+        this._hostileCount() === 0) playMusic(this._exitMusic ?? 'playing');
     else if (bossGone && currentMusic() === 'silence') playMusic(this._combatMusic()); // it died quietly
 
     // Pickup magnet: steer nearby coins, platinum and dilithium toward the ship, or, once
@@ -2940,7 +2941,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
         !this._springTrap()) {
       this._state = 'levelcomplete';
       this._exitWormhole = this._spawnExitWormhole();
-      playMusic('victory');
+      playMusic(this._exitMusic ?? 'victory');
     }
 
     // Exit wormhole: player navigates to it to trigger the exit animation.

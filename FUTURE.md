@@ -39,7 +39,6 @@ Every fifth level is a boss fight, named in the level title, and the story build
 
 ### Boss framework follow-ups
 - **A unique music track for every boss**, playing for the whole fight in place of the `enemy` track (L20 literally opens with "Boss music time"). The hook is built: each `BOSS.roster` entry names its track (`bossWrangler` … `bossTruth`; the Wrangler's, the Hollow's, the Tug's, the Officer's and the Inquisitor's are done), and the game plays it as soon as it exists in `TRACKS`. A phase can name a faster or heavier variant (`phases[].music`). Use the `add-music-track` skill, and add each track to SONGS.md. Starting points:
-  - **Original:** the player's own theme, played back wrong (echoed, reversed or detuned). It could come right at last in his ending, which is silent today. `bossOriginal` is named in the roster but not written, so he uses `enemy`.
   - **Architect:** cold, precise arpeggios that build up layer by layer, like construction.
   - **Truth Engine:** a collage of fragments from the earlier boss themes, rewritten and colliding, that resolves for the finale.
 - **Per-boss death flavours** (listed under each boss below): the shared sequence is chained blasts → explosion → slow-mo → loot. A boss's `onDeath()` hook and its `blast` events are where its own flavour goes (the Queen isn't killed at all: `peaceful`).
@@ -129,6 +128,7 @@ The false exit, the holes, the claw, the brood, the leash and the freed ending a
 ### L40 Yourself: the Original (built)
 The Mirror, the two heals, the hunt, the turn and the ending are built (LEVELS.md). Follow-ups:
 - **Playtest and retune:** the fight was tuned by hand in the sandbox up to the heals ("difficult, but not impossible", hp 120). hp 160 a life in L40, the hunt, the three rams and the 11.5 s of quiet are first guesses.
+- **Doppels felt deadly** in the first full playtest; left alone, since upgrades still to come may help.
 - **Coins during his speech** last 15 s, so players may chase them while he talks. They could wait until he's gone.
 - **If the first life needs more:** the printer could clone him slowly during it, or throw a few rocks as he arrives.
 - **Drones that carry the plug back** to him, so shooting them delays the reconnect.

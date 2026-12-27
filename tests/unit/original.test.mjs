@@ -287,6 +287,29 @@ test('Original: a fire key held since the fight does not end it', () => {
   assert.deepEqual([w.boss.vulnerable, old.dead], [true, true]);
 });
 
+test('Original: the music follows the fight', () => {
+  const R = BOSS.roster.original;
+  const w = world();
+  assert.equal(w.boss.music, R.music);
+  w.crash('small');
+  assert.equal(w.boss.music, R.looseMusic);
+  w.step(ORIGINAL.daze.time + 0.1);
+  assert.equal(w.boss.music, R.music);
+  w.boss.hit(999, { force: true });
+  assert.equal(w.boss.music, R.healMusic);
+  w.step(ORIGINAL.heal.reelTime + ORIGINAL.heal.time + 0.1);
+  assert.equal(w.boss.music, R.huntMusic);
+  const t = turning();
+  assert.equal(t.boss.music, R.turnMusic);
+  const q = quiet();
+  assert.equal(q.boss.music, 'silence');
+  q.step(ORIGINAL.ending.shieldDown + 0.1);
+  assert.equal(q.boss.music, 'silence');
+  q.boss.hit(1);
+  assert.equal(q.boss.music, R.endMusic);
+  assert.equal(q.boss.exitMusic, R.endMusic);
+});
+
 test('Original: left alone, he goes by himself', () => {
   const w = quiet();
   w.step(ORIGINAL.ending.shieldDown + ORIGINAL.ending.wait + 0.2);

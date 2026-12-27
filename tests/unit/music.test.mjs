@@ -1,8 +1,8 @@
 // Unit tests for the track data (src/music.js). Run with `npm run test:unit`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TRACKS } from '../../src/music.js';
-import { BOSS, INQUISITOR, MAXIM, TUG } from '../../src/config.js';
+import { TRACKS, CAPTAIN_THEME, MIRROR_AXIS, reflectTune } from '../../src/music.js';
+import { BOSS, INQUISITOR, MAXIM, ORIGINAL, TUG } from '../../src/config.js';
 
 test('every track is made of playable notes', () => {
   const types = ['square', 'sine', 'triangle', 'sawtooth', 'noise'];
@@ -73,4 +73,28 @@ test('the choir tracks keep the hymn\'s beat, and loop with it', () => {
   const t = TRACKS.bossInquisitorChoir;
   assert.equal(t.beat * t.stepTime, INQUISITOR.hymn.beat);
   assert.equal((t.steps.length / t.beat) % INQUISITOR.hymn.notes.length, 0);
+});
+
+test('the Original plays the player\'s theme, and in the mirror its reflection too', () => {
+  const R = BOSS.roster.original;
+  for (const key of ['music', 'looseMusic', 'healMusic', 'huntMusic', 'turnMusic', 'endMusic']) assert.ok(TRACKS[R[key]], key);
+  const has = (track, step, n) => track.steps[step].some(([f]) => Math.abs(12 * Math.log2(f / 220) - n) < 0.01);
+  // It is the tune of `playing`, which counts in eighths.
+  for (const [step, n] of CAPTAIN_THEME) assert.ok(has(TRACKS.playing, step / 2, n - 12), `playing, step ${step / 2}`);
+  const L = TRACKS.bossOriginal.steps.length;
+  const tune = [0, 32, 64, 96].flatMap(p => CAPTAIN_THEME.map(([s, n]) => [p + s, n]));
+  for (const [step, n] of tune) assert.ok(has(TRACKS.bossOriginal, step, n + 12));
+  for (const [step, n] of reflectTune(tune, L)) {
+    assert.ok(has(TRACKS.bossOriginal, step, n));
+    assert.ok(!has(TRACKS.bossOriginalLoose, step, n), 'no reflection once the tether is off');
+  }
+  assert.deepEqual(reflectTune(reflectTune(tune, L), L), tune);
+  assert.equal(reflectTune([[4, MIRROR_AXIS]], L)[0][1], MIRROR_AXIS);
+  // The end: the four notes in order, twice.
+  for (let k = 0; k < 8; k++) assert.ok(has(TRACKS.bossOriginalEnd, k * 4, CAPTAIN_THEME[k % 4][1]));
+});
+
+test('the Original\'s healing music lasts as long as the heal', () => {
+  const t = TRACKS.bossOriginalHeal;
+  assert.ok(Math.abs(t.stepTime * t.steps.length - ORIGINAL.heal.reelTime - ORIGINAL.heal.time) < 1e-9);
 });
