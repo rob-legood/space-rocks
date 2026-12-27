@@ -35,15 +35,14 @@ The beacon (v0.21) pays a draining jackpot. A second reward idea to layer on:
 
 ## Bosses
 
-Every fifth level is a boss fight, named in the level title, and the story builds each one up in the level before and pays it off in the level after. The shared boss framework is built (v0.30: `boss` spawn type, HP bar, phases with taunts, music hook, death sequence, sub-parts; see LEVELS.md and docs/ARCHITECTURE.md). Each boss level has a `boss` entry, but only L5's (the Wrangler, v0.31), L10's (the Hollow, v0.38), L15's (the Tug), L20's (the Acquisitions Officer), L25's (the Inquisitor), L30's (Admiral Maxim), L35's (the Queen) and L40's (the doppel Original) have their own behaviour: the rest use the base `Boss` placeholder behaviour until their class is written and registered in `src/entities/bosses/index.js`. The ideas below come from each boss's story text; the quotes are lines from `levels.js`.
+Every fifth level is a boss fight, named in the level title, and the story builds each one up in the level before and pays it off in the level after. The shared boss framework is built (v0.30: `boss` spawn type, HP bar, phases with taunts, music hook, death sequence, sub-parts; see LEVELS.md and docs/ARCHITECTURE.md). Each boss level has a `boss` entry, but only L5's (the Wrangler, v0.31), L10's (the Hollow, v0.38), L15's (the Tug), L20's (the Acquisitions Officer), L25's (the Inquisitor), L30's (Admiral Maxim), L35's (the Queen) and L40's (the Original) have their own behaviour: the rest use the base `Boss` placeholder behaviour until their class is written and registered in `src/entities/bosses/index.js`. The ideas below come from each boss's story text; the quotes are lines from `levels.js`.
 
 ### Boss framework follow-ups
 - **A unique music track for every boss**, playing for the whole fight in place of the `enemy` track (L20 literally opens with "Boss music time"). The hook is built: each `BOSS.roster` entry names its track (`bossWrangler` … `bossTruth`; the Wrangler's, the Hollow's, the Tug's, the Officer's and the Inquisitor's are done), and the game plays it as soon as it exists in `TRACKS`. A phase can name a faster or heavier variant (`phases[].music`). Use the `add-music-track` skill, and add each track to SONGS.md. Starting points:
-  - **Original:** the player's own theme, played back wrong (echoed, reversed or detuned). The doppel boss uses the generic `enemy` track today (it isn't a framework `Boss`, so it would need a `music` hook of its own).
+  - **Original:** the player's own theme, played back wrong (echoed, reversed or detuned). It could come right at last in his ending, which is silent today. `bossOriginal` is named in the roster but not written, so he uses `enemy`.
   - **Architect:** cold, precise arpeggios that build up layer by layer, like construction.
   - **Truth Engine:** a collage of fragments from the earlier boss themes, rewritten and colliding, that resolves for the finale.
 - **Per-boss death flavours** (listed under each boss below): the shared sequence is chained blasts → explosion → slow-mo → loot. A boss's `onDeath()` hook and its `blast` events are where its own flavour goes (the Queen isn't killed at all: `peaceful`).
-- **The doppel Original** gets the HP bar but not the framework's taunts or death sequence. Moving it onto the framework (or giving it the same hooks) would make L40 match the other fights. Its defeat taunt is already written by L41: "thank you, finally." (it surrenders and drifts at the end, which fits).
 - **Arrival taunts** for the bosses other than the Wrangler, the Hollow, the Tug, the Officer, the Inquisitor and Maxim: each roster entry can take `arrival`, `defeat` and phase taunts. They show "Hostile signature inbound." until they're written.
 - **L45 and L50 also list a `mothership`** (planned). L35's Queen is that level's mothership, so its entry is gone.
 
@@ -127,25 +126,15 @@ The false exit, the holes, the claw, the brood, the leash and the freed ending a
 - **The Lullaby:** a sleeping boss that noise wakes and food puts back under.
 - **The Hand:** fingers close in from the edges; break gaps before the fist shuts.
 
-### L40 Yourself: the Original (brainstormed 2026-12-24, not built)
-Today he is a doppel with `boss: true`: ship-sized, 200 hp, the doppel AI, two waves of printed copies, then a surrender. The plan is to make him a full framework boss (`name: 'original'`), still ship-sized, with the printer as the big thing on screen.
-
-**Rob's direction:** the Original isn't simply killed. The printer is the villain: it has kept him alive for ages and won't let him die. When he's beaten, it puts an invulnerable shield round him and heals him, and prints weak clones of him while the heal runs. That happens twice. Then, tired of being cloned, he flies at the printer, still in the shield, and smashes its emitter, which destroys it and cripples him. He says he doesn't want this any more, lowers his shield and waits for the end.
-
-**Agreed on top of that (2026-12-24):**
-- **The Mirror (Life 1):** he sits at the player's position reflected through the printer and does what they do. Fly him into rocks to knock him out of it: the damage window. **Why it works:** the player isn't controlling him, the printer is. He has been wired in for a century and can't really fly any more, so the printer reads its newest copy (the player) and pipes their flying down the cable. It copies the moves but doesn't look where he's going. It's the doppel echo with no delay.
-- **He may be letting the player do it:** he smiles as he flies out, and says "Good. Again." at the first rock. Never stated outright.
-- **The ending:** the clones go dark, the music and HP bar stop, and no prompt is shown. For the first time the player moves and he doesn't. His shield stays up until he has finished talking, and firing then needs a fresh key press. One shot ends it; if the player holds fire, his ship gives out by itself after about 12 s. Either way: "Thank you, finally." (fixed by L41). All the loot comes from the printer.
-
-**Prototype built:** the whole fight (the Mirror, both heals, the hunt, the turn and the ending), in the dev sandbox (Shift+0): `src/entities/bosses/original.js`, `ORIGINAL` in config. `original-finale.js` has the turn and the ending. Left to do: playtest the last act, move it into L40 (hp for late upgrades, LEVELS.md, and take out the doppel's `boss: true`), and the music (the player's own theme played wrong, right at the end). From the first playtest: the Mirror feels ok but wasn't dangerous enough (the printer now shoots), and the 3 s tumble felt too long to do nothing in. From the second: it dragged, so a smash now does far more damage and takes his tether off for 10 s while the printer launches 3 drones and 3 rocks, and each heal makes just 2 copies, visibly scanned off him. Idea not built: drones flying the plug back to him, so shooting them delays the reconnect. Rejected: shots that push him while he drifts (nothing else in the game moves when shot). If Life 1 still needs more, the printer could clone him slowly during it. When it ships it replaces the doppel's `boss: true` mode, and L40 needs a Dobbs line for the mirror.
-
-**Proposed (not discussed further):**
-- **The heal is the scan:** the printer can only copy him while it holds him still to heal him, so every time the player beats him, the printer gets what it wants.
-- **Only he can break it:** the player's shots clink off the printer's shield from the start. His gets through because it's the printer's own.
-- **Life 2 (built, not playtested):** the printer cuts the link and flies him with captains it has kept, in turn, using the player's thrust and fire rate: the player's own style, Chen (rams; can be led into a rock) and Lopez (circles, firing from both sides). Shooting the cable through drops the signal, he tumbles, and the next captain is loaded. If it's one idea too many, cut the captains and keep the cable.
-- **The turn (built, not playtested):** he tears out the cable and rams the printer three times, still shielded. The HP bar is the printer's. Drones sent at him knock him back (at most twice a ram, so the player can't fail it, only make it longer) while its gun and copies go for the player.
-- **Lines:** "Again." / "No. Not again." / "Cover me, Captain." The printer is flat and polite: "Captain integrity restored." / "Please remain still."
-- **Keep clear of:** L35 (the Queen is rescued; he frees himself), L50's rewind and its "last few of you", and L45's catapult.
+### L40 Yourself: the Original (built)
+The Mirror, the two heals, the hunt, the turn and the ending are built (LEVELS.md). Follow-ups:
+- **Playtest and retune:** the fight was tuned by hand in the sandbox up to the heals ("difficult, but not impossible", hp 120). hp 160 a life in L40, the hunt, the three rams and the 11.5 s of quiet are first guesses.
+- **Coins during his speech** last 15 s, so players may chase them while he talks. They could wait until he's gone.
+- **If the first life needs more:** the printer could clone him slowly during it, or throw a few rocks as he arrives.
+- **Drones that carry the plug back** to him, so shooting them delays the reconnect.
+- **If the hunt is one idea too many,** cut the captains and keep the cable.
+- **Rejected:** shots that push him while he drifts (nothing else in the game moves when shot).
+- **Never state it outright:** he may be letting the player win ("Good. Again.").
 
 **Set aside** (same brainstorm):
 - **Takes:** each round also plays back the player's own flight from the last one as a ghost whose shots hurt everyone, so you set up your own crossfire.

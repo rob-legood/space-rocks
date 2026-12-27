@@ -771,7 +771,6 @@ export const DRONE = {
 // ECHO that replays the player's own inputs from echoDelay seconds ago, then LEARNS
 // (on its first hit, or after learnTime) and switches to a steering AI. Both modes use
 // the player's ship physics and the player's current THRUST / RECHARGE upgrade values.
-// `boss: true` (L40, the Original) starts in AI mode and runs the boss phases below.
 export const DOPPEL = {
   hp:                 3,
   color:              '#fd4',  // "Rusty Lemon" yellow, so it never reads as the player's white ship
@@ -809,20 +808,6 @@ export const DOPPEL = {
   },
   // Default loot when the spawn entry gives none.
   minCoins: 8, maxCoins: 16, minPlatinum: 1, maxPlatinum: 3, minDilithium: 0, maxDilithium: 0,
-  boss: {
-    color:          '#fa3',      // brighter amber, with an inner hull outline
-    innerScale:     0.5,
-    cooldownMult:   0.9,
-    thrustMult:     1.0,
-    aimError:       0.05,
-    printAt:        [0.66, 0.33], // hp fractions at which it prints echo copies of you
-    printCount:     2,
-    printHp:        2,
-    printOffset:    60,          // px from the boss where the copies materialise
-    surrenderAt:    0.1,         // hp fraction below which it stops firing and drifts
-    surrenderSpin:  0.6,         // rad/s slow tumble while surrendered
-    hp:             200,         // default when a boss entry gives no hp
-  },
 };
 
 // Shared boss framework (src/entities/boss.js). A `boss` spawn entry names its boss
@@ -1097,7 +1082,7 @@ export const BOSS = {
     color:            '#fd4',
     hitFlashDuration: 0.12,
   },
-  // HP bar, top centre. Shown for any boss, the doppel Original included.
+  // HP bar, top centre. Shown for any boss.
   bar: {
     width:          360,
     height:         8,
@@ -1308,8 +1293,9 @@ export const BOSS = {
       losing: 'Queen, h-h-hold. Hold. Do not listen to the children. Do n-n-not-',
       freed:  '...oh. ...It is quiet. Was that you? The other you?',
     },
-    original: { // prototype, dev sandbox only: L40 still uses the doppel Original
+    original: {
       color:   '#fa3',
+      music:   'bossOriginal',
       title:   'The Original',
       arrival: '...you got here. ...Good.',
       defeat:  '...thank you, finally.',
@@ -1917,8 +1903,8 @@ export const INQUISITOR = {
   rebuilt: { min: 4, hp: 1, pace: 0.7 }, // at least this many docked and none loose: +hp each, shots this much closer together
 };
 
-// The Original (src/entities/bosses/original.js), a PROTOTYPE of L40 (the whole fight): only in
-// the dev sandbox so far (FUTURE.md has the whole fight). Taunts: BOSS.roster.original.
+// L40 boss (src/entities/bosses/original.js, and original-finale.js for the end of the fight): the
+// first Captain, and the printer that keeps him. Look and taunts: BOSS.roster.original.
 export const ORIGINAL = {
   radius:     11,      // px hitbox: a touch wider than the player's ship, to be kind to the shooter
   innerScale: 0.5,     // the inner hull outline

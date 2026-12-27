@@ -102,7 +102,7 @@ Enemies do not count toward level completion (all non-optional asteroid types mu
 | `shockwaveSpeed`    | number | 220       | How fast the shockwave expands (px/s)         |
 
 **Boss entries** (`type: 'boss'`): a named boss from the shared boss framework (`src/entities/boss.js`, tunables in `BOSS` in `src/config.js`). `name` picks its entry in `BOSS.roster` (colour, music, phases, taunts) and its class in `src/entities/bosses/index.js`. A boss without its own class yet uses the base `Boss`, the placeholder behaviour: it drifts at `speed`, turns slowly and fires in a random direction every `shotInterval`. Like timed enemies, it warps in between `minSpawnTime` and `maxSpawnTime` seconds after the level starts, clear of the ship. It's untouchable and harmless for `BOSS.warpInDuration` while a ring collapses onto it. Every boss gets:
-- **An HP bar** at the top of the screen with its title (the entry's `title`, else the roster's, else the level title after "Level N:"), tick marks at its phase thresholds, a white chip that trails each loss, and a cyan strip for a shield. The doppel Original uses the same bar.
+- **An HP bar** at the top of the screen with its title (the entry's `title`, else the roster's, else the level title after "Level N:"), tick marks at its phase thresholds, a white chip that trails each loss, and a cyan strip for a shield.
 - **Taunt banners** (bottom centre) on arrival, at each phase and on defeat.
 - **Phases:** crossing a roster `phases[].at` hp fraction calls the boss's `onPhase` hook once, plays an alarm sting, shows the taunt and can switch the music.
 - **Music:** the roster's `music` track, or `enemy` while that track doesn't exist yet.
@@ -113,7 +113,7 @@ Its bullets and hull kill the ship. **Bosses block level completion** until the 
 
 | Boss option      | Type   | Default         | Description                                         |
 |------------------|--------|-----------------|-----------------------------------------------------|
-| `name`           | string | —               | `BOSS.roster` key: `wrangler`, `hollow`, `tug`, `officer`, `inquisitor`, `maxim`, `queen`, `architect`, `truth`, or the spare `jailer` |
+| `name`           | string | —               | `BOSS.roster` key: `wrangler`, `hollow`, `tug`, `officer`, `inquisitor`, `maxim`, `queen`, `original`, `architect`, `truth`, or the spare `jailer` |
 | `title`          | string | level title     | Name on the HP bar and banners                      |
 | `count`          | number | 1               | Number of bosses to schedule                        |
 | `hp`             | number | 50              | Hit points                                          |
@@ -220,20 +220,28 @@ Its bullets and hull kill the ship. **Bosses block level completion** until the 
 - **Free:** her shots vanish, the brood changes sides, and the transmitter floats off. She speaks, gives back the loot and anything the false exit swallowed, and leaves through a hole after 8.3 s. The real exit opens there (`peaceful`, `Game._exitAt`).
 - **Music:** the level-clear tune, wrong until she's freed: `bossQueen` to `bossQueenFree` (SONGS.md).
 
+**The Original** (`name: 'original'`, L40; `src/entities/bosses/original.js`, tunables in `ORIGINAL`): the first Captain, ship-sized, on a cable from the printer in the middle of the arena. The printer won't let him die. The end of the fight is in `original-finale.js`. The entry's `size`, `speed` and `shotInterval` are ignored; `hp` is one life.
+- **The printer:** nothing the player has can hurt it. Shots of either side stop at it and the ship bounces off. It locks an aim line on the ship for 0.7 s, then fires a fan of 3. It keeps at least 4 rocks worth hitting on the field (30 per life).
+- **The Mirror (first life):** he is always at the ship's position reflected through the printer, facing the other way, thrusting and firing when the player does. A shot lined up to hit him has a twin lined up to hit the player, and twins that meet cancel out. Where the two ships meet at the edges they're thrown apart. If the ship sits still for 5 s the printer fires twice as often.
+- **Smashing him:** flown into a rock he loses a share of his max hp by its size (`daze.rockDamage`: large 35%, medium 28%, small 15%) and his tether comes off. He drifts, unarmed, for 10 s, and the tether reaches out for him over the last 4. The printer holds its fire and launches 3 drones, with a rock thrown the opposite way from each.
+- **The heal (twice):** out of hp, he's shielded, reeled in and healed over 10 s (to 100%, then 60%). Nothing gets through the shield. The printer makes 2 copies each time: a scan, his outline running down the cable, a print, then a 2 hp doppel that hunts after 3 s. The second time he struggles.
+- **The hunt (second life):** the printer flies him itself, with the player's thrust and fire rate, as captains it has kept, 11 s each. *Current Captain:* keeps its distance and leads its shots. *Chen:* shows a line, then rams along it, and can be led into a rock (half the damage of the Mirror's, and a 3 s tumble). *Lopez:* circles, firing from both sides. Touching him kills the ship.
+- **The cable:** in the hunt, 12 hits on it drop the signal. He tumbles for 2.4 s and the next captain is loaded; it can't be hit again until 4 s after that.
+- **The turn:** after the second heal he tears the tether out and rams the printer three times, shielded. The HP bar is the printer's. It sends drones at him (every third at the player), fires at the player, and prints a copy after each of the first two rams. A drone or rock that reaches him knocks him back, at most twice a ram, so it can't be failed.
+- **The ending:** the printer blows up with all the loot, every hostile and rock goes, and the music stops. He speaks, then lowers his shield 11.5 s later. One shot (on a fresh press of the key) ends it; otherwise his ship gives out after 12 s. There's no explosion, and the exit opens where he was.
+
 **The Jailer** (`name: 'jailer'`; `src/entities/bosses/jailer.js`, tunables in `JAILER`): a spare boss, in no campaign level. It is the first version of the Inquisitor; see FUTURE.md, *Spare boss abilities*.
 
 **Doppel entries**: a printed copy of the player's ship, drawn in yellow. It uses the player's ship physics and the player's current THRUST POWER and RECHARGE SPEED upgrade values, so it keeps pace as the player upgrades. It materialises over `DOPPEL.warpInDuration`, facing the way the player faces (immune and harmless while a ring collapses onto it), then runs in one of two modes:
 - **Echo** (translucent, dashed outline): it records the player's left, right and thrust inputs and replays them `echoDelay` seconds later, firing exactly when the player fired. It flies the player's own arc, so the player can bait it into rocks or into their own crossfire.
 - **AI** (solid outline): on its first hit, or after `learnTime` seconds, a ring bursts out and a chirp plays as it *learns*. From then on it steers with the same left/right/thrust controls, leads its shots, holds about `DOPPEL.standoff` px, backs off when too close, jukes sideways and avoids asteroids. Its fire rate is the player's cooldown × `DOPPEL.cooldownMult`.
 
-Its yellow bullets kill the ship. Touching it costs a life. Asteroids bump it away and cost it 1 hp (at most once per `DOPPEL.bumpCooldown`). It dies with the player's own death sound and hull debris. **Doppels block level completion.** With `boss: true` it is **the Original** (L40): amber with an inner hull outline, in AI mode from the start, with a sharper aim and faster fire. At 66% and 33% hp it prints 2 echo copies of the player around itself (2 hp, no loot). Below 10% it stops firing and drifts. Defaults live in `DOPPEL` in `src/config.js`.
+Its yellow bullets kill the ship. Touching it costs a life. Asteroids bump it away and cost it 1 hp (at most once per `DOPPEL.bumpCooldown`). It dies with the player's own death sound and hull debris. **Doppels block level completion.** Defaults live in `DOPPEL` in `src/config.js`.
 
 | Doppel option    | Type    | Default        | Description                                              |
 |------------------|---------|----------------|----------------------------------------------------------|
 | `count`          | number  | —              | Number of doppels to place                               |
-| `hp`             | number  | 3 (boss: 200)  | Hit points                                               |
-| `boss`           | boolean | false          | The Original: AI from the start, prints copies, surrenders. Gets the boss HP bar |
-| `title`          | string  | level title    | Boss only: name on the HP bar (L40: "The Original")      |
+| `hp`             | number  | 3              | Hit points                                               |
 | `echoDelay`      | number  | 1.5            | Seconds the echo lags the player's inputs                |
 | `learnTime`      | number  | 15             | Seconds of echoing before it learns without being hit    |
 | `minCoins`       | number  | 8              | Min space bucks dropped on death                         |
@@ -332,7 +340,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 ## Current levels
 
-> **Boss behaviours are placeholders.** Every fifth level is a named boss fight: a `boss` entry with the shared HP bar, taunts and death sequence. So far L5's (the Wrangler), L10's (the Hollow), L15's (the Tug), L20's (the Acquisitions Officer), L25's (the Inquisitor), L30's (Admiral Maxim), L35's (the Queen) and L40's (the doppel Original) have their own behaviour. The others use the base `Boss` placeholder behaviour (drift and shoot) until their class is built (FUTURE.md, *Bosses*).
+> **Boss behaviours are placeholders.** Every fifth level is a named boss fight: a `boss` entry with the shared HP bar, taunts and death sequence. So far L5's (the Wrangler), L10's (the Hollow), L15's (the Tug), L20's (the Acquisitions Officer), L25's (the Inquisitor), L30's (Admiral Maxim), L35's (the Queen) and L40's (the Original) have their own behaviour. The others use the base `Boss` placeholder behaviour (drift and shoot) until their class is built (FUTURE.md, *Bosses*).
 
 ### Act I — Last Captain Standing (L1–L10)
 
@@ -424,7 +432,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 | 37    | Lookalike                          | 2 large · 1 doppel                                                                       |
 | 38    | Stockpile                          | 2 large · 2 doppel · 4 drone                                                             |
 | 39    | The Door                           | 2 large · 2 shielded (1 rifts in at 8–14 s) · 1 doppel · 2 plasmacloud                  |
-| 40    | Yourself                           | 2 large · **doppel boss** (hp 200) · 6 drone                                            |
+| 40    | Yourself                           | 2 large · **boss** (hp 160, spawns 2–3 s) · 3 drone                                     |
 
 **Notes:**
 - L31 introduces comets, unannounced; L32's story text reacts to them.
@@ -434,7 +442,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 - L35 is the Act IV midpoint boss — The Queen, whose mouth is the level's false exit. She is this level's mothership.
 - From L36 on, hostile drones wear a little yellow transmitter (`DRONE.leashedAfter`): Space Command's own leashed brood. L36's story text introduces THE NURSERY (UPGRADE.md).
 - L37 introduces the doppel: a copy of the player's ship that echoes their inputs, then learns and hunts.
-- L40 is the Act IV climax: the Original (`doppel` with `boss: true`), ship-sized, printing echo copies as it weakens.
+- L40 is the Act IV climax: the Original, ship-sized, flown by the printer that has kept him alive for a century. He ends the fight himself.
 
 ---
 

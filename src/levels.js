@@ -16,7 +16,7 @@
 // level and rolls into the briefing for the current one.
 //
 // BOSSES: every fifth level is a named boss fight: a `boss` entry whose `name`
-// is a BOSS.roster key in config.js (L40's is the doppel Original). Until a boss's
+// is a BOSS.roster key in config.js. Until a boss's
 // own class exists in src/entities/bosses/, it uses the base Boss placeholder
 // behaviour (drift and shoot) with the shared HP bar, taunts and death sequence
 // (see FUTURE.md, "Bosses").
@@ -39,7 +39,7 @@
 //   'mothership' — boss-class, periodically spawns drones
 //   'mulligan'   — armoured hourglass; regrows small and medium rocks into large ones, open to attack while it recharges - DONE!
 //   'boss'       — named boss (`name`: BOSS.roster key): HP bar, phases, taunts, death sequence - DONE!
-//   'doppel'     — copy of the player ship: echoes your inputs, then learns and hunts (boss: true = the Original) - DONE!
+//   'doppel'     — copy of the player ship: echoes your inputs, then learns and hunts - DONE!
 //
 // SUGGESTED NEW CURRENCY TIERS (These have been implemented):
 //   §  — Space Bucks (existing)
@@ -824,8 +824,8 @@ export const LEVELS = [
     title: 'Level 40: Yourself',
     spawn: [
       { type: 'large', count: 2 },
-      { type: 'doppel', count: 1, boss: true, title: 'The Original', hp: 200, minCoins: 80, maxCoins: 140, minPlatinum: 20, maxPlatinum: 35, minDilithium: 4, maxDilithium: 8 },
-      { type: 'drone', count: 6 },
+      { type: 'boss', name: 'original', hp: 160, size: 14, minSpawnTime: 2, maxSpawnTime: 3, minCoins: 80, maxCoins: 140, minPlatinum: 20, maxPlatinum: 35, minDilithium: 4, maxDilithium: 8 },
+      { type: 'drone', count: 3 },
     ],
     storytext: story`
       You're through. The facility is yours. The schematic has a single name on it, repeated in every directory, every file, every backup: yours. With a number after it. The number is in the four digits, Captain. We are not the original. We are not even close.
@@ -1061,7 +1061,7 @@ export const LEVEL_ZERO = {
   id: 0,
   title: 'Level 0: Dev Sandbox',
   spawn: [
-    // The Original, Life 1 (prototype): he mirrors you through the printer. Fly him into rocks.
+    // The Original: he mirrors you through the printer. Fly him into rocks.
     { type: 'large', count: 2 },
     { type: 'drone', count: 3 },
     { type: 'boss', name: 'original', hp: 120, size: 14, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 5, maxCoins: 10 },
@@ -1071,7 +1071,6 @@ export const LEVEL_ZERO = {
 //    { type: 'massive', count: 2 },
 //    { type: 'dangerous', count: 2 },
 //    { type: 'doppel', count: 1 },
-//    { type: 'doppel', count: 1, boss: true, hp: 30 },
 //    { type: 'enemy', count: 1, speed: 40, shotInterval: 2, minSpawnTime: 2, maxSpawnTime: 4, hp: 1, size: 15, shield: 2, minCoins: 5, maxCoins: 10 },
 //    { type: 'boss', name: 'officer', title: 'The Acquisitions Officer', hp: 50, size: 115, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 5, maxCoins: 10 },
     // The Hollow: rocks to eat, and a purple one to feed it.

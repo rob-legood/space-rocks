@@ -260,22 +260,25 @@ try {
         run(1.5);
         if (g._bossBar) return { ok: false, error: 'HP bar did not fade out' };
 
-        // The doppel Original gets the bar too.
+        // The Original (L40): the bar is his, then the printer's once he turns on it.
         g._level = 39;
         g._advanceLevel();
         g._startEntering();
         g._state = 'playing';
-        // It warps in just after the level starts (ARRIVAL.startMaxTime + the flare).
-        for (let i = 0; i < 240 && !g._doppels.some(d => d.boss); i++) run(1 / 60);
+        g._invulnTimer = 999;
+        for (let i = 0; i < 60 * 8 && !g._bosses[0]?.vulnerable; i++) run(1 / 60);
         run(0.1);
-        const t = g._bossBarTarget();
-        if (!t?.boss || g._bossBar?.title !== 'THE ORIGINAL') return { ok: false, error: `doppel boss bar: ${g._bossBar?.title}` };
+        const o = g._bosses[0];
+        if (o?.name !== 'original' || g._bossBar?.title !== 'THE ORIGINAL') return { ok: false, error: `L40 boss bar: ${g._bossBar?.title}` };
+        o._startTurn();
+        run(4);
+        if (g._bossBar?.title !== 'THE PRINTER') return { ok: false, error: `L40 bar while he rams the printer: ${g._bossBar?.title}` };
         return { ok: true };
       } catch (e) { return { ok: false, error: e.stack || String(e) }; }
     });
     const async = errors.splice(0);
     if (!result.ok || async.length) failures.push(`boss: ${result.ok ? async.join('\n') : result.error}`);
-    else console.log('ok    boss: arrival, music, armour, phases, death sequence, loot, level complete; doppel bar');
+    else console.log('ok    boss: arrival, music, armour, phases, death sequence, loot, level complete; both L40 bars');
   }
 
   // --- 1f. Dying, and regressions: black-hole respawns, lost focus, low frame rates, loop errors

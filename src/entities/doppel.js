@@ -8,14 +8,9 @@ import { wrappedDelta } from '../utils/collision.js';
 // them echoDelay seconds later, firing exactly when the player fired. On its first
 // hit, or after learnTime, it LEARNS and switches to a steering AI that leads its
 // shots, holds a standoff distance and jukes sideways now and then.
-//
-// Bosses (the Original) start in AI mode, print echo copies at DOPPEL.boss.printAt
-// hp fractions (the game reads and clears `prints`), and below surrenderAt stop
-// firing and drift.
 export class Doppel extends Ship {
   constructor(x, y, {
     hp = DOPPEL.hp,
-    boss = false,
     angle = -Math.PI / 2,
     echoDelay = DOPPEL.echoDelay,
     learnTime = DOPPEL.learnTime,
@@ -27,8 +22,7 @@ export class Doppel extends Ship {
     this.angle     = angle;
     this.hp        = hp;
     this.maxHp     = hp;
-    this.boss      = boss;
-    this.mode      = boss ? 'ai' : 'echo'; // 'echo' | 'ai' | 'surrender'
+    this.mode      = 'echo'; // 'echo' | 'ai'
     this.echoDelay = echoDelay;
     this.learnTime = learnTime;
 
@@ -43,8 +37,6 @@ export class Doppel extends Ship {
     this._jukeTimer = this._nextJukeDelay();
     this._juke      = 0;    // s left on the current juke
     this._jukeDir   = 1;
-    this._printIndex = 0;
-    this.prints     = 0;    // echo copies the game should spawn (boss only)
     this._shot      = null; // bullet fired this frame; the game takes it with takeShot()
 
     this.minCoins = minCoins; this.maxCoins = maxCoins;
@@ -91,12 +83,6 @@ export class Doppel extends Ship {
       }
     }
 
-    if (this.mode === 'surrender') {
-      this.angle += DOPPEL.boss.surrenderSpin * dt;
-      super.update(dt, { left: false, right: false, thrust: false }, bounds, thrustAccel);
-      return;
-    }
-
     this._think(dt, bounds, target, thrustAccel, cooldown, asteroids);
   }
 
@@ -112,7 +98,6 @@ export class Doppel extends Ship {
 
   // AI: steer with the same left/right/thrust controls the player has.
   _think(dt, bounds, target, thrustAccel, cooldown, asteroids) {
-    const boss = this.boss ? DOPPEL.boss : null;
     let left = false, right = false, thrust = false;
     this._fireTimer += dt;
 
@@ -153,15 +138,15 @@ export class Doppel extends Ship {
       right  = turn >  deadband;
       thrust = go && Math.abs(turn) < DOPPEL.thrustCone;
 
-      const rate = cooldown * (boss ? boss.cooldownMult : DOPPEL.cooldownMult);
+      const rate = cooldown * DOPPEL.cooldownMult;
       if (this._juke <= 0 && dist < DOPPEL.fireRange &&
           Math.abs(angleDiff(aim, this.angle)) < DOPPEL.fireCone && this._fireTimer >= rate) {
         this._fireTimer = 0;
-        this._fire(boss ? boss.aimError : DOPPEL.aimError);
+        this._fire(DOPPEL.aimError);
       }
     }
 
-    const accel = thrustAccel * (boss ? boss.thrustMult : DOPPEL.thrustMult);
+    const accel = thrustAccel * DOPPEL.thrustMult;
     super.update(dt, { left, right, thrust }, bounds, accel);
   }
 
@@ -186,7 +171,7 @@ export class Doppel extends Ship {
       age: 0,
       distanceTraveled: 0,
       radius, maxDistance, maxAge,
-      color: this.boss ? DOPPEL.boss.color : DOPPEL.color,
+      color: DOPPEL.color,
       dead: false,
     };
   }
@@ -215,15 +200,6 @@ export class Doppel extends Ship {
     this.hp -= damage;
     this.hitFlash = DOPPEL.hitFlashDuration;
     const learned = this.hp > 0 && this.learn();
-    if (this.boss && this.hp > 0) {
-      const frac = this.hp / this.maxHp;
-      const b = DOPPEL.boss;
-      while (this._printIndex < b.printAt.length && frac <= b.printAt[this._printIndex]) {
-        this.prints += b.printCount;
-        this._printIndex++;
-      }
-      if (frac <= b.surrenderAt) this.mode = 'surrender';
-    }
     return { dead: this.hp <= 0, learned };
   }
 
@@ -235,8 +211,7 @@ export class Doppel extends Ship {
   }
 
   draw(ctx, bounds) {
-    const color = this.hitFlash > 0 ? DOPPEL.hitFlashColor
-                : this.boss ? DOPPEL.boss.color : DOPPEL.color;
+    const color = this.hitFlash > 0 ? DOPPEL.hitFlashColor : DOPPEL.color;
     const echo = this.mode === 'echo';
     const blinkOff = this.bump > 0 && Math.floor(this.bump * DOPPEL.blinkRate) % 2 === 1;
     const warpT = this.warpTimer / DOPPEL.warpInDuration; // 1 → 0 while materialising
@@ -277,7 +252,6 @@ export class Doppel extends Ship {
         ctx.restore();
       }
       drawPolygon(ctx, SHIP_SHAPE, tf);
-      if (this.boss) drawPolygon(ctx, SHIP_SHAPE, { ...tf, scale: DOPPEL.boss.innerScale });
       ctx.restore();
     });
     ctx.restore();

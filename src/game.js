@@ -1415,14 +1415,12 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
       case 'doppel': {
         // Copies fly the player's profile: they start facing the way the player faces.
         const d = new Doppel(x, y, {
-          hp:        entry.hp        ?? (entry.boss ? DOPPEL.boss.hp : DOPPEL.hp),
-          boss:      entry.boss      ?? false,
+          hp:        entry.hp        ?? DOPPEL.hp,
           echoDelay: entry.echoDelay ?? DOPPEL.echoDelay,
           learnTime: entry.learnTime ?? DOPPEL.learnTime,
           angle:     this.ship.angle,
           ...this._lootOpts({ ...DOPPEL, ...entry }),
         });
-        if (d.boss) d.title = this._bossTitle(entry);
         this._doppels.push(d);
         return d;
       }
@@ -1857,10 +1855,10 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
     }
   }
 
-  // What the HP bar follows: a framework boss (or its barTarget), else the doppel Original.
+  // What the HP bar follows: a boss, or its barTarget (the Original's printer).
   _bossBarTarget() {
     const boss = this._bosses.find(b => !b.lurking && !b.freed);
-    return boss?.barTarget ?? boss ?? this._doppels.find(d => d.boss) ?? null;
+    return boss?.barTarget ?? boss ?? null;
   }
 
   // HP bar: fades in and fills on arrival, a white chip trails each loss, fades out
@@ -1939,7 +1937,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
     const t = this._bossBarTarget();
     if (!t) return;
     const dmg = Math.max(1, Math.ceil(t.maxHp * BOSS.devDamage));
-    t.hit(dmg, { force: true }); // Doppel.hit ignores the options
+    t.hit(dmg, { force: true });
   }
 
   _hostileAlive(h) {
@@ -2478,24 +2476,10 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
         cooldown,
         asteroids:   this.asteroids,
       };
-      const printed = [];
       for (const d of this._doppels) {
         d.update(dt, this.bounds, doppelCtx);
         const shot = d.takeShot();
         if (shot) { this._enemyBullets.push(shot); playDoppelFire(); }
-        if (d.prints > 0) { printed.push([d, d.prints]); d.prints = 0; }
-      }
-      // The Original prints echo copies of you around itself.
-      for (const [d, n] of printed) {
-        const base = Math.random() * Math.PI * 2;
-        for (let i = 0; i < n; i++) {
-          const a = base + (i / n) * Math.PI * 2;
-          const p = { x: d.pos.x + Math.cos(a) * DOPPEL.boss.printOffset,
-                      y: d.pos.y + Math.sin(a) * DOPPEL.boss.printOffset };
-          wrap(p, this.bounds);
-          this._spawnHostile('doppel', p.x, p.y, { hp: DOPPEL.boss.printHp, minCoins: 0, maxCoins: 0, minPlatinum: 0, maxPlatinum: 0 });
-        }
-        playWarpIn();
       }
     }
 
@@ -2709,7 +2693,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
     }
     const doppelGone = this._reap('_doppels', (d) => {
       // It explodes the same way you would.
-      this._explodeHostile(d, { segments: d.outline(), color: d.boss ? DOPPEL.boss.color : DOPPEL.color, sound: false });
+      this._explodeHostile(d, { segments: d.outline(), color: DOPPEL.color, sound: false });
       this._spawnResources(d.pos, d);
       playExplosion();
     });

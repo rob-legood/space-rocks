@@ -22,7 +22,7 @@ export const BOSS_CLASSES = {
   inquisitor: Inquisitor,
   maxim:    Maxim,
   queen:    Queen,
-  original: Original, // prototype: dev sandbox only
+  original: Original,
   jailer:   Jailer, // spare: not in the campaign
 };
 

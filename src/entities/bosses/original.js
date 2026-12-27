@@ -6,8 +6,7 @@ import { Ship, SHIP_SHAPE, FLAME_SHAPE } from '../ship.js';
 import { drawPolygon, wrap } from '../../utils/canvas.js';
 import { circlesOverlap, wrappedDelta } from '../../utils/collision.js';
 
-// The Original: PROTOTYPE of L40's fight (dev sandbox only; what's left to do is in
-// FUTURE.md). The printer stands in the middle of the arena and flies him down a
+// The Original (L40). The printer stands in the middle of the arena and flies him down a
 // cable with the player's own moves, so he is always at the player's position reflected through
 // it, facing the opposite way and shooting when they shoot. Any shot aimed to hit him has a twin
 // that hits the player, so the way to hurt him is to steer him into a rock. States:
