@@ -7,7 +7,7 @@ import { SAVE, SHOP } from '../../src/config.js';
 const doors = [{ id: 'gun', levels: [3, 2, 1] }, { id: 'lab' }];
 const good = {
   v: SAVE.version, level: 7, score: 120, lives: 2, upgrades: { gun: 1 }, revealed: { gun: true, lab: true },
-  paid: { lab: true }, lifePurchases: 3, rewindReady: true, rewindsUsed: 1,
+  paid: { lab: true }, lifePurchases: 3, headStart: true, rewindReady: true, rewindsUsed: 1,
 };
 const parse = (changes = {}) => parseSave(JSON.stringify({ ...good, ...changes }), doors, 50);
 

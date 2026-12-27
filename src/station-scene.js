@@ -707,6 +707,35 @@ export const ROOM_PROPS = {
     },
   },
 
+  timeline: {
+    left(ctx, t) { // a piggy bank, with the money leaving by the slot
+      ctx.beginPath();
+      ctx.ellipse(-1, 3, 8.5, 5, 0, 0, TAU);
+      ctx.stroke();
+      line(ctx, [7, 1], [10.5, 1], [10.5, 5], [7, 5]); // snout
+      line(ctx, [4, -1], [6, -4], [7, 0]);
+      for (const x of [-6, -3, 2, 5]) line(ctx, [x, 7], [x, 9.5]);
+      line(ctx, [-9.5, 2], [-12, 0], [-11, -2]);
+      dot(ctx, 5, 1.5, 0.7);
+      for (let i = 0; i < 3; i++) {
+        const k = (t * 0.45 + i / 3) % 1;
+        ctx.save();
+        ctx.globalAlpha *= 1 - k;
+        dot(ctx, -1 + Math.sin(k * 7 + i) * 1.5, -2.5 - k * 6.5, 1.4);
+        ctx.restore();
+      }
+    },
+    right(ctx, t) { // a desk calendar whose pages turn backwards
+      ctx.strokeRect(-9, -6, 18, 15);
+      line(ctx, [-9, -2], [9, -2]);
+      for (const x of [-5, 5]) line(ctx, [x, -8.5], [x, -4.5]);
+      const day = 27 - Math.floor(t * 0.8) % 28; // days left on the page
+      for (let i = 0; i < day; i++) ctx.fillRect(-7.2 + (i % 7) * 2.2, 0 + Math.floor(i / 7) * 2.2, 1.2, 1.2);
+      const k = (t * 0.8) % 1; // the page coming back down
+      if (k < 0.5) line(ctx, [-9, -6], [-9 + k * 4, -10 + k * 8], [9 + k * 2, -10 + k * 8], [9, -6]);
+    },
+  },
+
   nursery: {
     left(ctx, t) { // the incubator: eggs on a blanket under a glass dome, one of them restless
       line(ctx, [-14, 9], [14, 9]);

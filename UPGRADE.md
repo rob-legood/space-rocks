@@ -1,6 +1,6 @@
 # UPGRADE.md — Station Shop and Ship Upgrades
 
-Space bucks (§) are spent at the Space Station between levels. The dock pane is the **LAUNCH** button; below it is a 5 × 4 grid of cargo doors: one per entry in `src/upgrades.json`, each at the grid `slot` it names (scattered, not in order), and the remaining slots are `??????` placeholders. Everything bought persists for the entire run; starting a new game resets it all (`_resetGame`).
+Space bucks (§) are spent at the Space Station between levels. The dock pane is the **LAUNCH** button; below it is a 5 × 4 grid of cargo doors: one per entry in `src/upgrades.json`, each at the grid `slot` it names (scattered, not in order), and the remaining slots are `??????` placeholders. Everything bought persists for the entire run; starting a new game resets it all (`_resetGame`), except the PAY IT BACKWARD door.
 
 ## Doors
 
@@ -47,14 +47,16 @@ All doors are defined in `src/upgrades.json` under `doors`. Each entry has:
 | `name`   | string     | Door name, shown under it once available                 |
 | `intro`  | string     | Optional: what the room does, in the story's voice, shown in the room-intro window when the door opens. Name the stat it upgrades; keep it to about 300 characters so it fits at full size |
 | `prop`   | string     | What stands in the open room, either side of the level text: a name in `ROOM_PROPS` (`src/station-scene.js`). Every door needs its own, drawn from its `intro`; a unit test checks it exists and stays clear of the text |
-| `stat`   | string     | Short stat label shown inside the open door              |
+| `stat`   | string     | Short stat label shown inside the open door. `{value}` becomes the current tier's value |
 | `unlockLevel` | number | The door becomes available after this level is cleared |
 | `unlockCost`  | number | Optional: the door stays locked until bought open for this many § |
 | `locked` | number     | Optional, tiered doors with an `unlockCost`: the value until the door is bought open, worse than `levels[0]`, so that opening it is the first upgrade |
-| `type`   | string     | Optional: `life` for the EXTRA LIFE door, `single` for a one-off purchase, `rewind` for the DO-OVER door (none of them has `levels`/`costs`). A unit test checks each door has its type's fields |
+| `type`   | string     | Optional: `life` for the EXTRA LIFE door, `single` for a one-off purchase, `rewind` for the DO-OVER door, `sealed` for a door that can't be opened yet (none of them has `levels`/`costs`). A unit test checks each door has its type's fields |
 | `item`, `items` | string | `life` only: singular and plural item name (`Life`, `Lives`) for lines 2 and 3 |
 | `unlockCost` on a `single` door | number | The one-off price: paying the door open buys it, and `_getUpgradeValue(id)` then returns `true` |
 | `recharge` | number[] | `rewind` only: price of each recharge in turn |
+| `persists` | boolean  | PAY IT BACKWARD only: its tier outlives the run (`src/timeline.js`) |
+| `refusal` | string    | `sealed` only: the status line when the player tries to pay it open. No money is taken |
 | `levels` | number[]   | Value at each tier; `levels[0]` is the default (free)   |
 | `costs`  | number[]   | Space bucks to reach each tier; `costs[0]` is always 0  |
 
@@ -162,6 +164,30 @@ An unused rewind carries over from level to level, and a small hourglass under t
 Available after level 15: Dr. Penn salvaged the Tug's gravity generator, and L16's story text introduces it. It's a locked door; paying §75 to open it installs it, and the door then reads `Installed` / `OWNED`.
 
 Once installed, after a level is clear and the exit wormhole has been open for `WORMHOLE.magnetDelay` (0.6 s), every coin, platinum and dilithium on the field is pulled into the wormhole (shortest path across the wrap, at `WORMHOLE.magnetSpeed`, boosted as it closes in) and banked at full value. Pickups being pulled don't expire. While it pulls, it replaces the ship's own magnet; the ship can still grab pickups by flying into them. Code: `_wormholeMagnetOn` / `_pullToward` in `game.js`.
+
+### PAY IT BACKWARD: SENDS § (`payBackward`, `"persists": true`)
+
+Available after level 21, which has two Mulligans; L22's story text introduces it. It's a locked door; paying §75 to open it gives tier 0.
+
+**The only upgrade that outlives a run.** Once it's bought, every new campaign:
+- plays a second cinematic after the intro, in which a borrowed Mulligan beams the money aboard (Esc skips it; the money still arrives);
+- starts with the money, whatever ended the last run;
+- finds the upgrade bay already open at level 1, with level 2's doors (EXTRA LIFE, WEAPONS, THRUSTERS, MAGNET) there to buy at their usual prices, and this door open at the level it had reached;
+- shows `storytextAgain` instead of `storytext` on the levels that have one (L1, L2, L22).
+
+| Tier | Sent to each new campaign | Cost |
+|------|------|------|
+| 0    | §40  | §75 to open the door |
+| 1    | §80  | §100 |
+| 2    | §130 | §150 |
+| 3    | §200 | §225 |
+| 4    | §300 | §325 |
+
+Each upgrade must cost more than the tier before it sends, or restarting over and over would max the door out for nothing (a unit test checks). Prices are placeholders, to be tuned. The tier is in `localStorage` under `TIMELINE.key`, apart from the SAVE & QUIT slot, and never goes down. Purchases in the dev sandbox aren't stored. Code: `src/timeline.js` (`TIMELINE` in config).
+
+### DO NOT OPEN. EVER. (`doNotOpen`, `"type": "sealed"`)
+
+Appears after level 21, in red, at §200. **Not built yet:** trying to pay it open shows its `refusal` and takes no money. See FUTURE.md.
 
 ### THE BUBBLE: SHIELD (`shipShield`)
 

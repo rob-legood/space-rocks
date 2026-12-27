@@ -34,6 +34,7 @@ export const withSave = (Base) => class extends Base {
         revealed:      this._revealedDoors,
         paid:          this._paidDoors,
         lifePurchases: this._lifePurchases,
+        headStart:     this._headStart,
         rewindReady:   this._rewindReady,
         rewindsUsed:   this._rewindsUsed,
       }));
@@ -72,6 +73,8 @@ export const withSave = (Base) => class extends Base {
     this._lifePurchases = s.lifePurchases;
     this._rewindReady   = s.rewindReady;
     this._rewindsUsed   = s.rewindsUsed;
+    this._headStart     = s.headStart;
+    this._syncTimeline();
     this._fromSave      = true;
     this._startStation();
   }
@@ -110,6 +113,6 @@ export const withSave = (Base) => class extends Base {
 
   // True while closing the page would lose a run in progress.
   _runAtRisk() {
-    return this._level > 0 && !['splash', 'intro', 'gameover'].includes(this._state);
+    return this._level > 0 && !['splash', 'intro', 'timeline', 'gameover'].includes(this._state);
   }
 };

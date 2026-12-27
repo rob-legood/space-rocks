@@ -108,7 +108,7 @@ export function buildRails(shapeFor, c = INTRO) {
 }
 
 // A real asteroid outline for a rail: the Asteroid entity's random shape and spin.
-function asteroidShape(size) {
+export function asteroidShape(size) {
   const a = new Asteroid(0, 0, size);
   const extent = Math.max(...a.shape.map((p) => Math.hypot(p.x, p.y)));
   return { extent, shape: a.shape, angle0: a.angle, rotVel: a.rotVel, color: a.color };

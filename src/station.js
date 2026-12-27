@@ -15,7 +15,7 @@ export const LAUNCH_DOOR = -1; // _doorIndex when the dock pane (LAUNCH) is sele
 
 export const withStation = (Base) => class extends Base {
   // storytext: what the transmission window says; the level's own unless a rewind brought us here.
-  _startStation(storytext = getLevel(this._level).storytext) {
+  _startStation(storytext = this._levelStory()) {
     stopThrust();
     stopSalvageHum();
     playMusic('station');
@@ -40,6 +40,12 @@ export const withStation = (Base) => class extends Base {
     this._state    = 'station';
   }
 
+  // The level's story text, or the version for a Captain who has been paid by an earlier one.
+  _levelStory() {
+    const { storytext, storytextAgain } = getLevel(this._level);
+    return (this._headStart && storytextAgain) || storytext;
+  }
+
   // ── Station upgrade doors ─────────────────────────────────────────────────
   // A LAUNCH door over a SHOP.cols × SHOP.rows grid. Each door names its grid `slot`
   // (upgrades.json); empty slots are ?????? placeholders. See UPGRADE.md.
@@ -48,9 +54,12 @@ export const withStation = (Base) => class extends Base {
   }
 
   // A door becomes available once its unlockLevel is cleared: at the station before the next level.
-  // In the dev sandbox (level 0) they all are.
+  // In the dev sandbox (level 0) they all are. A run with a head start has level 2's doors
+  // and PAY IT BACKWARD from the start.
   _isDoorAvailable(door) {
-    return !!door && (this._level === 0 || this._level > door.unlockLevel);
+    if (!door) return false;
+    if (this._headStart && (door.persists || door.unlockLevel === 1)) return true;
+    return this._level === 0 || this._level > door.unlockLevel;
   }
 
   // Starting a run part-way (?level=N, the jump picker, the sandbox): a door with a `locked`
@@ -214,8 +223,15 @@ export const withStation = (Base) => class extends Base {
         return;
       }
       this._doorConfirm = null;
+      // DO NOT OPEN. EVER. Nothing is behind it yet, so it keeps shut and takes no money.
+      if (door.type === 'sealed' && this._score >= door.unlockCost) {
+        this._setShopMessage(door.refusal);
+        playMenuDeny();
+        return;
+      }
       if (this._spend(door.name, door.unlockCost)) {
         this._paidDoors[door.id] = true;
+        if (door.persists) this._syncTimeline();
         if (door.type === 'rewind') this._rewindReady = true; // opening it buys the first one
         this._doorAnims[door.id] = 0;
         playDoorOpen();
@@ -233,6 +249,7 @@ export const withStation = (Base) => class extends Base {
       this._rewindReady = true;
     } else {
       this._upgradeState[door.id] = (this._upgradeState[door.id] ?? 0) + 1;
+      if (door.persists) this._syncTimeline();
     }
   }
 
@@ -367,8 +384,9 @@ export const withStation = (Base) => class extends Base {
       openness = k * k * (3 - 2 * k); // smoothstep: panels ease out of and into the frame
     }
 
+    const lockColor = door?.type === 'sealed' ? SHOP.sealedColor : SHOP.lockedColor;
     const color = !revealed ? SHOP.hiddenColor
-      : !open ? SHOP.lockedColor
+      : !open ? lockColor
       : STATION.borderColor;
 
     ctx.save();
@@ -387,7 +405,7 @@ export const withStation = (Base) => class extends Base {
       ctx.textBaseline = 'middle';
       ctx.font      = SHOP.doorFont;
       ctx.fillStyle = SHOP.nameColor;
-      ctx.fillText(door.stat, cx, y + h * 0.2);
+      ctx.fillText(door.stat.replace('{value}', door.levels?.[this._upgradeState[door.id] ?? 0]), cx, y + h * 0.2);
       ctx.font      = SHOP.labelFont;
       ctx.fillStyle = SHOP.levelColor;
       ctx.fillText(offer.level, cx, y + h * 0.5);
@@ -408,7 +426,7 @@ export const withStation = (Base) => class extends Base {
     if (revealed && !open) {
       const cx = x + w / 2;
       ctx.save();
-      ctx.strokeStyle = SHOP.lockedColor;
+      ctx.strokeStyle = lockColor;
       ctx.fillStyle   = SHOP.lockedFill;
       ctx.lineWidth   = 1.5;
       const ly = y + h * 0.3; // top of the padlock body
@@ -423,7 +441,7 @@ export const withStation = (Base) => class extends Base {
       const label = `${HUD.scoreSymbol}${door.unlockCost}`;
       const tw    = ctx.measureText(label).width;
       ctx.fillRect(cx - tw / 2 - 3, y + h * 0.75 - 9, tw + 6, 18);
-      ctx.fillStyle = this._score >= door.unlockCost ? SHOP.lockedColor : SHOP.poorColor;
+      ctx.fillStyle = this._score >= door.unlockCost ? lockColor : SHOP.poorColor;
       ctx.fillText(label, cx, y + h * 0.75);
       ctx.restore();
     }
@@ -618,7 +636,7 @@ export const withStation = (Base) => class extends Base {
     if (confirm) {
       ctx.font      = SHOP.messageFont;
       ctx.fillStyle = SHOP.lockedColor;
-      const what = confirm.type === 'single' ? `BUY ${confirm.name}` : `UNLOCK ${confirm.name} UPGRADES`;
+      const what = confirm.type === 'single' ? `BUY ${confirm.name}` : confirm.type === 'sealed' ? 'OPEN IT ANYWAY' : `UNLOCK ${confirm.name} UPGRADES`;
       ctx.fillText(`${what} FOR ${HUD.scoreSymbol}${confirm.unlockCost}?  SPACE/ENTER TO CONFIRM - ESC TO CANCEL`,
         CANVAS.width / 2, SHOP.statusY);
     } else if (this._shopMessage) {

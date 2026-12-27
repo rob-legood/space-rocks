@@ -8,6 +8,12 @@ Level 0's spawn list is `LEVEL_ZERO` in `src/levels.js`. Change it freely to tes
 
 On the dev server (`npm run dev`) only, you can also add `?level=N` to the URL to make every new game start on level N.
 
+### Testing PAY IT BACKWARD
+
+Its tier is stored in the browser, so it changes every new campaign on that machine. In the browser console, then reload:
+- **See the head start:** `localStorage.setItem('space-rocks.timeline', '{"v":1,"tier":2}')` (tier 0 to 4), then NEW CAMPAIGN.
+- **Go back to a first campaign:** `localStorage.removeItem('space-rocks.timeline')`.
+
 ### Dev-Tools mode
 
 Once Dev-Tools mode is activated by pressing F2, the following commands become available. For all commands, press Shift + the letter. Dev mode also shows a `[DEV]` tag at the top of the screen (on the title screen too) and the phase-threshold tick marks on the boss HP bar (hidden in normal play).

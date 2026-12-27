@@ -1,4 +1,4 @@
-import { SAVE, SHOP } from '../config.js';
+import { SAVE, SHOP, TIMELINE } from '../config.js';
 
 // Turn a stored save back into a run, or null if it is missing, broken or another version's.
 // Anything a player could have edited or an update could have changed is brought into range.
@@ -16,6 +16,7 @@ export function parseSave(text, doors, maxLevel) {
     lives: Math.min(SHOP.maxLives, s.lives),
     upgrades: {}, revealed: {}, paid: {},
     lifePurchases: whole(s.lifePurchases, 0) ? s.lifePurchases : 0,
+    headStart:     s.headStart === true,
     rewindReady:   s.rewindReady === true,
     rewindsUsed:   whole(s.rewindsUsed, 0) ? s.rewindsUsed : 0,
   };
@@ -26,4 +27,13 @@ export function parseSave(text, doors, maxLevel) {
     if (levels && whole(tier, 1)) run.upgrades[id] = Math.min(levels.length - 1, tier);
   }
   return run;
+}
+
+// The PAY IT BACKWARD door's tier as stored, or null if it was never bought. tiers: how many
+// the door has now.
+export function parseTimeline(text, tiers) {
+  let s;
+  try { s = JSON.parse(text); } catch { return null; }
+  if (!s || s.v !== TIMELINE.version || !Number.isInteger(s.tier) || s.tier < 0) return null;
+  return Math.min(tiers - 1, s.tier);
 }

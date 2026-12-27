@@ -310,7 +310,7 @@ export const MINE = {
 // The Mulligan (src/entities/mulligan.js): an armoured hourglass that regrows small and
 // medium rocks into large ones.
 export const MULLIGAN = {
-  radius:       28,    // px, collision; also half the glass's height
+  radius:       17,    // px, collision; also half the glass's height. A device, not a ship
   hp:           10,
   speed:        22,    // px/s drift, toward the nearest rock it can regrow
   steer:        0.5,   // per s: how quickly its drift turns
@@ -2677,6 +2677,71 @@ export const SAVE = {
   version: 1,                  // raise it when old saves can't be loaded any more: they are then ignored
 };
 
+// PAY IT BACKWARD (src/timeline.js): the one door that outlives a run. Prices and amounts are
+// in upgrades.json; its tier is kept in localStorage.
+export const TIMELINE = {
+  key:      'space-rocks.timeline',
+  version:  1,
+  doorId:   'payBackward',
+  // The cinematic after the intro, when there is money to collect. Times are s from its start,
+  // positions px. The ship leaves one wormhole, drifts along a straight line toward another,
+  // and is paid and thrown the rest of the way by a borrowed Mulligan.
+  entry:         { x: 110, y: 455 },
+  exit:          { x: 690, y: 150 },
+  entryOpen:     0.3,
+  openDuration:  0.8,
+  emergeTime:    1.1,
+  emergeDuration: 0.8,
+  entryClose:    2.8,
+  closeDuration: 0.5,
+  driftSpeed:    30,     // px/s
+  spinRate:      6,      // rad/s as it comes out, slowing by spinDecay per second
+  spinDecay:     0.16,
+  exitOpen:      3.6,
+  // The device
+  deviceTime:    5.0,    // starts to appear...
+  deviceFade:    1.0,    // ...and is solid after this long
+  deviceOffset:  { x: -88, y: -78 }, // from the ship
+  deviceRadius:  17,
+  deviceSpin:    0.5,    // rad/s
+  deviceColor:   '#fd8',
+  deviceSand:    '#fc6',
+  deviceGlow:    '#7fe',
+  deviceRing:    70,     // px: the ring that closes on it as it appears
+  deviceLinger:  0.7,    // s it stays after the throw before it fades
+  // The money
+  beamTime:      6.6,
+  beamDuration:  3.4,
+  beamColor:     '#7fe',
+  beamWidth:     7,      // px it ripples either side
+  coins:         26,     // drawn, whatever the amount
+  coinFlight:    0.55,   // s each takes to cross
+  coinRadius:    3.2,
+  chimes:        18,     // coin sounds over the whole beam
+  amountFont:    'bold 22px "Courier New", monospace',
+  amountY:       -34,    // px from the ship
+  // The throw
+  windupTime:    10.3,   // the beam takes hold and draws the ship back...
+  windupDuration: 0.7,
+  windupPull:    34,     // px
+  flingDuration: 0.95,   // ...then lets go: it's in the far wormhole after this
+  flingSpin:     16,     // rad it turns on the way
+  shrinkFrom:    0.72,   // share of the throw at which it starts to shrink into the wormhole
+  exitClose:     12.2,
+  fadeTime:      12.5,
+  fadeDuration:  0.6,
+  duration:      13.3,
+  // The rocks: each passes the ship at its own moment, none touching it, the device, the
+  // wormholes or another rock. Laid out at random, so every run differs.
+  rocks:         64,
+  rockTries:     40,     // layouts tried per rock before leaving it out
+  rockSizes:     ['small', 'small', 'medium', 'medium', 'large', 'massive'],
+  rockSpeed:     [80, 240],
+  rockSpread:    1.0,    // rad either side of head-on
+  rockGap:       [8, 230], // px clear of the ship as it passes
+  rockClear:     6,      // px, at least, between a rock and anything else
+};
+
 export const TITLE_MENU = {
   continueItem: { label: 'CONTINUE', action: 'continue' }, // first in the list while a run is saved
   savedFont:     '13px "Courier New", monospace', // the saved run, under CONTINUE
@@ -2913,6 +2978,7 @@ export const SHOP = {
   hiddenFill:    '#0b1118',                 // the closed panels of a ?????? door
   lockedFill:    '#1a1508',                 // ... and of a pay-to-open door
   lockedColor:   '#fb0',                    // pay-to-open doors (amber)
+  sealedColor:   '#f55',                    // the door that shouldn't be opened
   poorColor:     'rgba(255,180,0,0.55)',    // open door whose next tier you can't afford
   maxColor:      'rgba(255,255,255,0.35)',
   selectColor:   '#fff',

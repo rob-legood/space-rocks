@@ -12,6 +12,7 @@ Each entry in the `LEVELS` array has:
 | `title`     | string              | Display name shown beside the dock pane at the station   |
 | `spawn`     | `{ type, count }[]` | Objects to place at level start (see below)              |
 | `storytext` | string \| null      | Story text shown at the station before launch            |
+| `storytextAgain` | string (optional) | Replaces `storytext` in a run that began with PAY IT BACKWARD money (UPGRADE.md). L1, L2 and L22 have one |
 
 ### `spawn` entries
 
@@ -404,7 +405,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 | Level | Title              | Spawn                                                                                       |
 |-------|--------------------|---------------------------------------------------------------------------------------------|
-| 21    | Stand Down         | 3 large (1 rifts in at 6–10 s) · 2 fragile (1 rifts in at 14–20 s) · 2 cargo |
+| 21    | Stand Down         | 3 large (1 rifts in at 6–10 s) · 2 fragile (1 rifts in at 14–20 s) · 4 small · 2 medium · 2 mulligan (3 charges each; warp in at 4–6 s and 12–15 s) · 2 cargo |
 | 22    | Stand Up           | 3 large · 2 dangerous (1 rifts in at 10–16 s) · 3 enemies (hp 2, spawns 6–12 s) · 1 cargo |
 | 23    | Marshals           | 2 large · 2 stealth · 3 enemies (hp 2, spawns 6–12 s)                                     |
 | 24    | The Vanguard       | 2 large · 2 stealth · 1 bomber · 4 enemies (hp 2, spawns 5–10 s)                          |

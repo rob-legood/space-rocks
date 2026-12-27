@@ -49,6 +49,7 @@ src/
   walls.js         Game mixin: energized walls (edges that bounce instead of wrapping), bank shots, the bank sight
   hull.js          Game mixin: inside the Architect's ship: deadly walls, the camera that follows the ship, checkpoints
   save.js          Game mixin: SAVE & QUIT at the station, CONTINUE on the title screen
+  timeline.js      Game mixin: PAY IT BACKWARD, the door that outlives a run: its stored tier, the head start, and the cinematic that delivers the money
   intro.js         campaign intro: captain's log text box, scripted cinematic, title card
   config.js        all tunables, one UPPERCASE export per system
   levels.js        INTRO_TEXT, LEVELS[50], REWIND_TEXTS, LEVEL_ZERO dev sandbox (Shift+0 on title screen), getLevel(n), ENDGAME_TEXT
@@ -62,7 +63,7 @@ src/
                    boss (shared boss framework), bosses/ (per-boss classes + registry; cathedral.js is the Inquisitor's scenery,
                    jailer.js a spare boss; dreadnought.js is the Architect and dreadnought-hull.js his ship, walls and hazards; queen-leash.js is the end of the Queen's fight, queen-art.js her teeth; original-finale.js is the end of the Original's)
   utils/           vector.js, canvas.js (drawPolygon, drawAtWrappedPositions, wrap), collision.js, walls.js (bounceOffWalls),
-                   save-data.js (checks a stored save), story.js (the story`` tag for level text)
+                   save-data.js (checks a stored save, and the stored PAY IT BACKWARD tier), story.js (the story`` tag for level text)
 scripts/           check-levels.mjs, level-data.mjs, screenshot.mjs
 tests/             unit/*.test.mjs (node:test), smoke.mjs, harness.mjs (Playwright + Vite)
 .claude/           settings.json (shared permissions + hook), hooks/, skills/

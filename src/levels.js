@@ -97,6 +97,8 @@ export const REWIND_TEXTS = [
   `,
 ];
 
+// A level's `storytextAgain` replaces its `storytext` in a run that began with money from an
+// earlier timeline (the PAY IT BACKWARD door, src/timeline.js).
 export const LEVELS = [
 
   // ===================== ACT I — LAST CAPTAIN STANDING =====================
@@ -120,6 +122,19 @@ export const LEVELS = [
 
       Good luck out there.
     `,
+    storytextAgain: story`
+      CAPTAIN!!
+
+      You made it back alive! Ensign Dobbs here. I'm... in charge now, I think. The first wave of rocks took out everyone above me on the org chart, which was everyone.
+
+      I had a whole speech ready about how bad things are. Then the upgrade bay opened. By itself. It's been sealed since before I got here, and this morning it was wide open with the lights on. The doors inside still want paying. THRUSTERS and WEAPONS are one space buck each to open. Start there.
+
+      One of the rooms isn't on the blueprints. The sign says PAY IT BACKWARD. There's a note inside: "YOU'RE WELCOME. SPEND IT ON THE SHIP." Dr. Penn says she has never seen that room in her life. She also says it's her handwriting. In mustard.
+
+      And you have money. You came out of that wormhole with space bucks in the hold, and nobody has paid you since I've known you, which is four minutes. I'm not going to ask. The cat isn't surprised. The cat looked at you and sighed.
+
+      So look around, buy something, and then please go and deal with the very large asteroid drifting toward the station. Have we done this before? No. Obviously not. Good luck out there.
+    `,
   },
 
   {
@@ -138,6 +153,15 @@ export const LEVELS = [
       Look — I don't know why asteroids contain currency. Physics doesn't know either. But the upgrade bay is open, and frankly, your ship sounds like a dishwasher full of cutlery. THRUSTERS and WEAPONS are one space buck each to open. Start there. Spend wisely.
 
       Two more rocks are inbound. Trajectory is... let's say "interesting." Almost like they were aimed. I'm sure that's nothing. Rocks don't aim. Get going.
+    `,
+    storytextAgain: story`
+      Captain. I have questions.
+
+      The rock you destroyed? Rained gold. The crew is calling you a magician. Engineering is calling you a sucker, because they've already invoiced you for repairs. For upgrades they don't remember installing.
+
+      Look — I don't know why asteroids contain currency. Physics doesn't know either. You didn't look surprised, though. You had your hand out before it broke.
+
+      Two more rocks are inbound. Trajectory is... let's say "interesting." Almost like they were aimed. I'm sure that's nothing. Rocks don't aim. Why are you making that face? Get going.
     `,
   },
 
@@ -510,6 +534,12 @@ export const LEVELS = [
       { type: 'large', count: 1, minSpawnTime: 6, maxSpawnTime: 10 }, // rifts in
       { type: 'fragile', count: 1 },
       { type: 'fragile', count: 1, minSpawnTime: 14, maxSpawnTime: 20 }, // rifts in
+      { type: 'small', count: 4 },  // for the Mulligans to work on
+      { type: 'medium', count: 2 },
+      { type: 'mulligan', count: 1, charges: 3, minSpawnTime: 4, maxSpawnTime: 6, minCoins: 12, maxCoins: 18, minPlatinum: 2, maxPlatinum: 3,
+        message: 'Another hourglass! Dr. Penn wants this one in better condition than the last one.' },
+      { type: 'mulligan', count: 1, charges: 3, minSpawnTime: 12, maxSpawnTime: 15, minCoins: 12, maxCoins: 18, minPlatinum: 2, maxPlatinum: 3,
+        message: 'TWO of them? Who is leaving these lying around?' },
       { type: 'cargo', count: 2 },
     ],
     storytext: story`
@@ -539,6 +569,23 @@ export const LEVELS = [
       They did not find this charming. They are sending marshals. Space Command marshals. The cool kind, with badges and ego.
 
       The crew is taking sides. Or, rather, the three remaining crew members are taking sides. Dr. Penn abstained, on scientific grounds. The vote was 1–1. The cat broke the tie by knocking the directive off my desk. Motion carried: "yeah, screw 'em." The cat is, technically, the deciding vote in our internal politics. This is fine.
+
+      Now, those two Mulligans. Dr. Penn has them wired together in her lab, facing each other. She says one hourglass moves a ship back a few minutes. Two of them can move something much further, and sideways, into another timeline. Not a ship. Not a person. She tried a sandwich, and it came back as an invoice. Money, though. Money goes through fine.
+
+      So there's a new door: PAY IT BACKWARD. If you meet an unfortunate end, it sends space bucks to a Captain who hasn't yet. You. Earlier. Elsewhere. I asked who pays us back. She said, "Who do you think paid for the hourglass?"
+
+      One more thing. All that tinkering made another door. We didn't build it. It wasn't there yesterday, and the wall it's on wasn't there either. It says DO NOT OPEN. EVER. There is also a price on it. I don't know which part worries me more.
+    `,
+    storytextAgain: story`
+      Space Command sent a follow-up directive. We replied with a screenshot of the first directive in the trash folder.
+
+      They did not find this charming. They are sending marshals. Space Command marshals. The cool kind, with badges and ego.
+
+      The crew is taking sides. Or, rather, the three remaining crew members are taking sides. Dr. Penn abstained, on scientific grounds. The vote was 1–1. The cat broke the tie by knocking the directive off my desk. Motion carried: "yeah, screw 'em." The cat is, technically, the deciding vote in our internal politics. This is fine.
+
+      Now, those two Mulligans. Dr. Penn wired them together and worked out how to send money into another timeline. Then she went to build a room for it, and stood in the doorway of PAY IT BACKWARD for a while. "Oh," she said. "I've already done it." We know where your money came from now, Captain. You died for it. Thank you. I'm sorry. It's a good room.
+
+      One more thing. All that tinkering made another door. We didn't build it, and this time I checked. It says DO NOT OPEN. EVER. There is also a price on it. I don't know which part worries me more.
     `,
   },
 

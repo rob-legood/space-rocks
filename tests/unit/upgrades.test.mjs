@@ -19,6 +19,10 @@ test('upgrade doors: every door has a unique grid slot inside the grid', () => {
 
 test('upgrade doors: each door has the fields its type needs', () => {
   for (const door of UPGRADES.doors) {
+    if (door.type === 'sealed') { // never opens, so it has no room
+      assert.ok(door.unlockCost > 0 && door.refusal, `${door.id}: sealed doors need an unlockCost and a refusal`);
+      continue;
+    }
     assert.ok(door.stat, `${door.id}: needs a stat (the power name shown inside the door)`);
     if (door.type === 'life') {
       assert.ok(door.item && door.items, `${door.id}: life doors need item and items (singular and plural)`);
@@ -43,6 +47,15 @@ test('upgrade doors: opening a door with a locked value improves it, in the dire
     const up = Math.sign(door.levels[1] - door.levels[0]);
     assert.equal(Math.sign(door.levels[0] - door.locked), up, `${door.id}: opening it should be an upgrade`);
   }
+});
+
+test('PAY IT BACKWARD: the money it sends never covers its next upgrade', () => {
+  // Otherwise starting new campaigns over and over would max it out for nothing.
+  const door = UPGRADES.doors.find(d => d.persists);
+  door.levels.forEach((sent, i) => {
+    assert.ok(i === 0 || sent > door.levels[i - 1], `tier ${i} sends no more than the one before`);
+    assert.ok(i === door.levels.length - 1 || door.costs[i + 1] > sent, `tier ${i} sends enough to buy tier ${i + 1}`);
+  });
 });
 
 test('weapon heat: held fire never pauses long enough to cool', () => {
@@ -77,7 +90,7 @@ function boundsOf(draw, t) {
 }
 
 test('upgrade doors: every room has props that stay clear of its text', () => {
-  for (const door of UPGRADES.doors) {
+  for (const door of UPGRADES.doors.filter(d => d.type !== 'sealed')) {
     const props = ROOM_PROPS[door.prop];
     assert.ok(props, `${door.id}: needs a prop, drawn in ROOM_PROPS (src/station-scene.js)`);
     for (const side of ['left', 'right']) {

@@ -50,6 +50,7 @@ import { withBrood, BITE_SPARES } from './brood.js';
 import { withShipShield } from './ship-shield.js';
 import { withHeat } from './heat.js';
 import { withSave } from './save.js';
+import { withTimeline } from './timeline.js';
 import { withWalls } from './walls.js';
 import { withHull } from './hull.js';
 
@@ -100,7 +101,7 @@ const BOSS_SOUNDS = {
 const WARP_IN_TYPES = ['stealth', 'drone', 'bomber', 'doppel', 'mulligan'];
 const PLACED_TYPES = ['cargo', 'salvage', 'mine', 'comet', 'blackhole', 'plasmacloud', 'beacon', 'civilian', 'stealth', 'drone', 'bomber', 'doppel', 'mulligan'];
 
-export class Game extends withStation(withRewind(withSave(withHull(withWalls(withBrood(withShipShield(withHeat(withEffects(class {}))))))))) {
+export class Game extends withStation(withRewind(withSave(withTimeline(withHull(withWalls(withBrood(withShipShield(withHeat(withEffects(class {})))))))))) {
   // opts.startLevel: begin every new game on this level (dev/testing; see main.js).
   constructor(canvas, { startLevel } = {}) {
     super();
@@ -116,6 +117,7 @@ export class Game extends withStation(withRewind(withSave(withHull(withWalls(wit
     document.addEventListener('visibilitychange', () => { if (document.hidden) pauseAway(); });
     window.addEventListener('blur', pauseAway);
     this._loadSlot(); // _saved: the run CONTINUE would load, or null (src/save.js)
+    this._loadTimeline(); // _timelineTier: PAY IT BACKWARD, which outlives runs (src/timeline.js)
     this._menuIndex = 0;
 
     this._resetGame(); // every other per-run field gets its first value there
@@ -170,7 +172,7 @@ export class Game extends withStation(withRewind(withSave(withHull(withWalls(wit
     } else if (item.action === 'campaign') {
       this._resetGame();
       // The intro plays when the campaign starts on level 1 (not for ?level=N in dev).
-      if (this._level === 1) this._startIntro();
+      if (this._level === 1) { this._takeHeadStart(); this._startIntro(); }
       else this._startStation();
     } else if (item.action === 'about') {
       window.location.href = TITLE_MENU.aboutUrl;
@@ -200,7 +202,8 @@ export class Game extends withStation(withRewind(withSave(withHull(withWalls(wit
     this._intro.update(dt, { fire, skip: pausePressed });
     if (this._intro.phase === 'done') {
       this._intro = null;
-      this._startStation();
+      if (this._headStart) this._startHandout();
+      else this._startStation();
     }
   }
 
@@ -443,11 +446,14 @@ export class Game extends withStation(withRewind(withSave(withHull(withWalls(wit
     this._snapshot         = null; // { level, score, lives } at launch: where a rewind goes back to
     this._tape             = null; // the recording a rewind plays back (src/rewind.js)
     this._rewind           = null; // { phase, t, glitched } while _state === 'rewind'
+    this._headStart        = false; // began with money from an earlier timeline (src/timeline.js)
+    this._handout          = null; // the cinematic that delivers it, while _state === 'timeline'
     this._lifePurchases    = 0;    // extra lives bought this run (raises the price)
     this._fireTimer        = 999;  // time since last shot; 999 allows immediate first shot
     this._fireBuffer       = 0;    // s left on a buffered fire tap (BULLET.fireBuffer)
     this._revealDoors(false); // ?level=N: doors unlocked by earlier levels start revealed
     this._openBasicDoors();
+    this._syncTimeline();
   }
 
   // Blend a pickup's velocity toward the ship when it is within the magnet's
@@ -569,7 +575,7 @@ export class Game extends withStation(withRewind(withSave(withHull(withWalls(wit
   // Modal over any state (and over the pause menu). Mid-run the jump keeps score,
   // lives and upgrades; from the title, intro or game over it starts a fresh run.
   _openJumpPicker() {
-    const keepRun = !['splash', 'intro', 'gameover'].includes(this._state);
+    const keepRun = !['splash', 'intro', 'timeline', 'gameover'].includes(this._state);
     const level   = keepRun ? Math.min(this._level + 1, LEVELS.length) : 1;
     this._jumpPicker = { level, keepRun };
     stopThrust();
@@ -2283,6 +2289,7 @@ export class Game extends withStation(withRewind(withSave(withHull(withWalls(wit
 
     if (this._state === 'splash')   { this._updateSplash();      return; }
     if (this._state === 'intro')    { this._updateIntro(dt, pausePressed); return; }
+    if (this._state === 'timeline') { this._updateHandout(dt, pausePressed); return; }
     if (this._state === 'gameover') { this._updateGameOver(dt);  return; }
     if (this._state === 'station')  { this._updateStation(dt, leftPressed, rightPressed); return; }
     if (this._state === 'entering') { this._updateEntering(dt);  return; }
@@ -3026,6 +3033,7 @@ export class Game extends withStation(withRewind(withSave(withHull(withWalls(wit
 
     if (this._state === 'splash')   { this._renderSplash(ctx);   return; }
     if (this._state === 'intro')    { this._intro.render(ctx);   return; }
+    if (this._state === 'timeline') { this._renderHandout(ctx);  return; }
     if (this._state === 'gameover') { this._renderGameOver(ctx); return; }
     if (this._state === 'station')  { this._renderStation(ctx);  return; }
     if (this._state === 'entering') { this._renderEntering(ctx); return; }

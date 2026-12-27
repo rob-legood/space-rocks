@@ -494,6 +494,69 @@ try {
         return ok || !g._saveFailed ? 'a failed save looked like it worked' : null; });
     });
 
+    await check('PAY IT BACKWARD: outlives the run, and the next one starts with its money', () => page.evaluate(async () => {
+      const g = window.__game;
+      const { TIMELINE } = await import('/src/config.js');
+      const { doors } = (await import('/src/upgrades.json')).default;
+      const door = (id) => doors.find((d) => d.id === id);
+      const pay = door(TIMELINE.doorId);
+      const sealed = door('doNotOpen');
+      const start = () => { g._loadSlot(); g._menuIndex = 0; g._state = 'splash'; g._selectMenuItem(); };
+      const skip = () => g._updateIntro(1 / 60, true);
+      const fresh = () => { localStorage.clear(); g._timelineTier = null; };
+      try {
+        fresh();
+        start();
+        skip();
+        if (g._state !== 'station' || g._headStart || !g._bayClosed() || g._score) return 'a first campaign got a head start';
+
+        g._resetGame(0); g._startStation(); g._paidDoors[pay.id] = true; g._syncTimeline();
+        if (localStorage.getItem(TIMELINE.key)) return 'the sandbox was stored';
+
+        g._resetGame(22); g._startStation();
+        g._score = 300;
+        g._selectDoor(sealed); g._selectDoor(sealed);
+        if (g._score !== 300 || g._isDoorOpen(sealed) || g._shopMessage?.text !== sealed.refusal) return 'DO NOT OPEN opened, or took the money';
+        g._selectDoor(pay); g._selectDoor(pay); g._selectDoor(pay);
+        if (g._score !== 300 - pay.unlockCost - pay.costs[1] || g._upgradeState[pay.id] !== 1) return `after buying: § ${g._score}, tier ${g._upgradeState[pay.id]}`;
+
+        g._timelineTier = null; g._loadTimeline(); // as after a reload
+        g._resetGame(); start();
+        if (g._state !== 'intro') return `state '${g._state}', expected the intro`;
+        skip();
+        if (g._state !== 'timeline') return `state '${g._state}' after the intro, expected 'timeline'`;
+        let last = 0;
+        for (let i = 0; i < 1200 && g._state === 'timeline'; i++) {
+          g.update(1 / 60);
+          if (i % 3 === 0) g.render();
+          if (g._score < last) return 'the money went down';
+          last = g._score;
+        }
+        const sent = pay.levels[1];
+        if (g._state !== 'station' || g._level !== 1 || g._score !== sent) return `ended in '${g._state}' on level ${g._level} with § ${g._score}`;
+        if (g._bayClosed() || !/PAY IT BACKWARD/.test(g._storyText)) return 'the bay is shut, or the usual story is showing';
+        const open = doors.filter((d) => g._isDoorOpen(d)).map((d) => d.id).sort().join();
+        const want = [pay, ...doors.filter((d) => d.unlockLevel === 1 && !d.unlockCost)].map((d) => d.id).sort().join();
+        if (open !== want) return `open doors: ${open}; expected ${want}`;
+        const weapons = door('rechargeCooldown');
+        g._selectDoor(weapons); g._selectDoor(weapons);
+        if (!g._isDoorOpen(weapons) || g._score !== sent - weapons.unlockCost) return 'level 2 doors cannot be unlocked at level 1';
+        g._score = sent;
+        if (g._upgradeState[pay.id] !== 1) return 'the door lost its level';
+        for (let i = 0; i < 300; i++) { g.update(1 / 60); g.render(); }
+
+        g._writeSlot(); g._continueRun(); // the surprise is still there after SAVE & QUIT
+        if (!g._headStart || g._score !== sent || !/PAY IT BACKWARD/.test(g._storyText)) return 'a saved head start was lost';
+
+        localStorage.removeItem('space-rocks.save'); // so NEW CAMPAIGN is first in the menu
+        g._resetGame(); start(); skip();
+        g._updateHandout(1 / 60, true);
+        return g._state === 'station' && g._score === sent ? null : `skipping it left § ${g._score} in '${g._state}'`;
+      } finally {
+        fresh(); g._loadSlot(); g._resetGame(); g._state = 'splash';
+      }
+    }));
+
     await check('DO-OVER: rewinds a lost level once, then costs more', () => page.evaluate(async () => {
       const g = window.__game;
       const { REWIND } = await import('/src/config.js');

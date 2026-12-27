@@ -303,6 +303,7 @@ An original march, built by `maximSteps()`. **The key says whose side the fleet 
 
 ```
 [splash] ── new campaign ──► [introCalm] ── Space ──► [introDrama] ── fade ──► (title sting) ──► [station]
+                (after PAY IT BACKWARD:) (title sting) ──► [introDrama] ── money delivered ──► [station]
    │                                                                                                   ▲
    └───────────────────── level ≠ 1 (dev ?level=N), or Esc skips the intro ─────────────────────────────┘
 

@@ -135,6 +135,28 @@
       "unlockCost": 60,
       "levels": [30, 26, 22, 18, 15],
       "costs": [0, 20, 35, 50, 70]
+    },
+    {
+      "id": "payBackward",
+      "slot": 6,
+      "name": "PAY IT BACKWARD",
+      "intro": "Meet an unfortunate end, and this room sends SPACE BUCKS back in time, to a you who hasn't messed up yet. Every new campaign starts with them. Each upgrade sends more, and the room stays upgraded in every timeline. You'll never see the money again. Well. You will. Dr. Penn drew a diagram. It's a circle.",
+      "prop": "timeline",
+      "stat": "SENDS §{value}",
+      "unlockLevel": 21,
+      "unlockCost": 75,
+      "persists": true,
+      "levels": [40, 80, 130, 200, 300],
+      "costs": [0, 100, 150, 225, 325]
+    },
+    {
+      "id": "doNotOpen",
+      "slot": 19,
+      "name": "DO NOT OPEN. EVER.",
+      "type": "sealed",
+      "refusal": "THE HANDLE WON'T TURN. SOMETHING BEHIND IT SAYS \"NOT YET.\" YOU KEEP YOUR §200.",
+      "unlockLevel": 21,
+      "unlockCost": 200
     }
   ]
 }

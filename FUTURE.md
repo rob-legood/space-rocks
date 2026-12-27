@@ -14,6 +14,12 @@ Banner text (boss taunts, Dobbs, Vex) is very hard to read during combat (L30 pl
 - **Procedural babble** (a few blips per character): fits the look and says who is talking, but not what they said, so it doesn't fix the problem alone.
 - Whatever is chosen: a VOICE setting, and the text stays for players without sound.
 
+### DO NOT OPEN. EVER.
+The red §200 door that Dr. Penn's tinkering with time made by accident (L22's story text). It's on the station from after L21, but it refuses to open and takes no money (`"type": "sealed"` in `upgrades.json`). Decide what is behind it, and build it.
+
+### PAY IT BACKWARD: playtest and retune
+What it sends (§40 to §300) and its prices (§75 to §325) are first guesses. So is L21 with two Mulligans at three charges each.
+
 ### Naming cleanup: outside the repo
 The in-repo renames are done ("Asteroids" → Space Rocks in v0.31.3, "the Federation" → Space Command in v0.31.4). Still check the Cloudflare Pages project name and the GitHub repo description for "Asteroids" (a prerequisite for *Road to Steam*, below).
 
