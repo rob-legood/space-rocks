@@ -50,6 +50,7 @@ src/
   hull.js          Game mixin: inside the Architect's ship: deadly walls, the camera that follows the ship, checkpoints
   save.js          Game mixin: SAVE & QUIT at the station, CONTINUE on the title screen
   timeline.js      Game mixin: PAY IT BACKWARD, the door that outlives a run: its stored tier, the head start, and the cinematic that delivers the money
+  portal.js        Game mixin: DO NOT OPEN. EVER.: the title-screen reveal and the small self-playing game behind the door
   intro.js         campaign intro: captain's log text box, scripted cinematic, title card
   config.js        all tunables, one UPPERCASE export per system
   levels.js        INTRO_TEXT, LEVELS[50], REWIND_TEXTS, LEVEL_ZERO dev sandbox (Shift+0 on title screen), getLevel(n), ENDGAME_TEXT
@@ -74,6 +75,6 @@ tests/             unit/*.test.mjs (node:test), smoke.mjs, harness.mjs (Playwrig
 - `LEVELS.md`: level schema, spawn options per type, all 50 levels. Update it when levels or spawn types change.
 - `UPGRADE.md`: the upgrade system and the tier tables. Update it when upgrades change.
 - `SONGS.md`: the music system and every track. Update it when tracks change.
-- `DEVTOOLS.md`: the Shift+0 dev sandbox and the dev-mode cheat keys (F2, then Shift+X/G/T). Update it when you add a dev key.
+- `DEVTOOLS.md`: the Shift+0 dev sandbox and the dev-mode cheat keys (F2, then Shift+X/G/T/U). Update it when you add a dev key.
 - `STORY.md`: open review notes on the campaign story text. Remove notes as they're fixed or rejected.
 - `FUTURE.md`: the backlog. Remove items as they're implemented.

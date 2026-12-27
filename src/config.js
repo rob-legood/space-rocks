@@ -87,6 +87,7 @@ export const EXPLOSION = {
 
 export const HUD = {
   devTagFont:  '13px "Courier New", monospace', // the [DEV] tag (F2)
+  devLineGap:    18,  // px from the [DEV] tag to the line under it on the title screen
   devTagColor: '#0f0',
   lives:        3,    // starting lives
   iconScale:    0.7,  // ship icon size relative to SHIP.size
@@ -2742,6 +2743,59 @@ export const TIMELINE = {
   rockClear:     6,      // px, at least, between a rock and anything else
 };
 
+// DO NOT OPEN. EVER. (src/portal.js): the room is the whole doorway, SHOP.doorW × SHOP.doorH.
+export const PORTAL = {
+  key:    'space-rocks.portal',  // localStorage: set once the door has ever been opened
+  stored: 'open',
+  doorId: 'doNotOpen',
+  // The first opening. Times are s from paying for it.
+  flickerTime:    1.8,    // ENDLESS MODE starts to flicker (SHOP.flickerPattern)...
+  portalTime:     6.0,    // ...and the portal opens over the title screen
+  portalDuration: 1.1,
+  // The title screen in miniature; y is a share of the door's height from its middle.
+  title: [
+    { text: 'SPACE ROCKS',      y: -0.27, font: 'bold 15px "Courier New", monospace', color: '#fff' },
+    { text: 'NEW CAMPAIGN',     y:  0.04, font: '9px "Courier New", monospace',       color: 'rgba(255,255,255,0.4)' },
+    { text: 'ENDLESS MODE',     y:  0.21, font: 'bold 10px "Courier New", monospace', color: 'rgba(255,255,255,0.14)', endless: true },
+    { text: 'ABOUT THE AUTHOR', y:  0.38, font: '9px "Courier New", monospace',       color: 'rgba(255,255,255,0.4)' },
+  ],
+  glowBlur:   6,          // px of halo on the lit item and the portal's edge
+  spaceColor: '#05030d',
+  rimPower:   3.5,         // the edge's shape: 2 an ellipse, higher squarer
+  rimRipple:  1.6,        // px
+  // The small game. Its field is centred in the doorway; px, s.
+  fieldW: 136,
+  fieldH: 54,
+  scoreFont:  '7px "Courier New", monospace',
+  scoreY:     6,
+  shipSize:   3.6,
+  turnRate:   4,          // rad/s
+  thrust:     30,         // px/s²
+  drag:       0.5,        // share of the speed kept per second
+  chaseBeyond: 34,        // px to the nearest rock before it flies closer
+  fireRange:  60,
+  aimWithin:  0.1,        // rad
+  reload:     0.6,
+  bulletSpeed: 85,
+  bulletLife: 0.8,
+  bulletRadius: 1,
+  respawn:    1.3,
+  safeTime:   2,
+  blinkRate:  8,          // on and off changes per second while safe
+  waveRocks:  5,
+  waveDelay:  1.2,
+  rockSizes:  [8, 5, 2.8], // radii: each splits into two of the next
+  rockScore:  [1, 2, 3],
+  rockPoints: 9,
+  rockSpeed:  [5, 13],
+  rockSpin:   1.2,        // rad/s, at most
+  rockColor:  '#bcd',
+  flameColor: '#f93',
+  sparks:     5,
+  sparkSpeed: [8, 28],
+  sparkLife:  0.5,
+};
+
 export const TITLE_MENU = {
   continueItem: { label: 'CONTINUE', action: 'continue' }, // first in the list while a run is saved
   savedFont:     '13px "Courier New", monospace', // the saved run, under CONTINUE
@@ -2978,7 +3032,7 @@ export const SHOP = {
   hiddenFill:    '#0b1118',                 // the closed panels of a ?????? door
   lockedFill:    '#1a1508',                 // ... and of a pay-to-open door
   lockedColor:   '#fb0',                    // pay-to-open doors (amber)
-  sealedColor:   '#f55',                    // the door that shouldn't be opened
+  portalColor:   '#f55',                    // the door that shouldn't be opened
   poorColor:     'rgba(255,180,0,0.55)',    // open door whose next tier you can't afford
   maxColor:      'rgba(255,255,255,0.35)',
   selectColor:   '#fff',

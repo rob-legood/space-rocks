@@ -13,6 +13,7 @@ Each entry in the `LEVELS` array has:
 | `spawn`     | `{ type, count }[]` | Objects to place at level start (see below)              |
 | `storytext` | string \| null      | Story text shown at the station before launch            |
 | `storytextAgain` | string (optional) | Replaces `storytext` in a run that began with PAY IT BACKWARD money (UPGRADE.md). L1, L2 and L22 have one |
+| `storytextPortal` | string (optional) | Replaces the last paragraph of either story once DO NOT OPEN. EVER. has been opened in any run (UPGRADE.md). L22 has one |
 
 ### `spawn` entries
 

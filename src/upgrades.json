@@ -153,8 +153,9 @@
       "id": "doNotOpen",
       "slot": 19,
       "name": "DO NOT OPEN. EVER.",
-      "type": "sealed",
-      "refusal": "THE HANDLE WON'T TURN. SOMETHING BEHIND IT SAYS \"NOT YET.\" YOU KEEP YOUR §200.",
+      "type": "portal",
+      "intro": "You opened it. The sign was not ambiguous. There's another universe in there, and in it a very small Captain is shooting very small rocks. It doesn't seem to have an end. The sign says ENDLESS MODE. Smaller sign: NOT READY YET. The cat has pulled up a chair.",
+      "message": "NOT READY YET. THE SMALL CAPTAIN DOESN'T LOOK UP.",
       "unlockLevel": 21,
       "unlockCost": 200
     }

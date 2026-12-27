@@ -1,6 +1,6 @@
 # UPGRADE.md — Station Shop and Ship Upgrades
 
-Space bucks (§) are spent at the Space Station between levels. The dock pane is the **LAUNCH** button; below it is a 5 × 4 grid of cargo doors: one per entry in `src/upgrades.json`, each at the grid `slot` it names (scattered, not in order), and the remaining slots are `??????` placeholders. Everything bought persists for the entire run; starting a new game resets it all (`_resetGame`), except the PAY IT BACKWARD door.
+Space bucks (§) are spent at the Space Station between levels. The dock pane is the **LAUNCH** button; below it is a 5 × 4 grid of cargo doors: one per entry in `src/upgrades.json`, each at the grid `slot` it names (scattered, not in order), and the remaining slots are `??????` placeholders. Everything bought persists for the entire run; starting a new game resets it all (`_resetGame`), except two doors: PAY IT BACKWARD and DO NOT OPEN. EVER.
 
 ## Doors
 
@@ -51,12 +51,12 @@ All doors are defined in `src/upgrades.json` under `doors`. Each entry has:
 | `unlockLevel` | number | The door becomes available after this level is cleared |
 | `unlockCost`  | number | Optional: the door stays locked until bought open for this many § |
 | `locked` | number     | Optional, tiered doors with an `unlockCost`: the value until the door is bought open, worse than `levels[0]`, so that opening it is the first upgrade |
-| `type`   | string     | Optional: `life` for the EXTRA LIFE door, `single` for a one-off purchase, `rewind` for the DO-OVER door, `sealed` for a door that can't be opened yet (none of them has `levels`/`costs`). A unit test checks each door has its type's fields |
+| `type`   | string     | Optional: `life` for the EXTRA LIFE door, `single` for a one-off purchase, `rewind` for the DO-OVER door, `portal` for DO NOT OPEN. EVER. (none of them has `levels`/`costs`). A unit test checks each door has its type's fields |
 | `item`, `items` | string | `life` only: singular and plural item name (`Life`, `Lives`) for lines 2 and 3 |
 | `unlockCost` on a `single` door | number | The one-off price: paying the door open buys it, and `_getUpgradeValue(id)` then returns `true` |
 | `recharge` | number[] | `rewind` only: price of each recharge in turn |
 | `persists` | boolean  | PAY IT BACKWARD only: its tier outlives the run (`src/timeline.js`) |
-| `refusal` | string    | `sealed` only: the status line when the player tries to pay it open. No money is taken |
+| `message` | string    | `portal` only: the status line when the player selects the open door |
 | `levels` | number[]   | Value at each tier; `levels[0]` is the default (free)   |
 | `costs`  | number[]   | Space bucks to reach each tier; `costs[0]` is always 0  |
 
@@ -185,9 +185,13 @@ Available after level 21, which has two Mulligans; L22's story text introduces i
 
 Each upgrade must cost more than the tier before it sends, or restarting over and over would max the door out for nothing (a unit test checks). Prices are placeholders, to be tuned. The tier is in `localStorage` under `TIMELINE.key`, apart from the SAVE & QUIT slot, and never goes down. Purchases in the dev sandbox aren't stored. Code: `src/timeline.js` (`TIMELINE` in config).
 
-### DO NOT OPEN. EVER. (`doNotOpen`, `"type": "sealed"`)
+### DO NOT OPEN. EVER. (`doNotOpen`, `"type": "portal"`)
 
-Appears after level 21, in red, at §200. **Not built yet:** trying to pay it open shows its `refusal` and takes no money. See FUTURE.md.
+Appears after level 21, in red, at §200. It sells nothing: its room is the whole doorway.
+- **The first time it opens:** the title screen in miniature, with ENDLESS MODE flickering on. After a few seconds a portal opens over it, and the room's intro text appears.
+- **From then on, in every run:** the portal, with a small game of Space Rocks playing itself. The door is already open when it lights up at L22, with nothing to pay, and L22's story ends with `storytextPortal` instead of its usual last paragraph.
+
+That it has been opened is kept in `localStorage` under `PORTAL.key`; opening it in the dev sandbox isn't stored. ENDLESS MODE itself isn't built, so its title-screen item stays greyed out. Code: `src/portal.js` (`PORTAL` in config).
 
 ### THE BUBBLE: SHIELD (`shipShield`)
 

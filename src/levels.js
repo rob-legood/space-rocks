@@ -98,7 +98,8 @@ export const REWIND_TEXTS = [
 ];
 
 // A level's `storytextAgain` replaces its `storytext` in a run that began with money from an
-// earlier timeline (the PAY IT BACKWARD door, src/timeline.js).
+// earlier timeline (the PAY IT BACKWARD door, src/timeline.js). `storytextPortal` replaces the
+// last paragraph of either once DO NOT OPEN. EVER. has been opened in any run (src/portal.js).
 export const LEVELS = [
 
   // ===================== ACT I — LAST CAPTAIN STANDING =====================
@@ -586,6 +587,9 @@ export const LEVELS = [
       Now, those two Mulligans. Dr. Penn wired them together and worked out how to send money into another timeline. Then she went to build a room for it, and stood in the doorway of PAY IT BACKWARD for a while. "Oh," she said. "I've already done it." We know where your money came from now, Captain. You died for it. Thank you. I'm sorry. It's a good room.
 
       One more thing. All that tinkering made another door. We didn't build it, and this time I checked. It says DO NOT OPEN. EVER. There is also a price on it. I don't know which part worries me more.
+    `,
+    storytextPortal: story`
+      One more thing. All that tinkering made another door. We didn't build it. It says DO NOT OPEN. EVER. It's already open. There's a very small ship in there, shooting very small rocks, and it doesn't seem to be getting to the end of them. I waved. I think it waved back.
     `,
   },
 

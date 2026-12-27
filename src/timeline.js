@@ -322,6 +322,12 @@ export const withTimeline = (Base) => class extends Base {
     } catch { /* storage is blocked */ }
   }
 
+  // Dev key (Shift+U): forget it, as in a browser that has never bought it.
+  _clearTimeline() {
+    this._timelineTier = null;
+    try { localStorage.removeItem(TIMELINE.key); } catch { /* storage is blocked */ }
+  }
+
   // A new campaign on level 1, once the door has ever been bought: the bay is already open,
   // with level 2's doors in it to buy. PAY IT BACKWARD itself stays bought (_syncTimeline). The money follows in the cinematic.
   _takeHeadStart() {

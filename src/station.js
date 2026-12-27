@@ -7,6 +7,7 @@ import UPGRADES from './upgrades.json';
 import { getLevel } from './levels.js';
 import { Ship } from './entities/ship.js';
 import { StationScene, doorRect, hullRect, drawDockBackdrop, drawDockStation } from './station-scene.js';
+import { PortalRoom } from './portal.js';
 import { dialogPrompt, paginateLines, wrapText } from './utils/canvas.js';
 import { stopSalvageHum, playMenuNav, playMenuSelect, playMenuDeny, playDoorOpen, playDoorBuzz, playBayRumble, stopThrust } from './audio.js';
 import { playMusic } from './music.js';
@@ -35,15 +36,19 @@ export const withStation = (Base) => class extends Base {
     this._roomIntro       = null;
     this._roomIntroQueue  = [];
     this._scene           = new StationScene(this._level);
+    this._portalRoom      = new PortalRoom();
     this.ship.vel  = { x: 0, y: 0 };
     this.ship.dead = false;
     this._state    = 'station';
   }
 
   // The level's story text, or the version for a Captain who has been paid by an earlier one.
+  // storytextPortal replaces its last paragraph once DO NOT OPEN. EVER. has been opened.
   _levelStory() {
-    const { storytext, storytextAgain } = getLevel(this._level);
-    return (this._headStart && storytextAgain) || storytext;
+    const { storytext, storytextAgain, storytextPortal } = getLevel(this._level);
+    const text = (this._headStart && storytextAgain) || storytext;
+    if (!storytextPortal || !this._portalOpened) return text;
+    return text.slice(0, text.lastIndexOf('\n\n') + 2) + storytextPortal;
   }
 
   // ── Station upgrade doors ─────────────────────────────────────────────────
@@ -94,11 +99,12 @@ export const withStation = (Base) => class extends Base {
       this._revealedDoors[door.id] = true;
       if (!animate) continue;
       this._doorFlickers[door.id] = -flickerDelay;
-      if (!door.unlockCost) {
+      const portalOpen = door.type === 'portal' && this._isDoorOpen(door); // since an earlier run
+      if (!door.unlockCost || portalOpen) {
         // Panels part once the light is on, and no sooner than the open stagger.
         this._doorAnims[door.id] = -Math.max(delay, flickerDelay + this._flickerLitTime());
         delay += SHOP.openStagger;
-        this._queueRoomIntro(door);
+        if (!portalOpen) this._queueRoomIntro(door);
       }
       flickerDelay += SHOP.flickerStagger;
     }
@@ -223,20 +229,20 @@ export const withStation = (Base) => class extends Base {
         return;
       }
       this._doorConfirm = null;
-      // DO NOT OPEN. EVER. Nothing is behind it yet, so it keeps shut and takes no money.
-      if (door.type === 'sealed' && this._score >= door.unlockCost) {
-        this._setShopMessage(door.refusal);
-        playMenuDeny();
-        return;
-      }
       if (this._spend(door.name, door.unlockCost)) {
         this._paidDoors[door.id] = true;
         if (door.persists) this._syncTimeline();
         if (door.type === 'rewind') this._rewindReady = true; // opening it buys the first one
         this._doorAnims[door.id] = 0;
         playDoorOpen();
-        this._showRoomIntro(door);
+        if (door.type === 'portal') this._openPortal();
+        else this._showRoomIntro(door);
       }
+      return;
+    }
+    if (door.type === 'portal') { // nothing in there is for sale
+      this._setShopMessage(door.message);
+      playMenuDeny();
       return;
     }
     const offer = this._doorOffer(door);
@@ -384,9 +390,10 @@ export const withStation = (Base) => class extends Base {
       openness = k * k * (3 - 2 * k); // smoothstep: panels ease out of and into the frame
     }
 
-    const lockColor = door?.type === 'sealed' ? SHOP.sealedColor : SHOP.lockedColor;
+    const portal    = door?.type === 'portal';
+    const lockColor = portal ? SHOP.portalColor : SHOP.lockedColor;
     const color = !revealed ? SHOP.hiddenColor
-      : !open ? lockColor
+      : !open || portal ? lockColor
       : STATION.borderColor;
 
     ctx.save();
@@ -398,25 +405,8 @@ export const withStation = (Base) => class extends Base {
       ctx.beginPath();
       ctx.rect(x + w / 2 - gap, y, gap * 2, h);
       ctx.clip();
-      this._scene.drawRoom(ctx, door, { x, y, w, h });
-      const offer = this._doorOffer(door);
-      const cx = x + w / 2;
-      ctx.textAlign    = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font      = SHOP.doorFont;
-      ctx.fillStyle = SHOP.nameColor;
-      ctx.fillText(door.stat.replace('{value}', door.levels?.[this._upgradeState[door.id] ?? 0]), cx, y + h * 0.2);
-      ctx.font      = SHOP.labelFont;
-      ctx.fillStyle = SHOP.levelColor;
-      ctx.fillText(offer.level, cx, y + h * 0.5);
-      ctx.font = SHOP.costFont;
-      if (offer.next === null) {
-        ctx.fillStyle = SHOP.maxColor;
-        ctx.fillText(offer.done, cx, y + h * 0.8);
-      } else {
-        ctx.fillStyle = this._score >= offer.cost ? COIN.color : SHOP.poorColor;
-        ctx.fillText(`${HUD.scoreSymbol}${offer.cost} → ${offer.next}`, cx, y + h * 0.8);
-      }
+      if (portal) this._portalRoom.draw(ctx, { x, y, w, h });
+      else this._drawRoomOffer(ctx, door, { x, y, w, h });
     }
     ctx.restore();
 
@@ -559,6 +549,29 @@ export const withStation = (Base) => class extends Base {
     ctx.restore();
   }
 
+  // An open door's room, and in it the power's name, its level and what the next one costs.
+  _drawRoomOffer(ctx, door, { x, y, w, h }) {
+    this._scene.drawRoom(ctx, door, { x, y, w, h });
+    const offer = this._doorOffer(door);
+    const cx = x + w / 2;
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font      = SHOP.doorFont;
+    ctx.fillStyle = SHOP.nameColor;
+    ctx.fillText(door.stat.replace('{value}', door.levels?.[this._upgradeState[door.id] ?? 0]), cx, y + h * 0.2);
+    ctx.font      = SHOP.labelFont;
+    ctx.fillStyle = SHOP.levelColor;
+    ctx.fillText(offer.level, cx, y + h * 0.5);
+    ctx.font = SHOP.costFont;
+    if (offer.next === null) {
+      ctx.fillStyle = SHOP.maxColor;
+      ctx.fillText(offer.done, cx, y + h * 0.8);
+    } else {
+      ctx.fillStyle = this._score >= offer.cost ? COIN.color : SHOP.poorColor;
+      ctx.fillText(`${HUD.scoreSymbol}${offer.cost} → ${offer.next}`, cx, y + h * 0.8);
+    }
+  }
+
   // The power-on glow over a door: a colour wash inside the frame, then the frame and
   // name plate redrawn white with a halo in the door's own colour, all at `glow` 0–1.
   _drawDoorGlow(ctx, door, x, y, w, h, color, glow) {
@@ -636,7 +649,7 @@ export const withStation = (Base) => class extends Base {
     if (confirm) {
       ctx.font      = SHOP.messageFont;
       ctx.fillStyle = SHOP.lockedColor;
-      const what = confirm.type === 'single' ? `BUY ${confirm.name}` : confirm.type === 'sealed' ? 'OPEN IT ANYWAY' : `UNLOCK ${confirm.name} UPGRADES`;
+      const what = confirm.type === 'single' ? `BUY ${confirm.name}` : confirm.type === 'portal' ? 'OPEN IT ANYWAY' : `UNLOCK ${confirm.name} UPGRADES`;
       ctx.fillText(`${what} FOR ${HUD.scoreSymbol}${confirm.unlockCost}?  SPACE/ENTER TO CONFIRM - ESC TO CANCEL`,
         CANVAS.width / 2, SHOP.statusY);
     } else if (this._shopMessage) {
@@ -655,6 +668,8 @@ export const withStation = (Base) => class extends Base {
 
   _updateStation(dt, left, right) {
     this._scene.update(dt);
+    const portal = UPGRADES.doors.find(d => d.type === 'portal');
+    if (this._isDoorOpen(portal)) this._updatePortal(dt, portal);
     for (const id in this._doorAnims) {
       this._doorAnims[id] += dt;
       if (this._doorAnims[id] >= SHOP.openDuration) delete this._doorAnims[id];

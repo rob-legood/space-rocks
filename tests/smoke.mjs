@@ -500,7 +500,6 @@ try {
       const { doors } = (await import('/src/upgrades.json')).default;
       const door = (id) => doors.find((d) => d.id === id);
       const pay = door(TIMELINE.doorId);
-      const sealed = door('doNotOpen');
       const start = () => { g._loadSlot(); g._menuIndex = 0; g._state = 'splash'; g._selectMenuItem(); };
       const skip = () => g._updateIntro(1 / 60, true);
       const fresh = () => { localStorage.clear(); g._timelineTier = null; };
@@ -515,8 +514,6 @@ try {
 
         g._resetGame(22); g._startStation();
         g._score = 300;
-        g._selectDoor(sealed); g._selectDoor(sealed);
-        if (g._score !== 300 || g._isDoorOpen(sealed) || g._shopMessage?.text !== sealed.refusal) return 'DO NOT OPEN opened, or took the money';
         g._selectDoor(pay); g._selectDoor(pay); g._selectDoor(pay);
         if (g._score !== 300 - pay.unlockCost - pay.costs[1] || g._upgradeState[pay.id] !== 1) return `after buying: § ${g._score}, tier ${g._upgradeState[pay.id]}`;
 
@@ -554,6 +551,67 @@ try {
         return g._state === 'station' && g._score === sent ? null : `skipping it left § ${g._score} in '${g._state}'`;
       } finally {
         fresh(); g._loadSlot(); g._resetGame(); g._state = 'splash';
+      }
+    }));
+
+    await check('DO NOT OPEN: shows the title screen once, then the small game in every run', () => page.evaluate(async () => {
+      const g = window.__game;
+      const { PORTAL } = await import('/src/config.js');
+      const { doors } = (await import('/src/upgrades.json')).default;
+      const door = doors.find((d) => d.id === PORTAL.doorId);
+      const run = (s) => { for (let i = 0; i < s * 60; i++) { g.update(1 / 60); if (i % 3 === 0) g.render(); } };
+      const dock = () => { for (let i = 0; i < 900 && g._stationPhase !== 'docked'; i++) { g._storyOpen = false; g.update(1 / 60); } };
+      const fresh = () => { localStorage.removeItem(PORTAL.key); g._portalOpened = false; };
+      try {
+        fresh();
+        g._resetGame(0); g._startStation(); g._paidDoors[door.id] = true; g._syncPortal();
+        if (g._portalOpened || localStorage.getItem(PORTAL.key)) return 'the sandbox was stored';
+
+        g._resetGame(22); g._startStation(); dock();
+        if (g._isDoorOpen(door) || /already open/.test(g._storyText)) return 'it was open before it was bought';
+        g._score = 250;
+        g._selectDoor(door); g._selectDoor(door);
+        if (g._score !== 50 || !g._isDoorOpen(door) || g._portalRoom.revealT !== 0) return 'buying it did not open it on the title screen';
+        run(PORTAL.portalTime - 1);
+        if (g._portalRoom.revealT === null || g._roomIntro) return 'the title screen did not hold';
+        run(PORTAL.portalDuration + 2);
+        if (g._portalRoom.revealT !== null || g._roomIntro?.door.id !== door.id) return 'the portal did not take over';
+        g._selectDoor(door);
+        if (g._score !== 50 || g._shopMessage?.text !== door.message) return 'selecting it open went wrong';
+
+        g._portalOpened = false; // as after a reload
+        g._resetGame(1);
+        if (g._isDoorOpen(door)) return 'it shows before level 22';
+        g._resetGame(22);
+        g._revealedDoors[door.id] = false; // arriving from L21, it has yet to light up
+        g._startStation(); dock(); run(4);
+        if (!g._isDoorOpen(door) || g._portalRoom.revealT !== null || !/already open/.test(g._storyText)) return 'a later run did not find it open on the small game';
+        return null;
+      } finally {
+        fresh(); g._resetGame(); g._state = 'splash';
+      }
+    }));
+
+    await check('Shift+U: forgets the doors that outlive a run, on the title screen only', () => page.evaluate(async () => {
+      const g = window.__game;
+      const { TIMELINE, PORTAL } = await import('/src/config.js');
+      const press = () => { g.input._devUnlocksPressed = true; g.update(1 / 60); g.render(); };
+      const kept = () => [localStorage.getItem(TIMELINE.key), localStorage.getItem(PORTAL.key)].filter(Boolean).length;
+      const devMode = g._devMode;
+      try {
+        g._devMode = true;
+        g._resetGame(22);
+        g._paidDoors[TIMELINE.doorId] = g._paidDoors[PORTAL.doorId] = true;
+        g._syncTimeline(); g._syncPortal();
+        if (kept() !== 2) return 'the doors were not stored';
+        g._startStation(); press();
+        if (kept() !== 2) return 'it cleared them during a run';
+        g._state = 'splash'; press();
+        if (kept() !== 0) return 'they are still stored';
+        g._resetGame(1); g._takeHeadStart();
+        return g._headStart || g._portalOpened ? 'the next campaign still has them' : null;
+      } finally {
+        g._clearTimeline(); g._clearPortal(); g._devMode = devMode; g._resetGame(); g._state = 'splash';
       }
     }));
 

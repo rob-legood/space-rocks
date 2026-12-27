@@ -75,6 +75,7 @@ export const withSave = (Base) => class extends Base {
     this._rewindsUsed   = s.rewindsUsed;
     this._headStart     = s.headStart;
     this._syncTimeline();
+    this._syncPortal();
     this._fromSave      = true;
     this._startStation();
   }

@@ -19,8 +19,8 @@ test('upgrade doors: every door has a unique grid slot inside the grid', () => {
 
 test('upgrade doors: each door has the fields its type needs', () => {
   for (const door of UPGRADES.doors) {
-    if (door.type === 'sealed') { // never opens, so it has no room
-      assert.ok(door.unlockCost > 0 && door.refusal, `${door.id}: sealed doors need an unlockCost and a refusal`);
+    if (door.type === 'portal') { // draws its own room (src/portal.js)
+      assert.ok(door.unlockCost > 0 && door.intro && door.message, `${door.id}: needs an unlockCost, an intro and a message`);
       continue;
     }
     assert.ok(door.stat, `${door.id}: needs a stat (the power name shown inside the door)`);
@@ -90,7 +90,7 @@ function boundsOf(draw, t) {
 }
 
 test('upgrade doors: every room has props that stay clear of its text', () => {
-  for (const door of UPGRADES.doors.filter(d => d.type !== 'sealed')) {
+  for (const door of UPGRADES.doors.filter(d => d.type !== 'portal')) {
     const props = ROOM_PROPS[door.prop];
     assert.ok(props, `${door.id}: needs a prop, drawn in ROOM_PROPS (src/station-scene.js)`);
     for (const side of ['left', 'right']) {

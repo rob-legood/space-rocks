@@ -51,6 +51,7 @@ import { withShipShield } from './ship-shield.js';
 import { withHeat } from './heat.js';
 import { withSave } from './save.js';
 import { withTimeline } from './timeline.js';
+import { withPortal } from './portal.js';
 import { withWalls } from './walls.js';
 import { withHull } from './hull.js';
 
@@ -101,7 +102,7 @@ const BOSS_SOUNDS = {
 const WARP_IN_TYPES = ['stealth', 'drone', 'bomber', 'doppel', 'mulligan'];
 const PLACED_TYPES = ['cargo', 'salvage', 'mine', 'comet', 'blackhole', 'plasmacloud', 'beacon', 'civilian', 'stealth', 'drone', 'bomber', 'doppel', 'mulligan'];
 
-export class Game extends withStation(withRewind(withSave(withTimeline(withHull(withWalls(withBrood(withShipShield(withHeat(withEffects(class {})))))))))) {
+export class Game extends withStation(withRewind(withSave(withTimeline(withPortal(withHull(withWalls(withBrood(withShipShield(withHeat(withEffects(class {}))))))))))) {
   // opts.startLevel: begin every new game on this level (dev/testing; see main.js).
   constructor(canvas, { startLevel } = {}) {
     super();
@@ -269,6 +270,22 @@ export class Game extends withStation(withRewind(withSave(withTimeline(withHull(
     ctx.textBaseline = 'bottom';
     ctx.fillText(`v${version}`, CANVAS.width - TITLE_MENU.versionPad, CANVAS.height - TITLE_MENU.versionPad);
     this._renderDevTag(ctx);
+    if (this._devMode) this._renderDevUnlocks(ctx);
+    ctx.restore();
+  }
+
+  // Dev mode, title screen: the doors this browser remembers from earlier runs.
+  _renderDevUnlocks(ctx) {
+    const kept = [];
+    if (this._timelineTier !== null) kept.push(`PAY IT BACKWARD LEVEL ${this._timelineTier + 1}`);
+    if (this._portalOpened) kept.push('DO NOT OPEN. EVER.');
+    ctx.save();
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'top';
+    ctx.font         = HUD.devTagFont;
+    ctx.fillStyle    = HUD.devTagColor;
+    ctx.fillText(kept.length ? `UNLOCKED: ${kept.join(', ')}  (SHIFT+U CLEARS)` : 'NO UNLOCKS FROM EARLIER RUNS',
+      CANVAS.width / 2, HUD.scorePadding + HUD.devLineGap);
     ctx.restore();
   }
 
@@ -447,6 +464,7 @@ export class Game extends withStation(withRewind(withSave(withTimeline(withHull(
     this._tape             = null; // the recording a rewind plays back (src/rewind.js)
     this._rewind           = null; // { phase, t, glitched } while _state === 'rewind'
     this._headStart        = false; // began with money from an earlier timeline (src/timeline.js)
+    this._portalRoom       = null; // what is behind DO NOT OPEN. EVER. (src/portal.js); new at each station
     this._handout          = null; // the cinematic that delivers it, while _state === 'timeline'
     this._lifePurchases    = 0;    // extra lives bought this run (raises the price)
     this._fireTimer        = 999;  // time since last shot; 999 allows immediate first shot
@@ -454,6 +472,7 @@ export class Game extends withStation(withRewind(withSave(withTimeline(withHull(
     this._revealDoors(false); // ?level=N: doors unlocked by earlier levels start revealed
     this._openBasicDoors();
     this._syncTimeline();
+    this._syncPortal();
   }
 
   // Blend a pickup's velocity toward the ship when it is within the magnet's
@@ -2233,6 +2252,7 @@ export class Game extends withStation(withRewind(withSave(withTimeline(withHull(
     const devZero = this.input.consumeDevSandbox();
     const devK = this.input.consumeDevBoss();
     const devJ = this.input.consumeDevJump();
+    const devU = this.input.consumeDevUnlocks();
 
     // Shift+0 on the splash screen: new game in the LEVEL_ZERO dev sandbox.
     // Works without F2 so testing a new entity is one key press away.
@@ -2253,6 +2273,8 @@ export class Game extends withStation(withRewind(withSave(withTimeline(withHull(
 
     if (devG) this._score += 1;
     if (devT) this._score += 1000;
+    // Only on the title screen: a run in progress has the doors open and would store them again.
+    if (devU && this._state === 'splash') { this._clearTimeline(); this._clearPortal(); playMenuSelect(); }
     if (devK && this._state === 'playing' && !this._paused) this._devDamageBoss();
 
     if (devX && this._state === 'playing' && !this._paused) {

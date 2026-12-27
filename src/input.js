@@ -15,6 +15,7 @@ export class Input {
     this._devCoinPressed     = false;
     this._devBucksPressed    = false;
     this._devSandboxPressed  = false;
+    this._devUnlocksPressed  = false;
     this._devBossPressed     = false;
     this._devJumpPressed     = false;
     this._pausePressed       = false;
@@ -98,6 +99,12 @@ export class Input {
     return pressed;
   }
 
+  consumeDevUnlocks() {
+    const pressed = this._devUnlocksPressed;
+    this._devUnlocksPressed = false;
+    return pressed;
+  }
+
   consumeDevBucks() {
     const pressed = this._devBucksPressed;
     this._devBucksPressed = false;
@@ -154,6 +161,9 @@ export class Input {
         break;
       case 'KeyG':
         if (value && this.shift) this._devCoinPressed = true;
+        break;
+      case 'KeyU':
+        if (value && this.shift) this._devUnlocksPressed = true;
         break;
       case 'KeyT':
         if (value && this.shift) this._devBucksPressed = true;

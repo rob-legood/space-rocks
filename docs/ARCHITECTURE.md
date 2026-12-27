@@ -100,7 +100,7 @@ Platinum (₧) and dilithium (♦) follow the same pattern. The score shows top-
 
 ## Entities
 
-**Where the code lives.** `Game` (`game.js`) is built from these mixins: `withWalls` (`walls.js`), `withBrood` (`brood.js`), `withShipShield` (`ship-shield.js`), `withHeat` (`heat.js`), `withStation` (`station.js`), `withSave` (`save.js`), `withTimeline` (`timeline.js`), `withRewind` (`rewind.js`) and `withEffects` (`effects.js`). Their methods run on the same object and share its state; the split only keeps the files readable.
+**Where the code lives.** `Game` (`game.js`) is built from these mixins: `withWalls` (`walls.js`), `withBrood` (`brood.js`), `withShipShield` (`ship-shield.js`), `withHeat` (`heat.js`), `withStation` (`station.js`), `withSave` (`save.js`), `withTimeline` (`timeline.js`), `withPortal` (`portal.js`), `withRewind` (`rewind.js`) and `withEffects` (`effects.js`). Their methods run on the same object and share its state; the split only keeps the files readable.
 
 **Resetting.** `_clearField()` is the one place per-level state is initialised. `_resetGame` (which the constructor also uses), `_advanceLevel` and GAME OVER all call it; GAME OVER passes `keepBackdrop` so the rocks, black holes and clouds keep drifting behind the text.
 

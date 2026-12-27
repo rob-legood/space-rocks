@@ -12,7 +12,11 @@ On the dev server (`npm run dev`) only, you can also add `?level=N` to the URL t
 
 Its tier is stored in the browser, so it changes every new campaign on that machine. In the browser console, then reload:
 - **See the head start:** `localStorage.setItem('space-rocks.timeline', '{"v":1,"tier":2}')` (tier 0 to 4), then NEW CAMPAIGN.
-- **Go back to a first campaign:** `localStorage.removeItem('space-rocks.timeline')`.
+- **Go back to a first campaign:** press Shift+U on the title screen in Dev-Tools mode (below), or `localStorage.removeItem('space-rocks.timeline')`.
+
+### Testing DO NOT OPEN. EVER.
+
+The dev sandbox (Shift+0) has the door for sale and never stores it, so its first opening can be replayed there. In a campaign it opens for good; to undo that, press Shift+U on the title screen in Dev-Tools mode, or run `localStorage.removeItem('space-rocks.portal')` in the browser console and reload. To start with it open, `localStorage.setItem('space-rocks.portal', 'open')`.
 
 ### Dev-Tools mode
 
@@ -21,6 +25,7 @@ Once Dev-Tools mode is activated by pressing F2, the following commands become a
 X - immediately spawn the wormhole to the next level
 G - Add one spacebuck to the player total
 T - Add 1000 spacebucks to the player total
+U - On the title screen: forget the doors that outlive a run (PAY IT BACKWARD and DO NOT OPEN. EVER.), so NEW CAMPAIGN starts like a first one. Dev mode lists what is unlocked under the `[DEV]` tag there. A saved run that owns one brings it back if you CONTINUE it.
 K - Knock 10% of max hp off the boss on screen (`BOSS.devDamage`), ignoring its shield and armour. Use it to step through boss phases and the death sequence.
 J - Jump To: opens a level picker over whatever is on screen (title, station, mid-level, even the pause menu). ↑ / ↓ step one level (wrapping 1 ↔ 50), ← / → step ten, SPACE/ENTER jumps and Esc cancels. You land at that level's space dock, with its story transmission. Mid-run your score, lives, upgrades and opened doors carry over, and doors unlocked by the new level open as usual when you close the story. From the title, intro or game-over screen it starts a fresh run on that level, like `?level=N`. Picker layout and the ← / → step size are in `DEV_JUMP` in `src/config.js`.
 

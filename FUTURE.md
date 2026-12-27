@@ -14,9 +14,6 @@ Banner text (boss taunts, Dobbs, Vex) is very hard to read during combat (L30 pl
 - **Procedural babble** (a few blips per character): fits the look and says who is talking, but not what they said, so it doesn't fix the problem alone.
 - Whatever is chosen: a VOICE setting, and the text stays for players without sound.
 
-### DO NOT OPEN. EVER.
-The red §200 door that Dr. Penn's tinkering with time made by accident (L22's story text). It's on the station from after L21, but it refuses to open and takes no money (`"type": "sealed"` in `upgrades.json`). Decide what is behind it, and build it.
-
 ### PAY IT BACKWARD: playtest and retune
 What it sends (§40 to §300) and its prices (§75 to §325) are first guesses. So is L21 with two Mulligans at three charges each.
 
@@ -268,6 +265,11 @@ Estimated at half a day for the basics. All input already goes through `src/inpu
 
 ### Endless Mode (roguelike)
 A second mode alongside the campaign. **ENDLESS MODE** is already on the title screen, greyed out and not selectable (`TITLE_MENU.items` in `config.js`); enable it when this ships.
+
+**Waits until the campaign is finished** (decided 2026-12-27).
+
+**How it unlocks:** by opening the DO NOT OPEN. EVER. door (§200, on the station from after L21). The door is built, and `_portalOpened` (`src/portal.js`) already remembers it across runs, so players who have opened it will have the mode when it ships. To do then: enable the title-screen item when `_portalOpened` is set, and drop "NOT READY YET" from the door's `intro` and `message` in `upgrades.json`.
+
 - **Run-based:** one life pool, no saves. Death ends the run, and the score and depth reached go on a high-score table.
 - **Procedural sectors:** each sector is generated from the existing spawn types, with difficulty scaling by depth rather than following the 50 story levels.
 - **Branching route:** after each sector, pick the next jump from 2–3 choices (e.g. combat, salvage, beacon, elite, station), so the player steers risk against reward.

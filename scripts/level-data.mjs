@@ -58,6 +58,9 @@ export function analyzeLevels() {
     if (level.storytextAgain !== undefined && typeof level.storytextAgain !== 'string') {
       errors.push(`${label}: storytextAgain must be a string`);
     }
+    if (level.storytextPortal !== undefined && typeof level.storytextPortal !== 'string') {
+      errors.push(`${label}: storytextPortal must be a string`);
+    }
     level.spawn.forEach((entry, i) => {
       const where = `${label} spawn[${i}]`;
       if (planned.has(entry.type)) {
