@@ -145,11 +145,17 @@ The Mirror, the two heals, the hunt, the turn and the ending are built (LEVELS.m
 
 ### L45 The Architect: the builder
 "It's the one who built the warp tunnels … a vessel the size of a city. It has windows. The windows have people in them." "It designed the captain catapult." The level has a `mothership` plus a placeholder boss `enemy`.
-- **The Dreadnought** (decided 2026-12-23): a ship too long for the screen that you fly along and strip deck by deck (see *Spare boss abilities*). The warp tunnel pairs once planned here went to L35's Queen.
-- **It builds the arena mid-fight:** it builds turrets and walls, and its fabricator rebuilds destroyed parts until you kill the fabricator.
-- **The catapult:** it fires doppels at you (the level has one). This ties in the "printing captains" plot.
-- **Lit windows** are the weak points. They go dark as it takes damage.
-- **On death:** "It used its dying breath to deliver a lecture" (L46). A long banner you can skip by finishing it off.
+- **Decided 2026-12-26: fought from the inside.** The ship is too big to kill. The player flies in through the bow, fights through it to a weak point deep inside, and destroying that blows up the rest. A prototype is in Level 0 as the `dreadnought` boss (`DREADNOUGHT` in config, `src/hull.js`): hangar and two locks → tram tunnel → press shaft → laser spine → barracks (two waves of guards) → reactor (four couplings, then the core) → a race against the fire down a new way out. L45 still has its placeholder.
+- **After the first playtest (2026-12-26):** too easy, too roomy, too small, and it gave its size away. Now the crew fly guard ships that shoot back, walls kill (a shield takes it and bounces), solid structure hides the stars from every room, the arrival shows only the bow, and the pull-out at the end first shows only a stretch of the ship.
+- **After the second playtest:** much tougher, and liked. The first version's big reveal is back, at the end only: the camera goes on out from that stretch until the whole ship is in view, then it blows.
+- **Before it goes into L45:** playtest it; drop L45's `mothership` (he is the mothership) and fold its loot in; move the rocks, shields and doppel out of the approach, or make them part of the run; rename the roster entry to `architect`.
+- **Retune after the second playtest:** guard hp, fire rate and squad sizes, the fire's speed (205 px/s) and the blasts ahead of it are first guesses. Guards chase you out of their room; if that snowballs, have them give up at the door.
+- **Trams and presses could kill guards** you lure into them.
+- **Blueprints:** he designs things at you. A dashed outline with dimension lines draws itself in the corridor and becomes a real turret, wall or cage unless you shoot its drafting point first.
+- **The catapult** (L38 promised to "do something rude to it"): a room that fires doppels at you. A shot into the barrel while it's loading goes off inside.
+- **More rooms:** a fabricator line, a gravity shaft, a branching route, rocks swallowed with you.
+- **On death:** "It used its dying breath to deliver a lecture" (L46), which Dobbs mutes mid-sentence.
+- **Rejected:** lit windows with people in them, as targets or as rescues (L45's text still mentions them). Fighting the hull from outside as it slides past.
 
 ### L50 The Truth Engine: the final boss
 - **The Queen returns** (decided 2026-12-23): freed at L35, she comes back to help. How is open. Ideas: she arrives at the lowest point, when the Engine has taken something away (controls, guns); a hole opens and a claw drags part of the Engine off it; her holes give the player shots at its back; the Engine tries the leash voice on her and it no longer works. It should pay off for players who never bought THE NURSERY too.

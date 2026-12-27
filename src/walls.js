@@ -1,7 +1,7 @@
 // Energized walls: the edges of the world stop wrapping and everything bounces off them.
 // A mixin: its methods run as part of Game. State lives in `this.bounds.walls`, null or
 // { x, y, inset, sight, strays }: x = the left and right walls are up, y = the top and
-// bottom ones, inset = px from the world's edge to the wall's face, sight = the bank sight
+// bottom ones, inset = px from the world's edge to the wall's face, hidden = not drawn, sight = the bank sight
 // shows, strays = the player's own ricochets can hit them. wrap(), circlesOverlap(),
 // wrappedDelta() and drawAtWrappedPositions() all read it, so an axis with walls up has
 // no wrap anywhere. The L25 Inquisitor raises them (`raiseWalls` / `dropWalls` events);
@@ -110,7 +110,7 @@ export const withWalls = (Base) => class extends Base {
     const { walls, width: w, height: h } = this.bounds;
     ctx.save();
     ctx.strokeStyle = WALLS.color;
-    if (walls) {
+    if (walls && !walls.hidden) {
       const i = walls.inset;
       const faces = [];
       if (walls.x) faces.push([i, i, i, h - i], [w - i, i, w - i, h - i]);

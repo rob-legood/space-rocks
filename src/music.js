@@ -2,7 +2,7 @@
 // Uses a look-ahead scheduler for drift-free, gap-free looping.
 // All tones are synthesised — no audio files.
 
-import { INQUISITOR, MAXIM, TUG, ORIGINAL } from './config.js';
+import { INQUISITOR, MAXIM, TUG, ORIGINAL, DREADNOUGHT } from './config.js';
 
 let _ctx = null;
 let _bus = null;
@@ -889,6 +889,121 @@ function originalEnd(stepTime) {
   return steps;
 }
 
+// The Architect (L45): music that gets built. Everything stands on one ground bass, four bars going
+// down (Gm F E♭ D), which never stops while his ship does. Two passes of it to the loop, 128
+// sixteenths. Everything is in semitones from G3.
+//   0-5      on the way in, each checkpoint adds a floor and takes nothing away
+//   core     the finished building: heavier, quicker, the clock now an alarm
+//   exposed  the same with the shield down: running bass, drums on every beat
+const stone = (semitones) => 196 * Math.pow(2, semitones / 12);
+export const GROUND = [[-12, 0, 3, 7], [-14, -2, 2, 5], [-16, -4, 0, 3], [-17, -1, 2, 7]]; // bass, then the chord
+// Two tunes that fit over the ground and each other: he plays them as a round. [step, semitones, steps long]
+const STONES = [ // slow, laid one at a time
+  [[0, 0, 8], [8, 3, 4], [12, 7, 4]], [[0, 5, 8], [8, 2, 4], [12, 5, 4]],
+  [[0, 3, 8], [8, 0, 4], [12, 3, 4]], [[0, 2, 8], [8, -1, 4], [12, 2, 4]],
+];
+const SPIRES = [ // and what goes on top of them
+  [[0, 12, 4], [4, 10, 2], [6, 12, 2], [8, 14, 4], [12, 15, 4]], [[0, 14, 6], [6, 12, 2], [8, 10, 8]],
+  [[0, 12, 6], [6, 10, 2], [8, 8, 4], [12, 7, 4]], [[0, 14, 6], [6, 12, 2], [8, 11, 8]],
+];
+const DRAUGHTING = [0, 1, 2, 3, 2, 1, 0, 1, 2, 3, 2, 1, 0, 2, 1, 3]; // which chord note the machinery is on
+
+function architectSteps(stepTime, layer) {
+  const L = 128;
+  const steps = Array.from({ length: L }, () => []);
+  const at = (i, ...note) => steps[i % L].push(note);
+  const core = layer === 'core' || layer === 'exposed', exposed = layer === 'exposed';
+  const floor = core ? 5 : layer;
+
+  for (let i = 0; i < L; i++) {
+    const s = i % 16;
+    const [bass, ...chord] = GROUND[Math.floor(i / 16) % 4];
+    // The foundation.
+    if (s === 0) {
+      at(i, stone(bass), stepTime * 15, core ? 0.1 : 0.08, 'triangle', true);
+      at(i, stone(bass) * 1.004, stepTime * 15, core ? 0.035 : 0.022, 'sawtooth', true);
+      at(i, 52, 0.4, 0.26, 'sine'); // a stone set down
+    }
+    // The clock in the drawing office; in the reactor, an alarm.
+    if (s % 4 === 0) at(i, s === 0 ? 5200 : 4200, stepTime * 0.3, 0.06, 'noise');
+    if (core && s % 8 === 0) at(i, stone(s ? 23 : 24), stepTime * 2.4, 0.026, 'square');
+
+    if (floor >= 1 && !exposed) { // machinery
+      const n = [...chord, chord[0] + 12][DRAUGHTING[s]];
+      at(i, stone(n), stepTime * 0.7, s % 4 ? 0.026 : 0.04, 'square');
+    }
+    if (floor >= 2) { // the trams: a kick, and wheels over the joints
+      if (s % 8 === 0 || (exposed && s % 4 === 0)) at(i, 60, 0.15, 0.24, 'sine');
+      if (s % 8 === 3 || s % 8 === 4) at(i, 900, stepTime * 0.5, 0.07, 'noise');
+      if (s % 4 === 2) at(i, 7000, stepTime * 0.4, 0.03, 'noise');
+      if (s % 4 === 2) at(i, stone(bass), stepTime * 1.4, 0.07, 'square');
+    }
+    if (floor >= 5) { // drums, and a hammer on the last beat of every other bar
+      if (s === 4 || s === 12) { at(i, 1900, stepTime * 1.3, core ? 0.16 : 0.12, 'noise'); at(i, 185, stepTime * 0.6, 0.05, 'triangle'); }
+      if (i % 64 >= 60) at(i, 1900, stepTime * 0.8, 0.06 + 0.02 * (i % 4), 'noise');
+      if (i % 32 === 28) { at(i, 1245, 0.35, 0.035, 'triangle'); at(i, 1865, 0.25, 0.022, 'triangle'); }
+    }
+    if (exposed && s % 2 === 0) at(i, stone(bass + [0, 0, 12, 0, 7, 0, 12, 10][s / 2]), stepTime * 1.5, 0.075, 'sawtooth');
+  }
+
+  // The round: one voice from the shaft, the other four bars behind it from the top.
+  const voice = (tune, start, sound) => tune.forEach((bar, b) => bar.forEach(([s, n, len]) => sound((start + b) * 16 + s, n, len * stepTime * 0.92)));
+  const low = (i, n, dur) => {
+    at(i, stone(n), dur, core ? 0.05 : 0.036, 'sawtooth', true);
+    at(i, stone(n) * 1.005, dur, core ? 0.03 : 0.02, 'square', true);
+  };
+  const high = (i, n, dur) => {
+    at(i, stone(n + 12), dur, core ? 0.075 : 0.06, 'triangle', true);
+    if (core) at(i, stone(n), dur, 0.034, 'sawtooth', true);
+  };
+  if (floor >= 3) { voice(STONES, 0, low); voice(SPIRES, 4, high); }
+  if (floor >= 4) { voice(SPIRES, 0, high); voice(STONES, 4, low); }
+  return steps;
+}
+
+// The race out: his ground bass at a run, the tune in pieces over it and a siren. One pass, 64
+// sixteenths. `up`: semitones higher, for each turn of the tunnel.
+function architectFall(stepTime, up) {
+  const steps = Array.from({ length: 64 }, () => []);
+  for (let i = 0; i < 64; i++) {
+    const s = i % 16, bar = Math.floor(i / 16);
+    const at = (...note) => steps[i].push(note);
+    const [bass, ...chord] = GROUND[bar].map(n => n + up);
+    at(stone(bass + [0, 12, 0, 7][s % 4]), stepTime * 0.95, s % 4 ? 0.11 : 0.18, 'square');
+    if (s % 4 === 0) at(58, 0.13, 0.27, 'sine');
+    if (s % 8 === 4) at(1800, stepTime * 1.5, 0.15, 'noise');
+    if (s % 2 === 1) at(7000, stepTime * 0.4, 0.035, 'noise');
+    if (s % 8 === 0) at(stone(up + (s ? 18 : 24)), stepTime * 6, 0.02, 'square', true); // the siren, a tritone apart
+    if (s % 3 === 0) for (const n of chord) at(stone(n + 12), stepTime * 1.4, 0.022, 'sawtooth');
+    for (const [t, n, len] of SPIRES[bar]) {
+      if (t !== s) continue;
+      at(stone(n + up + 12), len * stepTime * 0.9, 0.06, 'triangle', true);
+      at(stone(n + up), len * stepTime * 0.9, 0.045, 'sawtooth', true);
+    }
+  }
+  return steps;
+}
+
+// The whole of it, seen at last: the ground once more, one vast chord at a time, each wider than the
+// one before. It lasts until the ship breaks up, which cuts it off before it can come home.
+const WHOLE_STEPS = 16;
+const WHOLE_STEP = DREADNOUGHT.finale.breakAt / WHOLE_STEPS;
+function architectWhole(stepTime) {
+  const steps = Array.from({ length: WHOLE_STEPS }, () => []);
+  GROUND.forEach(([bass, ...chord], k) => {
+    const at = (s, ...note) => steps[k * 4 + s].push(note);
+    const dur = stepTime * 3.95, vol = 0.6 + 0.13 * k;
+    at(0, stone(bass), dur, 0.15 * vol, 'triangle', true);
+    at(0, stone(bass) * 1.004, dur, 0.06 * vol, 'sawtooth', true);
+    at(0, 50, 0.9, 0.3, 'sine');
+    for (let octave = 0; octave <= Math.min(k, 2); octave++) {
+      for (const n of chord) at(0, stone(n + octave * 12), dur, (0.045 - octave * 0.01) * vol, octave ? 'triangle' : 'sawtooth', true);
+    }
+    for (const [s, n, len] of STONES[k]) at(s / 4, stone(n + 12), len / 4 * stepTime * 0.95, 0.07 * vol, 'triangle', true);
+  });
+  return steps;
+}
+
 const CHOIR = { stepTime: INQUISITOR.hymn.beat / 2, group: 'choir', beat: 2, bar: 4 };
 
 const TUG_STEP = TUG_BEAT / 3, TUG_FAST = TUG_STEP * TUG.overclock;
@@ -964,6 +1079,22 @@ export const TRACKS = {
   bossOriginalTurn:  { stepTime: 0.105, steps: originalSteps(0.105, 'turn') },
   bossOriginalHeal:  { stepTime: HEAL_STEP, steps: originalHeal(HEAL_STEP) },
   bossOriginalEnd:   { stepTime: 0.42, steps: originalEnd(0.42) },
+
+  // The Architect's fight (BOSS.roster.dreadnought): a floor for each checkpoint on the way in, the
+  // reactor shielded and exposed; the race out, a key higher at every turn; the whole ship in view.
+  bossArchitect:        { stepTime: 0.125, group: 'architect', steps: architectSteps(0.125, 0) },
+  bossArchitect1:       { stepTime: 0.125, group: 'architect', steps: architectSteps(0.125, 1) },
+  bossArchitect2:       { stepTime: 0.125, group: 'architect', steps: architectSteps(0.125, 2) },
+  bossArchitect3:       { stepTime: 0.125, group: 'architect', steps: architectSteps(0.125, 3) },
+  bossArchitect4:       { stepTime: 0.125, group: 'architect', steps: architectSteps(0.125, 4) },
+  bossArchitect5:       { stepTime: 0.125, group: 'architect', steps: architectSteps(0.125, 5) },
+  bossArchitectCore:    { stepTime: 0.115, group: 'architect', steps: architectSteps(0.115, 'core') },
+  bossArchitectExposed: { stepTime: 0.107, group: 'architect', steps: architectSteps(0.107, 'exposed') },
+  bossArchitectFall:    { stepTime: 0.095, group: 'architectFall', steps: architectFall(0.095, 0) },
+  bossArchitectFall1:   { stepTime: 0.095, group: 'architectFall', steps: architectFall(0.095, 2) },
+  bossArchitectFall2:   { stepTime: 0.095, group: 'architectFall', steps: architectFall(0.095, 3) },
+  bossArchitectFall3:   { stepTime: 0.095, group: 'architectFall', steps: architectFall(0.095, 5) },
+  bossArchitectWhole:   { stepTime: WHOLE_STEP, steps: architectWhole(WHOLE_STEP) },
 
   // Campaign intro, captain's log: a lazy Fmaj7 → Cmaj7 sine lullaby. Nothing ever happens out here.
   // 16 steps × 0.6 s = 9.6 s loop (100 BPM, quarter notes).

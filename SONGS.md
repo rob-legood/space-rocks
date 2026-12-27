@@ -22,7 +22,7 @@ A single master gain node (`_bus`) sits between all note nodes and the destinati
 
 **Groups.** Tracks that share a `group` (versions of one piece with the same number of steps; the tempo may differ) swap without losing their place, so one piece can gain and lose layers. `beat` (steps) and `bar` (beats) are only needed by `musicClock()`.
 
-**Boss tracks.** Each `BOSS.roster` entry in `src/config.js` names a track (`bossWrangler`, `bossHollow`, … `bossTruth`), and a phase can name another. Only the Architect's and the Truth Engine's are still to write; they play `enemy`. Add a track to `TRACKS` under the roster's name and the game plays it for that boss's fight with no other change (`_combatMusic()` in `game.js`). A boss can also change its own `music` and emit a `music` event; `silence` is an empty track for when it wants quiet. A `peaceful` boss's `exitMusic` plays over the open exit in place of `victory`.
+**Boss tracks.** Each `BOSS.roster` entry in `src/config.js` names a track (`bossWrangler`, `bossHollow`, … `bossTruth`), and a phase can name another. Only the Truth Engine's is still to write; it plays `enemy`. Add a track to `TRACKS` under the roster's name and the game plays it for that boss's fight with no other change (`_combatMusic()` in `game.js`). A boss can also change its own `music` and emit a `music` event; `silence` is an empty track for when it wants quiet. A `peaceful` boss's `exitMusic` plays over the open exit in place of `victory`.
 
 ### Adding a new track
 
@@ -280,6 +280,22 @@ An original march, built by `maximSteps()`. **The key says whose side the fleet 
 | Bass       | Square root and fifth over a sine kick; running sawtooth (Turn) |
 | Percussion | Print-head noise (Mirror, Heal, Hunt); snare and hats (Turn)   |
 | Trigger    | He arrives, and reconnects; a smash; out of hp; healed; the tether tears; he lets go |
+
+### `bossArchitect` — The Architect (L45 boss), plus `…1` to `…5`, `…Core`, `…Exposed`, `…Fall` (and `…Fall1` to `3`) and `…Whole`
+
+> Music that gets built, floor by floor, and then has to be outrun.
+
+**Everything stands on one ground bass:** four bars going down, Gm F E♭ D (`GROUND`), which never stops while his ship does. **On the way in, each checkpoint adds a floor** and takes nothing away (`architectSteps()`): the bass and a drawing-office clock at the bow; clicking machinery in the hangar; the trams' kick and wheels; a tune from the foot of the shaft, in two halves that take turns; from the top of the shaft both halves at once, as a round (`STONES`, slow and low, under `SPIRES`); drums and a hammer in the barracks. **In the reactor** it's the finished building, quicker, with an alarm for a clock, and quicker again over a running bass once the couplings are down. These versions swap without losing their place. The core's death brings a second of silence, then **the race out** (`architectFall()`): the same bass at a sprint under a siren, up a key at each turn of the tunnel. **When the camera pulls out** (`architectWhole()`) the ground is played once more as four vast chords, each wider than the last. It is exactly as long as `DREADNOUGHT.finale.breakAt`, so the ship breaks up on the dominant and the last chord never comes home. The boss picks the track itself (`dreadnought.js`). For now he's only in Level 0; L45's placeholder boss plays the first floor.
+
+| Property   | Value                                                         |
+|------------|---------------------------------------------------------------|
+| Tempo      | 120 BPM; Core 130; Exposed 140; Fall 158; Whole: a chord every 1.9 s |
+| Loop       | 128 steps (8 bars), 16.0 to 13.7 s; Fall: 64 steps, 6.1 s; Whole: 16 steps, 7.6 s |
+| Chords     | Gm \| F \| E♭ \| D; Fall: up 0, 2, 3 and 5 semitones          |
+| Bass       | Held triangle and sawtooth ground; off-beat square (from 2); running sawtooth (Exposed); square octaves (Fall) |
+| Lead       | Held sawtooth and square (`STONES`) and held triangle (`SPIRES`), four bars apart |
+| Percussion | Noise clock; sine kick and noise wheels (from 2); snare and a struck-metal hammer (from 5) |
+| Trigger    | He arrives; each checkpoint; the reactor; the last coupling; 1.1 s after the core dies; each turn; clear of the ship; it breaks up (silence) |
 
 ---
 

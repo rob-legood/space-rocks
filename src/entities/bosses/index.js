@@ -7,6 +7,7 @@ import { Inquisitor } from './inquisitor.js';
 import { Maxim } from './maxim.js';
 import { Queen } from './queen.js';
 import { Original } from './original.js';
+import { Dreadnought } from './dreadnought.js';
 import { Jailer } from './jailer.js';
 
 // Boss registry: BOSS.roster name → Boss subclass. To build a boss, add its class
@@ -23,6 +24,7 @@ export const BOSS_CLASSES = {
   maxim:    Maxim,
   queen:    Queen,
   original: Original,
+  dreadnought: Dreadnought, // prototype for L45, in Level 0
   jailer:   Jailer, // spare: not in the campaign
 };
 

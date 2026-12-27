@@ -49,6 +49,7 @@ import { withBrood, BITE_SPARES } from './brood.js';
 import { withShipShield } from './ship-shield.js';
 import { withSave } from './save.js';
 import { withWalls } from './walls.js';
+import { withHull } from './hull.js';
 
 // Sounds a boss can ask for with an { type: 'sfx', name, args? } event.
 const BOSS_SOUNDS = {
@@ -97,7 +98,7 @@ const BOSS_SOUNDS = {
 const WARP_IN_TYPES = ['stealth', 'drone', 'bomber', 'doppel', 'mulligan'];
 const PLACED_TYPES = ['cargo', 'salvage', 'mine', 'comet', 'blackhole', 'plasmacloud', 'beacon', 'civilian', 'stealth', 'drone', 'bomber', 'doppel', 'mulligan'];
 
-export class Game extends withStation(withRewind(withSave(withWalls(withBrood(withShipShield(withEffects(class {}))))))) {
+export class Game extends withStation(withRewind(withSave(withHull(withWalls(withBrood(withShipShield(withEffects(class {})))))))) {
   // opts.startLevel: begin every new game on this level (dev/testing; see main.js).
   constructor(canvas, { startLevel } = {}) {
     super();
@@ -296,6 +297,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
   // A random spot at least WARP.holeClearance from every black hole, or the furthest
   // from one of those tried if holes crowd the field.
   _randomRespawnPos() {
+    if (this._hull) return this._hull.respawn(); // the last checkpoint inside the Architect
     const m = WARP.inMargin;
     let best = null;
     let bestDist = -1;
@@ -324,6 +326,9 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
       this._plasmaClouds = [];
       this._arena        = null; // boss arena pull-back: { t } once the world has grown (see _expandArena)
       this.bounds        = { width: CANVAS.width, height: CANVAS.height };
+      this._hull         = null; // the Architect's ship while the player is inside it (src/hull.js)
+      this._hullBoss     = null;
+      this._hullCam      = null; // { x, y, zoom }: the camera that follows the ship there
       this._shake        = 0;    // px of rock-break screen shake, decaying (JUICE.shake)
       this._shakeT       = 0;    // shake clock (freezes while paused)
     }
@@ -844,6 +849,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
     ctx.save(); // world camera (boss arena)
     this.starfield.draw(ctx, this._starZoom());
     this._applyCamera(ctx);
+    this._renderHull(ctx);
     ctx.strokeStyle = CANVAS.stroke;
     ctx.lineWidth = CANVAS.lineWidth;
     ctx.lineCap = 'round';
@@ -1620,7 +1626,15 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
     const h  = Math.round(CANVAS.height * ARENA.scale);
     const dx = (w - this.bounds.width)  / 2;
     const dy = (h - this.bounds.height) / 2;
-    const moved = new Set(); // a pos object shared by two lists moves once
+    this._shiftWorld(dx, dy);
+    this.bounds = { width: w, height: h };
+    this._arena = { t: 0 };
+    playArenaExpand(ARENA.zoomDuration);
+  }
+
+  // Move everything in play, except what's in `skip`.
+  _shiftWorld(dx, dy, skip = []) {
+    const moved = new Set(skip.map(o => o.pos)); // a pos object shared by two lists moves once
     const shift = (o) => {
       const p = o?.pos;
       if (!p || typeof p.x !== 'number' || moved.has(p)) return;
@@ -1631,13 +1645,11 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
     shift(this.ship);
     shift(this._exitWormhole);
     for (const v of Object.values(this)) if (Array.isArray(v)) v.forEach(shift);
-    this.bounds = { width: w, height: h };
-    this._arena = { t: 0 };
-    playArenaExpand(ARENA.zoomDuration);
   }
 
   // World → screen camera: { zoom, cx, cy } (world point at screen centre), or null at 1:1.
   _camera() {
+    if (this._hull) return this._hullCamera();
     if (!this._arena) return null;
     const ease = (t) => t * t * (3 - 2 * t);
     const p    = ease(Math.min(this._arena.t / ARENA.zoomDuration, 1));
@@ -1851,6 +1863,15 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
       case 'expandArena':
         if (!this._arena) this._expandArena();
         break;
+      case 'enterHull':
+        this._enterHull(boss);
+        break;
+      case 'hullBlown':
+        this._hullBlown();
+        break;
+      case 'leaveHull':
+        this._leaveHull();
+        break;
       case 'dropWalls':
         this._dropWalls(ev.axis);
         break;
@@ -1941,6 +1962,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
 
   // F2 + Shift+K: knock BOSS.devDamage of max hp off the boss (ignores shields and armour).
   _devDamageBoss() {
+    if (this._devSkipHull()) return;
     const t = this._bossBarTarget();
     if (!t) return;
     const dmg = Math.max(1, Math.ceil(t.maxHp * BOSS.devDamage));
@@ -2572,6 +2594,8 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
     // Energized walls: whatever reached one bounces off it.
     this._updateBrood(dt);
     this._updateWalls(dt);
+    this._updateHull(dt);
+    this.bullets = this.bullets.filter(b => !b.dead);
     this._enemyBullets = this._enemyBullets.filter(b => !b.dead);
 
     // Enemy bullets vs free civilians.
@@ -3002,6 +3026,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
     this._applyShake(ctx);
     this.starfield.draw(ctx, this._starZoom());
     this._applyCamera(ctx);
+    this._renderHull(ctx);
     for (const b of this._bosses) b.drawBackdrop?.(ctx, this.bounds); // the Inquisitor's cathedral
     this._renderWalls(ctx);
     this._renderBankSight(ctx);
@@ -3375,6 +3400,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
     }
 
     for (const b of this._bosses) b.drawOverlay?.(ctx, this.bounds);
+    this._renderHullMarker(ctx);
     ctx.restore(); // world camera
     this._renderHUD(ctx);
     this._captureTape();

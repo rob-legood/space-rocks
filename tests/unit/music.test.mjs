@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TRACKS, CAPTAIN_THEME, MIRROR_AXIS, reflectTune } from '../../src/music.js';
-import { BOSS, INQUISITOR, MAXIM, ORIGINAL, TUG } from '../../src/config.js';
+import { BOSS, DREADNOUGHT, INQUISITOR, MAXIM, ORIGINAL, TUG } from '../../src/config.js';
 
 test('every track is made of playable notes', () => {
   const types = ['square', 'sine', 'triangle', 'sawtooth', 'noise'];
@@ -97,4 +97,22 @@ test('the Original plays the player\'s theme, and in the mirror its reflection t
 test('the Original\'s healing music lasts as long as the heal', () => {
   const t = TRACKS.bossOriginalHeal;
   assert.ok(Math.abs(t.stepTime * t.steps.length - ORIGINAL.heal.reelTime - ORIGINAL.heal.time) < 1e-9);
+});
+
+test('the Architect\'s music is built: every floor keeps all of the one below it', () => {
+  const R = BOSS.roster.dreadnought;
+  for (const name of [R.music, ...R.floorMusic, R.coreMusic, R.exposedMusic, ...R.escapeMusic, R.wholeMusic]) assert.ok(TRACKS[name], name);
+  assert.equal(R.floorMusic.length, DREADNOUGHT.lastSkip); // one for each checkpoint before the reactor
+  const notes = (name) => TRACKS[name].steps.map(step => step.map(String));
+  for (let f = 1; f < R.floorMusic.length; f++) {
+    const below = notes(R.floorMusic[f - 1]), here = notes(R.floorMusic[f]);
+    below.forEach((step, i) => step.forEach(n => assert.ok(here[i].includes(n), `floor ${f} lost a note at step ${i}`)));
+    assert.ok(here.flat().length > below.flat().length);
+  }
+  assert.equal(R.escapeMusic.length, DREADNOUGHT.escape.path.length - 2); // one for each stretch of the way out
+});
+
+test('the Architect\'s last chords end as his ship breaks up', () => {
+  const t = TRACKS.bossArchitectWhole;
+  assert.ok(Math.abs(t.stepTime * t.steps.length - DREADNOUGHT.finale.breakAt) < 1e-9);
 });

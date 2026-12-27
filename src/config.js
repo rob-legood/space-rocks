@@ -1343,6 +1343,29 @@ export const BOSS = {
     },
     architect:  { color: '#6fc', music: 'bossArchitect' },
     truth:      { color: '#fff', music: 'bossTruth', title: 'The Truth Engine' },
+    // Prototype for L45, in the Level 0 sandbox (DREADNOUGHT below).
+    dreadnought: {
+      color:   '#6fc',
+      title:   'The Architect',
+      music:   'bossArchitect',
+      // One per checkpoint on the way in, then the reactor (couplings up, then down), one per
+      // stretch of the way out, and the pull-back at the end.
+      floorMusic:   ['bossArchitect', 'bossArchitect1', 'bossArchitect2', 'bossArchitect3', 'bossArchitect4', 'bossArchitect5'],
+      coreMusic:    'bossArchitectCore',
+      exposedMusic: 'bossArchitectExposed',
+      escapeMusic:  ['bossArchitectFall', 'bossArchitectFall1', 'bossArchitectFall2', 'bossArchitectFall3'],
+      wholeMusic:   'bossArchitectWhole',
+      arrival: 'You are standing in the way of a building.',
+      inside:  'Ah. You have found the front door. I designed that door.',
+      unlocked: 'Those locks were rated for a century.',
+      spine:   'You are in the walls. I drew these walls. Nobody is meant to be in the walls.',
+      reactor: 'Please do not touch that. It is load-bearing.',
+      barracks: 'Security! There is a person in my building.',
+      cleared: 'You have dismissed my entire security department. That required a FORM.',
+      exposed: 'I specifically said do not touch that.',
+      escape: { prefix: 'ENSIGN DOBBS', text: 'The whole ship is going up! New hole in the wall, starboard side. BE IN IT.' },
+      defeat:  'There was only ONE weak point. I put it on the DRAWINGS.',
+    },
     // Spare bosses, not in the campaign (FUTURE.md, "Spare boss abilities").
     jailer: {
       color:   '#f6c',
@@ -1713,6 +1736,189 @@ export const TUG = {
     ventAlpha: 0.15,
     inner:     0.6,  // × ring radius: where inbound motes vanish and outbound ones appear
   },
+};
+
+// The Architect (prototype, Level 0): a ship too big to kill, fought from the inside. The world
+// grows to hold all of it, the camera follows the player in through the bow (src/hull.js), and
+// the reactor deep inside is the only thing that can be hurt. Once it goes, a new way out opens and
+// the fire follows. Everything below is in world px.
+export const DREADNOUGHT = {
+  world:  { width: 14000, height: 7600 }, // what can be flown in; the ship itself runs off three sides of it
+  startY: 3000,                           // the old arena's middle lands here, level with the bow's mouth
+  color:     '#6fc',
+  solidFill: '#0a1614',
+  roomFill:  '#030605',
+  floorAlpha: 0.07,
+  floorStep:  60,       // px between the deck's grid lines
+  lineWidth:  2.5,
+  minLine:    0.9,      // screen px: lines never get thinner than this as the camera pulls out
+  // Plating, inside the walls. area: x, y, w, h it is scattered over. chunk: px, drawn a chunk at a time.
+  panels: { area: [1400, -3300, 15900, 11700], count: 9000, minSize: 40, maxSize: 260, alpha: 0.28, lights: 3800, lightColor: '#fd8', chunk: 1000 },
+
+  // The hull is two solid pieces with the route running between them, from the bow's mouth to a
+  // way out under the belly. Each wall list follows the route; each outer list closes the loop.
+  // `upper` is on the pilot's left all the way through, `lower` on the right.
+  upperWall: [
+    [1400, 2800], [2500, 2800], [2620, 2400], [3880, 2400], [4000, 2520], [4000, 3310], [4100, 3310], [4100, 3200],
+    [6600, 3200], [6600, 1800], [7700, 1800], [7700, 2010], [7770, 2010], [7770, 1800], [8600, 1800], [8600, 2010], [8670, 2010], [8670, 1800],
+    [9400, 1800], [9400, 1500], [9500, 1400], [10600, 1400], [10700, 1500], [10700, 2600], [10600, 2700], [10600, 3050],
+    [10850, 3050], [11150, 3350], [11150, 3490], [12770, 3490], [12770, 5090], [11690, 5090], [11690, 6400],
+  ],
+  // The outside is only seen at the end: a stern full of engines, and a city's skyline along the top.
+  upperOuter: [
+    [15000, 6400], [16600, 5600], [17300, 5600], [17300, 500], [16500, -300], [15600, -300], [15600, -1000], [14700, -1000], [14700, -600],
+    [13500, -600], [13500, -1700], [13000, -1700], [13000, -2300], [12500, -2300], [12500, -1500], [11800, -1500], [11800, -2700], [11350, -3300], [10900, -2700],
+    [10900, -1300], [10100, -1300], [10100, -2000], [9300, -2000], [9300, -1000], [8000, -1000], [8000, -1600], [7300, -1600], [7300, -800],
+    [5600, -800], [5600, -1200], [5000, -1200], [5000, -500], [3600, -300], [2700, 200], [1900, 1200], [1500, 2100],
+  ],
+  engines: [[17300, 800, 1200], [17300, 2450, 1200], [17300, 4100, 1200]], // x, y, height of each bell
+  lowerWall: [
+    [1400, 3200], [2500, 3200], [2620, 3600], [4000, 3600], [4000, 3530], [4100, 3530], [4100, 3640],
+    [7000, 3640], [7000, 2200], [8150, 2200], [8150, 1990], [8220, 1990], [8220, 2200], [9050, 2200], [9050, 1990], [9120, 1990], [9120, 2200],
+    [9400, 2200], [9400, 2600], [9500, 2700], [10300, 2700], [10300, 3050], [10050, 3050], [9750, 3350], [9750, 4050], [10050, 4350],
+    [10850, 4350], [11150, 4050], [11150, 3870], [12390, 3870], [12390, 4710], [11310, 4710], [11310, 6400],
+  ],
+  lowerOuter: [[5200, 6400], [4700, 8400], [2600, 8400], [1900, 5200], [1500, 3900]],
+  islands: [
+    [[3080, 2760], [3260, 2760], [3310, 2840], [3260, 2920], [3080, 2920], [3030, 2840]], // hangar cradles
+    [[3410, 3060], [3590, 3060], [3640, 3140], [3590, 3220], [3410, 3220], [3360, 3140]],
+    [[9820, 1970], [9980, 1970], [9980, 2130], [9820, 2130]],                             // barracks pillars
+    [[10230, 1650], [10390, 1650], [10390, 1810], [10230, 1810]],
+  ],
+
+  // Touching a wall is fatal, or costs the bubble a hit. The bounce is what a shielded or
+  // still-invulnerable ship gets.
+  wall: { restitution: 0.6, minKick: 40, sparks: 10 },
+
+  // Where a lost ship comes back: the furthest one it has got within `r` of. Shift+K steps through them.
+  checkpoints: [
+    { x: 600,   y: 3000, r: 0 },
+    { x: 2720,  y: 3000, r: 260 },  // hangar
+    { x: 4050,  y: 3420, r: 120 },  // the tram tunnel's doorway
+    { x: 6800,  y: 3060, r: 150 },  // foot of the shaft
+    { x: 6800,  y: 2000, r: 200 },  // top of the shaft
+    { x: 9560,  y: 2300, r: 380 },  // barracks
+    { x: 10450, y: 3200, r: 160 },  // reactor
+    { x: 11320, y: 3680, r: 200 },  // the way out ...
+    { x: 12580, y: 4100, r: 220 },
+    { x: 12150, y: 4900, r: 220 },
+  ],
+  lastSkip: 6,          // Shift+K goes no further than this checkpoint
+  // Chevrons on the deck: x, y, angle (× π). escapeArrows light up once the reactor has gone.
+  arrows: [[1330, 3000, 0], [1800, 3000, 0], [2350, 3000, 0], [3850, 3420, 0], [4300, 3420, 0], [5100, 3420, 0], [6200, 3420, 0],
+           [6800, 3340, -0.5], [6800, 2690, -0.5], [6800, 2170, -0.5], [7180, 2000, 0], [7950, 2000, 0], [8900, 2000, 0], [9500, 2000, 0], [10450, 2620, 0.5]],
+  escapeArrows: [[10950, 3680, 0], [11500, 3680, 0], [12050, 3680, 0], [12580, 3950, 0.5], [12580, 4500, 0.5], [12250, 4900, 1], [11750, 4900, 1], [11500, 5250, 0.5], [11500, 5750, 0.5], [11500, 6250, 0.5]],
+  escapeColor: '#f64',
+  arrow: { size: 18, gap: 20, count: 3, rate: 2.2, alpha: 0.5 },
+
+  // Doors split across the middle and slide apart. x, y, w, h.
+  doors: {
+    hangar:  { x: 4025,  y: 3310, w: 50, h: 220, open: false },  // until both locks are shot
+    reactor: { x: 10300, y: 2860, w: 300, h: 40, open: false },  // until the barracks are empty; shuts behind the ship
+    breach:  { x: 11151, y: 3490, w: 60, h: 380, open: false, hidden: true }, // plain wall until the reactor blows it out
+  },
+  doorTime: 0.6,        // s to slide
+
+  // Wall-mounted parts: x, y on the wall, and the way they face (× π).
+  locks: [[3500, 2400, 0.5], [3000, 3600, -0.5]],
+  couplings: [[11000, 3200, 0.75], [9900, 3200, 0.25], [9900, 4200, -0.25], [11000, 4200, -0.75]],
+  turrets: [
+    [1450, 2450, -0.955], [1450, 3550, 0.955], [1950, 2800, 0.5], [2200, 3200, -0.5],  // the bow and its throat
+    [3100, 2400, 0.5], [3500, 3600, -0.5],                                             // hangar
+    [4700, 3200, 0.5], [5300, 3640, -0.5], [5900, 3200, 0.5],                          // tram tunnel
+    [6600, 2950, 0], [7000, 2690, 1], [6600, 2435, 0],                                 // shaft
+    [7500, 2200, -0.5], [8050, 1800, 0.5], [8480, 2200, -0.5], [8960, 1800, 0.5],      // spine
+    [9900, 2700, -0.5], [10700, 2100, 1],                                              // barracks
+  ],
+  lock:     { hp: 6, radius: 22, color: '#fd4' },
+  coupling: { hp: 8, radius: 26, color: '#f8f' },
+  turret: {
+    hp: 3, radius: 18, color: '#f66',
+    range: 620, turn: 2.6, arc: 1.45,   // px, rad/s, rad either side of the way it faces
+    interval: 1.5, warn: 0.4, speed: 280, barrel: 26,
+    minPlatinum: 0, maxPlatinum: 1, minCoins: 1, maxCoins: 3,
+  },
+
+  // The crew: ordinary enemy ships that the boss flies. They keep their distance, circle and
+  // shoot at where the player will be. A squad warps in when the ship enters `in` (x0, y0, x1, y1),
+  // the next wave once the last is dead.
+  guard: {
+    entry: { hp: 3, size: 16, minCoins: 1, maxCoins: 3 },
+    speed: 190, accel: 430, drag: 0.35,  // px/s, px/s², velocity kept per s
+    sight: 720, keep: 260,               // px it can see, px it likes to be away
+    hunt: 1500, report: 2.5,             // px within which they hear where it is, every so many s
+    strafeMin: 0.9, strafeMax: 2.2,      // s before it circles the other way
+    space: 70,                           // px they keep from each other
+    probe: 0.45,                         // s ahead it looks for walls
+    interval: 1.7, warn: 0.45, burst: 3, gap: 0.13, shot: 310, lead: 0.7, spread: 0.07,
+    color: '#f44', barrel: 24,
+  },
+  squads: [
+    { id: 'throat',   in: [1650, 2800, 2500, 3200], waves: [[[2420, 2900], [2420, 3100]]] },
+    { id: 'hangar',   in: [2800, 2400, 4000, 3600], waves: [[[3850, 2600], [3850, 3100], [3300, 3480]], [[3800, 2550], [2800, 3450]]] },
+    { id: 'tunnel',   in: [4900, 3200, 6600, 3640], waves: [[[6800, 3420]]] },
+    { id: 'spine',    in: [6600, 1800, 7300, 2250], waves: [[[7580, 1900], [7580, 2100]]] },
+    { id: 'spine2',   in: [8250, 1800, 9400, 2200], waves: [[[9200, 1900], [9250, 2100]]] },
+    { id: 'barracks', in: [9480, 1400, 10700, 2700], waves: [
+      [[10500, 1540], [10560, 2150], [10150, 2520], [9900, 1550]],
+      [[9600, 2560], [10550, 2450], [10560, 1600], [10100, 1520], [9560, 1560]],
+    ] },
+  ],
+  arriveTime: 1.5,      // s to allow a wave to land before counting it dead
+  reactorGuards: { at: [[9850, 3700], [11050, 3700]], every: 7, max: 2 },
+  hatches: { hangar: [3900, 2700] },
+  drones:  { hangarEvery: 5, hangarMax: 2, speed: 130 },
+
+  // Trams run at you down the tunnel, one lane or the other.
+  tram: {
+    x0: 4100, x1: 7000, lanes: [3312, 3528], length: 270, height: 206, // tall enough to leave no safe line between the lanes
+    speed: 420, interval: 2.1, warn: 0.9,  // s the lane lights up before one leaves
+    top: 3190,                             // y: above this the ship is up the shaft, and they stop
+    color: '#fa4',
+  },
+  // Presses close across the shaft from both sides. `at`: share of the cycle each starts at.
+  press: {
+    x0: 6600, x1: 7000, height: 70, list: [{ y: 2820, at: 0 }, { y: 2560, at: 0.4 }, { y: 2310, at: 0.8 }],
+    rest: 0.14,                            // share of the half-width showing when open
+    open: 1.4, warn: 0.5, slam: 0.12, hold: 0.35, retract: 0.7,
+    color: '#fa4', hearing: 700,
+  },
+  // Laser gates across the spine.
+  laser: { x: [7350, 7920, 8380, 8830, 9280], y0: 1800, y1: 2200, on: 1.2, off: 1.4, warn: 0.5, stagger: 0.65, width: 7, color: '#f44' },
+
+  core: {
+    x: 10450, y: 3700, radius: 80,
+    room: [9750, 3110, 11150, 4350],                            // in here, the door shuts and the fight is on
+    ringEvery: 3.0, ringShots: 22, ringGap: 3, ringSpeed: 170,  // a ring of shots with a gap in it
+    beams: 2, beamInner: 100, beamReach: 1000, beamWidth: 6, beamTurn: 0.4, beamTurnLow: 0.62, beamWarn: 1.6,
+    lowAt: 0.4,                                                 // hp fraction where it speeds up
+    color: '#fff', beamColor: '#f6f',
+  },
+
+  // The way out: a line down its middle from the core. Fire follows it, `s` px along.
+  escape: {
+    path: [[10450, 3700], [11150, 3680], [12580, 3680], [12580, 4900], [11500, 4900], [11500, 6400]],
+    exitY: 6480,                                                // past here the ship is clear
+    delay: 2.6, speed: 205, maxGap: 1000,                       // s before the fire sets off, px/s, px it may fall behind
+    respawnGap: 620,                                            // px behind a replacement ship it starts from
+    musicAt: 1.1,                                               // s of silence after the reactor blows
+    tipAt: 2.4,                                                 // s: Dobbs points at the hole
+    // Blasts through the walls ahead: ringed for `warn` s, then deadly.
+    bomb: { every: 0.75, ahead: [300, 850], off: 125, warn: 0.95, live: 0.18, radius: 85 },
+  },
+
+  camera: { outside: 0.667, inside: 0.8, reactor: 0.6, follow: 3.2, lead: 0.45, bowX: 1400, ahead: 380, // px it looks ahead of a ship still outside the bow
+            insideX: 1800, zoomRate: 1.4 },
+  marker: { radius: 14, color: '#fff', font: 13 }, // screen px: finds the ship when the camera is far out
+  arrive: { slide: 3.2, end: 3.7, distance: 1100 }, // s (distance: px the bow slides in from)
+  // The end, seen from outside. `near`: a stretch of the ship overflows the screen. `far`: just as
+  // that looks like all of it, the camera goes on out until the whole ship is in view. Each has the
+  // camera's centre and zoom, and the area (x, y, w, h) the blasts fall in.
+  finale: { out: 1.8, farAt: 3.0, farTime: 2.4, breakAt: 7.6, home: 9.4, end: 11.4, every: 0.05, // s
+            near: { x: 10450, y: 4750, zoom: 0.119, area: [6700, 1700, 7400, 5200] },
+            far:  { x: 9500, y: 2550, zoom: 0.0445, area: [1400, -2700, 15900, 11100], blast: 2.2 }, // blast: × their size
+            blastMin: 90, blastMax: 420, blastLife: 0.7, last: 2600, lastTime: 0.4, piece: 420, drift: 520, spin: 0.35, fade: 2.8, coast: 190, coastDrag: 0.6 },
+  range: 900,           // px of shot travel inside
 };
 
 // Energized walls (src/walls.js): the world's edges stop wrapping and everything bounces.
