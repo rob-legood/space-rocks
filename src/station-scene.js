@@ -619,6 +619,34 @@ export const ROOM_PROPS = {
     },
   },
 
+  bubble: {
+    left(ctx, t) { // the slab of cathedral wall, its rose window still in it, and a ball bouncing off
+      line(ctx, [-15, 9], [-15, -5], [-10, -9.5], [-5, -5], [-5, 9], [-15, 9]);
+      ctx.beginPath();
+      ctx.arc(-10, -2, 3, 0, TAU);
+      ctx.stroke();
+      line(ctx, [-13, -2], [-7, -2]);
+      line(ctx, [-10, -5], [-10, 1]);
+      line(ctx, [-15, 5], [-5, 5]);
+      const k = Math.abs(((t * 0.8) % 2) - 1); // 0 at the wall
+      dot(ctx, -3.4 + k * 16, 6 - Math.sin(k * Math.PI / 2) * 11, 1.5);
+      if (k < 0.15) line(ctx, [-2.5, 2], [-0.5, 0.5]);
+    },
+    right(ctx, t) { // a model Rusty Lemon in a wobbling bubble, on a stand
+      line(ctx, [0, -5.5], [3.2, 2.5], [0, 1], [-3.2, 2.5], [0, -5.5]);
+      line(ctx, [-5, 9.5], [5, 9.5]);
+      line(ctx, [0, 9.5], [0, 7]);
+      ctx.save();
+      ctx.strokeStyle = DECKS.propAccent;
+      ctx.beginPath();
+      ctx.ellipse(0, -1, 8 + Math.sin(t * 2.2) * 0.5, 8 - Math.sin(t * 2.2) * 0.5, 0, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+      const a = t * 0.7; // a glint going round it
+      dot(ctx, Math.cos(a) * 6, -1 + Math.sin(a) * 6, 0.8);
+    },
+  },
+
   nursery: {
     left(ctx, t) { // the incubator: eggs on a blanket under a glass dome, one of them restless
       line(ctx, [-14, 9], [14, 9]);

@@ -140,6 +140,28 @@ Available after level 15: Dr. Penn salvaged the Tug's gravity generator, and L16
 
 Once installed, after a level is clear and the exit wormhole has been open for `WORMHOLE.magnetDelay` (0.6 s), every coin, platinum and dilithium on the field is pulled into the wormhole (shortest path across the wrap, at `WORMHOLE.magnetSpeed`, boosted as it closes in) and banked at full value. Pickups being pulled don't expire. While it pulls, it replaces the ship's own magnet; the ship can still grab pickups by flying into them. Code: `_wormholeMagnetOn` / `_pullToward` in `game.js`.
 
+### THE BUBBLE: SHIELD (`shipShield`)
+
+Available after level 25: Dr. Penn salvaged a piece of the Inquisitor's cathedral wall, and L26's story text introduces it. L33's text then reveals the same shields on the Queen's rocks. It's a locked door; paying §60 to open it gives tier 0.
+
+A bubble round the ship that takes a fixed number of hits. It never recharges in flight. It's full at every launch, and again each time a lost ship is replaced. A ring under the life icons shows a segment per hit.
+
+| Tier | Hits | Cost |
+|------|------|------|
+| 0    | 1    | §60 to open the door |
+| 1    | 2    | §60  |
+| 2    | 3    | §90  |
+
+| Threat | With the bubble up |
+|--------|--------------------|
+| Rocks, wrecks, hostiles, bosses, comets | 1 hit, and the ship bounces off |
+| Shots, missiles, comet trails | 1 hit |
+| Mine shockwave | Takes every hit left, but the ship lives |
+| Plasma cloud | Offline inside, back on the way out with the hits it had. Staying too long still kills |
+| Black hole core | Still kills |
+
+After a hit the ship is invulnerable for `SHIP_SHIELD.grace` (1 s). The bubble doesn't make the ship bigger to hit. Prices are placeholders, to be tuned. Code: `src/ship-shield.js` (`SHIP_SHIELD` in config).
+
 ### THE NURSERY: RECHARGE (`nursery`)
 
 Available after level 35, where the player frees the Queen; L36's story text introduces it. It's a locked door; paying §60 to open it gives tier 0.

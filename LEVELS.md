@@ -415,6 +415,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 **Notes:**
 - L23 introduces stealth enemies (not yet implemented; cloak between shots).
 - L25 is the Act III boss fight — The Inquisitor. Her cathedral swallows the ship: break the gargoyles to be thrown out, then break the pieces before she rebuilds it.
+- L26's story text introduces THE BUBBLE, the ship's own shield (UPGRADE.md), made from the cathedral's wall. L33's text pays it off.
 - L28 introduces mine hazards (DONE — slow-drifting, shockwave on contact or shot).
 - L30 is the Act III climax boss — Admiral Maxim. Its enemies, stealths and bombers are his fleet, called in by the boss rather than the level.
 

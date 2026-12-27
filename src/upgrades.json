@@ -85,6 +85,18 @@
       "costs": [0, 8, 16, 28, 42, 60]
     },
     {
+      "id": "shipShield",
+      "slot": 5,
+      "name": "THE BUBBLE",
+      "intro": "A slab of cathedral wall, bent into a bubble. The SHIELD takes a hit so you don't have to. Each upgrade adds one more. It refills at every launch, or when you explode, which is the expensive way. Don't lick it. Dr. Penn licked it. She says it tastes like audit.",
+      "prop": "bubble",
+      "stat": "SHIELD",
+      "unlockLevel": 25,
+      "unlockCost": 60,
+      "levels": [1, 2, 3],
+      "costs": [0, 60, 90]
+    },
+    {
       "id": "nursery",
       "slot": 18,
       "name": "THE NURSERY",

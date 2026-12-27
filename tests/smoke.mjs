@@ -522,6 +522,54 @@ try {
       return null;
     }));
 
+    await check('bubble: takes its hits, bounces, and refills at launch and on a new ship', () => page.evaluate(() => {
+      const g = window.__game;
+      const step = () => { g.update(1 / 90); g.render(); };
+      g._resetGame(26);
+      g._state = 'playing';
+      const clear = () => { g.asteroids = []; g._pendingEnemySpawns = []; g._enemyBullets = []; g._shockwaves = []; g._plasmaClouds = []; g._invulnTimer = 0; };
+      // Something far off holds the level open.
+      const hold = () => g._spawnHostile('enemy', g.ship.pos.x + 350, g.ship.pos.y + 250, { hp: 1000, speed: 0, shotInterval: 1e9 });
+      const shot = () => { const at = { ...g.ship.pos }; g._enemyBullets = [{ pos: at, vel: { x: 0, y: 0 }, radius: 3, age: 0, maxAge: 9, distanceTraveled: 0, maxDistance: 999 }]; g._invulnTimer = 0; step(); };
+      clear(); hold();
+      g._chargeShipShield();
+      if (g.ship.shield) return 'it came before the door was bought';
+      g._paidDoors.shipShield = true;
+      g._upgradeState.shipShield = 2;
+      g._chargeShipShield();
+      const lives = g._lives;
+      shot();
+      if (g._lives !== lives || g.ship.shield.hp !== 2) return `a shot left ${g.ship.shield.hp} hits, expected 2`;
+      if (g._enemyBullets.length) return 'the shot was not spent';
+      if (!(g._invulnTimer > 0.9)) return 'no grace after a hit';
+      for (let i = 0; i < 60; i++) step();
+      if (g.ship.shield.hp !== 2) return 'one hit cost more than one, or it grew back';
+      // A solid thing throws it back.
+      const p = g.ship.pos;
+      g.ship.vel = { x: 200, y: 0 };
+      g._invulnTimer = 0;
+      g._enemies[0].pos = { x: p.x + 15, y: p.y };
+      step();
+      if (g.ship.shield.hp !== 1 || !(g.ship.vel.x < -100)) return `ramming: ${g.ship.shield.hp} hits, vx ${g.ship.vel.x}`;
+      g._enemies[0].pos = { x: p.x + 350, y: p.y + 250 };
+      // Offline inside a cloud, so a shot there kills; the new ship has a full one.
+      g._plasmaClouds = [{ update() {}, draw() {}, contains: () => true, pos: { x: 0, y: 0 }, vel: { x: 0, y: 0 }, radius: 1 }];
+      shot();
+      if (g._lives !== lives - 1) return 'it worked inside a plasma cloud';
+      g._plasmaClouds = [];
+      for (let i = 0; i < 900 && g.ship.dead; i++) step();
+      if (g.ship.shield.hp !== 3) return 'the new ship did not get a full one';
+      // A mine's blast takes all of it, and the ship lives.
+      g._invulnTimer = 0;
+      g._shockwaves = [{ pos: { x: g.ship.pos.x + 20, y: g.ship.pos.y }, radius: 20, maxRadius: 150, expandSpeed: 220, dead: false }];
+      for (let i = 0; i < 70; i++) step();
+      if (g.ship.shield.up || g._lives !== lives - 1) return 'a blast should pop it and spare the ship';
+      shot();
+      if (g._lives !== lives - 2) return 'a shot did not kill the ship with it down';
+      g._resetGame();
+      return null;
+    }));
+
     await check('focus: losing it releases held keys and pauses', async () => {
       await page.evaluate(() => { const g = window.__game; g._resetGame(1); g._state = 'playing'; });
       await page.keyboard.down('ArrowUp');

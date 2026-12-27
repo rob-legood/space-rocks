@@ -46,6 +46,7 @@ import { withStation, LAUNCH_DOOR } from './station.js';
 import { withEffects } from './effects.js';
 import { withRewind } from './rewind.js';
 import { withBrood, BITE_SPARES } from './brood.js';
+import { withShipShield } from './ship-shield.js';
 import { withSave } from './save.js';
 import { withWalls } from './walls.js';
 
@@ -96,7 +97,7 @@ const BOSS_SOUNDS = {
 const WARP_IN_TYPES = ['stealth', 'drone', 'bomber', 'doppel', 'mulligan'];
 const PLACED_TYPES = ['cargo', 'salvage', 'mine', 'comet', 'blackhole', 'plasmacloud', 'beacon', 'civilian', 'stealth', 'drone', 'bomber', 'doppel', 'mulligan'];
 
-export class Game extends withStation(withRewind(withSave(withWalls(withBrood(withEffects(class {})))))) {
+export class Game extends withStation(withRewind(withSave(withWalls(withBrood(withShipShield(withEffects(class {}))))))) {
   // opts.startLevel: begin every new game on this level (dev/testing; see main.js).
   constructor(canvas, { startLevel } = {}) {
     super();
@@ -327,6 +328,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
       this._shakeT       = 0;    // shake clock (freezes while paused)
     }
     this.ship.drawScale      = 1;
+    this.ship.shield         = null; // the player's bubble (src/ship-shield.js), filled at launch
     this.bounds.walls        = null; // energized walls (src/walls.js)
     this._wallZaps           = [];   // flares where something hit one
     // Hostiles and what they fire
@@ -645,6 +647,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
     stopSalvageHum();
     this._spendSave();
     this._takeSnapshot();
+    this._chargeShipShield();
     this._wasThrusting    = false;
     this._enterTimer      = 0;
     this._enterSoundFired = false;
@@ -749,6 +752,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
       ctx.scale(shipScale, shipScale);
       ctx.translate(-x, -y);
       this.ship.draw(ctx);
+      this._renderShipShield(ctx);
       ctx.restore();
     }
 
@@ -793,6 +797,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
       ctx.scale(shipScale, shipScale);
       ctx.translate(-x, -y);
       this.ship.draw(ctx);
+      this._renderShipShield(ctx);
       ctx.restore();
     }
     ctx.restore(); // world camera
@@ -925,6 +930,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
     }
 
     this._renderBroodIcon(ctx);
+    this._renderShipShieldIcon(ctx);
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
@@ -2302,6 +2308,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
         this._warpTimer   = 0;
         this.ship.dead    = false;
         this._invulnTimer = INVULN.invulnDuration;
+        this._chargeShipShield();
       }
     } else if (gripped) {
       this.ship.thrusting = false;
@@ -2575,6 +2582,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
     const shieldOwners = this._shieldOwners();
     this._updateShields(dt, shieldOwners);
     this._bulletsVsShields(shieldOwners);
+    this.ship.shield?.update(dt);
 
     // Bullets vs asteroids: accumulate damage per asteroid so two bullets in one frame
     // don't double-split, but do stack damage.
@@ -2862,11 +2870,12 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
         this._bosses.find(boss => boss.vulnerable && !boss.harmless &&
           (boss.overlaps(this.ship, this.bounds) || boss.strikes?.(this.ship, this.bounds) || touching(boss.parts.filter(p => !p.dead && !p.harmless))));
       if (hit) {
-        // A shot or missile is spent on the ship.
+        // A shot or missile is spent on the ship; anything else is solid.
+        const shot = [this._enemyBullets, this._missiles, this.bullets].some(list => list.includes(hit));
         this._enemyBullets = this._enemyBullets.filter(b => b !== hit);
         this._missiles     = this._missiles.filter(m => m !== hit);
         this.bullets       = this.bullets.filter(b => b !== hit);
-        this._killShip();
+        this._hitShip(hit, { solid: !shot });
       }
     }
 
@@ -2910,10 +2919,11 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
     }
 
     // Ship vs comets, their trails, and shockwaves (as the ring front sweeps over it): all lethal.
-    if (!this.ship.dead && this._invulnTimer <= 0 &&
-        (touching(this._comets) || touching(this._cometTrail) ||
-         this._shockwaves.some(sw => this._inShockwave(sw, this.ship)))) {
-      this._killShip();
+    if (!this.ship.dead && this._invulnTimer <= 0) {
+      const wave  = this._shockwaves.find(sw => this._inShockwave(sw, this.ship));
+      const comet = touching(this._comets);
+      const by    = wave ?? comet ?? touching(this._cometTrail);
+      if (by) this._hitShip(by, { blast: !!wave, solid: by === comet });
     }
 
     this._shockwaves = this._shockwaves.filter(sw => !sw.dead);
@@ -3042,7 +3052,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
         ctx.textAlign    = 'center';
         ctx.textBaseline = 'top';
         ctx.fillText(
-          plasmaWarn ? 'PLASMA CRITICAL' : 'WEAPONS OFFLINE',
+          plasmaWarn ? 'PLASMA CRITICAL' : this.ship.shield?.up ? 'WEAPONS + SHIELD OFFLINE' : 'WEAPONS OFFLINE',
           this.ship.pos.x, this.ship.pos.y + PLASMACLOUD.labelOffset,
         );
         if (plasmaWarn) {
@@ -3124,6 +3134,7 @@ export class Game extends withStation(withRewind(withSave(withWalls(withBrood(wi
     for (const b of this._bosses) b.draw(ctx, this.bounds);
     this._renderBrood(ctx);
     this._drawShields(ctx, this._shieldOwners());
+    if (!this.ship.dead) this._renderShipShield(ctx);
 
     // Hostile death: flash rings, then hull debris fading out.
     ctx.save();

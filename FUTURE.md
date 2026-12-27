@@ -183,7 +183,6 @@ It's different from `civilian`, which is an escort that attaches to the ship. A 
 - **Drone presets** should lean toward `respawn: 0`: eight regenerating drones would be miserable. Worth a `swarm` preset if drones get shields in levels.
 - **A directional weak-spot shield** as an elite flavour (a gap or bright seam in the rim that rotates with the owner).
 - **A shield link:** two entities share one shield pool, with a tether drawn between them.
-- **A ship-shield upgrade** built on the same component: see *Ship shield* under Upgrades.
 - **Endless-mode elites** with a shield modifier.
 - **Enemy and doppel bullets vs shields:** they currently pass through; only player bullets meet a shield.
 
@@ -217,14 +216,9 @@ Hold-to-fire, faster thrust and the coin magnet shipped in v0.18. The juice pass
   - Archero-style "pick 1 of 3" perks at each level end that last for the current run, on top of the permanent station upgrades
 - Rebalance upgrade prices now that each tier is a smaller step (flagged after v0.18).
 
-### Ship shield (a station door; not designed yet)
-Absorbs a hit or two, then recharges. Reuse the shield component (`src/entities/shield.js`). The first choice for making the campaign easier to finish, ahead of the carry-over ideas (see Meta). Settle before building:
-- **Recharging:** during the level, or only at the station? Probably the biggest balance decision.
-- **What it blocks:** rocks, bullets, ramming, shockwaves, black holes, plasma clouds.
-- **After a hit:** how long the ship is safe, and whether it bounces off what it hit.
-- **The door:** when it unlocks, the price, what the tiers improve (hits, recharge time), and the story text that introduces it.
-- **Look and sound:** the shield up, hit, down and back; and whether the HUD shows it.
-- **Save:** any per-run state it adds has to go in SAVE & QUIT (see `docs/ARCHITECTURE.md`).
+### Ship shield follow-ups (THE BUBBLE shipped in v0.64)
+- **Prices and hits** (§60 / §60 / §90 for 1 / 2 / 3) are guesses: play L26–L50 with it, then tune.
+- **Earlier, if runs still end in L21–25:** unlock it after L20 instead, salvaged from the Suit's yacht. That needs new text for L21, L26 and L33.
 
 ### Station screen follow-ups (the makeover itself shipped)
 - **Dock backdrop that follows the story:** the pane always shows the same blue planet. Change the view behind the station to match where the story is: wreckage after a boss, the Hollow's leftovers, running dark (L26 on), the edge of known space (L32 on), the Truth Engine looming before L50. `drawDockBackdrop` in `src/station-scene.js` is already separate from the station; it needs the level and a per-level (or per-act) table in config.
@@ -290,7 +284,7 @@ The main campaign with no space station and one life: each level leads straight 
 ---
 
 ## Meta
-- **Carry-over between playthroughs (ideas):** for if the campaign proves too hard to finish. SAVE & QUIT stays a one-use pause, so help should come from here instead. Build the ship shield first (see Upgrades), then play the later levels through before deciding whether these are still needed.
+- **Carry-over between playthroughs (ideas):** for if the campaign proves too hard to finish. SAVE & QUIT stays a one-use pause, so help should come from here instead. The ship shield (THE BUBBLE) was built first: play the later levels through before deciding whether these are still needed.
   - **Black-box salvage:** your lost ship drifts in the level where the last run ended; cut it open for a share of the § it carried.
   - **Dr. Penn's archive:** beating a boss for the first time permanently opens one station door, or knocks something off its price, in later runs.
   - **Veteran start:** begin at the start of any act already reached, with a fixed kit.

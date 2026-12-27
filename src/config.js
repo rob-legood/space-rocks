@@ -677,6 +677,17 @@ export const SHIELD = {
   },
 };
 
+// THE BUBBLE (station door, src/ship-shield.js): the player's own shield. Its hits per tier are
+// in upgrades.json.
+export const SHIP_SHIELD = {
+  preset:      'hollow',  // the soap bubble, but it never grows back in flight
+  overrides:   { regenDelay: 0, regenRate: 0, respawn: 0 },
+  grace:       1.0,  // s of invulnerability after a hit
+  minBounce:   140,  // px/s the ship leaves something solid at, at least
+  restitution: 0.8,  // share of its closing speed it keeps
+  icon: { radius: 10, lineWidth: 2.5, gap: 0.5, color: '#8cf', spentColor: 'rgba(136,204,255,0.22)' }, // gap: rad between segments
+};
+
 export const ENEMY = {
   radius:              12,     // collision and visual radius px
   color:               '#f44', // stroke colour

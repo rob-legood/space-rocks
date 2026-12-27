@@ -54,6 +54,8 @@ A shield is a component (`src/entities/shield.js`) held in `entity.shield`, atta
 - **Ramming:** `_shipVsShields` runs before the ship-collision passes, so a `bounce` shield pushes the ship out before it can touch the body.
 - **Drawing:** `_drawShields` runs after all hostiles.
 
+**The player's shield** (`src/ship-shield.js`, THE BUBBLE door) is the same component in `ship.shield`, but it isn't one of `_shieldOwners()`: those are for things the player shoots. `_hitShip(by)` is the gate for anything lethal that touches the ship, and calls `_killShip` if the bubble is down. A new hazard should call `_hitShip`, unless it's meant to kill through the bubble, as black holes and plasma exposure do. The ship's collision radius doesn't grow with it. `_chargeShipShield` fills it at launch and on respawn, so nothing about it is saved but the door and its tier.
+
 While a shield is up, `absorb()` eats the whole hit, with no spill-over into hp. Flavours are `SHIELD.presets` in `config.js`, and spawn options override any field (LEVELS.md has the table). Instant kills (explosions, mines) bypass the gate.
 
 **Pass ordering matters.** Bullet-vs-cargo, mine and comet passes run before the bullet filter and skip `b.dead`, so a bullet already spent on an asteroid can't also hit something else in the same frame.
@@ -96,7 +98,7 @@ Platinum (₧) and dilithium (♦) follow the same pattern. The score shows top-
 
 ## Entities
 
-**Where the code lives.** `Game` (`game.js`) is built from six mixins: `withWalls` (`walls.js`), `withBrood` (`brood.js`), `withStation` (`station.js`), `withSave` (`save.js`), `withRewind` (`rewind.js`) and `withEffects` (`effects.js`). Their methods run on the same object and share its state; the split only keeps the files readable.
+**Where the code lives.** `Game` (`game.js`) is built from seven mixins: `withWalls` (`walls.js`), `withBrood` (`brood.js`), `withShipShield` (`ship-shield.js`), `withStation` (`station.js`), `withSave` (`save.js`), `withRewind` (`rewind.js`) and `withEffects` (`effects.js`). Their methods run on the same object and share its state; the split only keeps the files readable.
 
 **Resetting.** `_clearField()` is the one place per-level state is initialised. `_resetGame` (which the constructor also uses), `_advanceLevel` and GAME OVER all call it; GAME OVER passes `keepBackdrop` so the rocks, black holes and clouds keep drifting behind the text.
 

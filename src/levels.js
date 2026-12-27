@@ -571,7 +571,9 @@ export const LEVELS = [
     storytext: story`
       Nobody has ever broken out of the Inquisitor's cathedral. You broke out by breaking the cathedral. We pulled SO much dilithium out of the wreckage. ♦♦♦♦ Also: hymnals. Hundreds of them. The crew is using them as drink coasters.
 
-      We are now, officially, fugitives. Space Command has put a bounty on the station. The bounty is small. I am offended by how small it is. Did they even read our resume?
+      Dr. Penn kept a piece of the wall. You remember the walls. Everything bounced off them, including you. She's worked out how to wrap one around the Rusty Lemon, and there's a new door in the upgrade bay. It takes a hit so you don't have to. Then it's gone until you're back here, or until you explode. She calls that "a maintenance schedule."
+
+      We are now, officially, fugitives. Space Command has put a bounty on the station. I am offended by how small it is.
 
       Running dark now. No transponder. No friendlies. The cat says it's "vibe-good." I don't know what that means but I'm taking it. Bounty hunters incoming. Most of them are bad at their jobs. Most. Not all.
     `,
@@ -702,7 +704,9 @@ export const LEVELS = [
 
       It's our home system.
 
-      Their bigger rocks have SHIELDS. Honest-to-physics shield bubbles, regenerating, the works. They look like soap bubbles. They are not soap bubbles. Dr. Penn is fascinated. I am tired. The cat is fascinated AND tired. It's a whole mood.
+      Their bigger rocks have SHIELDS. Soap bubbles, same as the one in our upgrade bay. Dr. Penn held the two readings side by side and stopped talking. It's not similar. It's the SAME. Command didn't invent that cathedral wall, Captain. They took it from whoever lives out here.
+
+      Also, theirs grow back. Ours doesn't. I have filed a complaint.
     `,
   },
 

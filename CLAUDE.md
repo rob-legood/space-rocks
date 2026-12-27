@@ -44,6 +44,7 @@ src/
   effects.js       Game mixin: particles, debris, explosions, the salvage beam
   rewind.js        Game mixin: the DO-OVER rewind (snapshot, screen recording, playback)
   brood.js         Game mixin: THE NURSERY, calling one of the Queen's children to fight (Down)
+  ship-shield.js   Game mixin: THE BUBBLE, the player's own shield (hits taken, the bounce, its HUD ring)
   walls.js         Game mixin: energized walls (edges that bounce instead of wrapping), bank shots, the bank sight
   save.js          Game mixin: SAVE & QUIT at the station, CONTINUE on the title screen
   intro.js         campaign intro: captain's log text box, scripted cinematic, title card
