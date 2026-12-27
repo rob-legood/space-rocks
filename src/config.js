@@ -642,14 +642,15 @@ export const SHIELD = {
   hostileTypes:  ['enemy', 'drone', 'stealth', 'bomber', 'doppel', 'boss'],
 
   offset:        7,      // px gap between the owner's radius and the ring
-  lineWidth:     2,
-  glowBlur:      6,
   flashColor:    '#fff', // ring colour while flashing from a hit
   flashDuration: 0.15,   // seconds the ring flashes after a hit
   alphaFlash:    1.0,    // ring alpha while flashing
-  alphaWaiting:  0.25,   // ring alpha while the regen delay is counting down
-  alphaMin:      0.35,   // ring alpha at (near) zero hp; rises to alphaMin + alphaRange when full
-  alphaRange:    0.55,
+  // How lit it is shows the hits left: `dim` is none, up to `lit` at brightHp or more. Any
+  // part of an hp stops a whole hit, so a regrowing shield counts it as one.
+  brightHp:      3,
+  brightenRate:  5,      // hits/s its look catches up at
+  dim: { alpha: 0.05, lineWidth: 1,   glow: 0,  fill: 0 },    // fill: alpha of the glow inside it
+  lit: { alpha: 1,    lineWidth: 2.5, glow: 12, fill: 0.16 },
 
   bubble: {
     segments:    40,     // polyline segments around the bubble

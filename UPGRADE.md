@@ -144,7 +144,7 @@ Once installed, after a level is clear and the exit wormhole has been open for `
 
 Available after level 25: Dr. Penn salvaged a piece of the Inquisitor's cathedral wall, and L26's story text introduces it. L33's text then reveals the same shields on the Queen's rocks. It's a locked door; paying §60 to open it gives tier 0.
 
-A bubble round the ship that takes a fixed number of hits. It never recharges in flight. It's full at every launch, and again each time a lost ship is replaced. A ring under the life icons shows a segment per hit.
+A bubble round the ship that takes a fixed number of hits. It never recharges in flight. It's full at every launch, and again each time a lost ship is replaced. The bubble is brighter the more hits are left, and barely there on the last one. A ring under the life icons shows a segment per hit.
 
 | Tier | Hits | Cost |
 |------|------|------|

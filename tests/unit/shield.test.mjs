@@ -86,3 +86,17 @@ test('Shield: respawn 0 never comes back; pop() restarts the wait', () => {
   step(held, 0.8);
   assert.equal(held.popped, true);
 });
+
+test('Shield: its brightness shows the hits it will really stop, soon after it returns', () => {
+  const s = new Shield('hollow', { hp: 3, respawn: 1, regenDelay: 1, regenRate: 1 });
+  const run = (t) => { for (let i = 0; i < Math.round(t * 90); i++) s.update(1 / 90); };
+  s.absorb(1); run(0.5);
+  assert.ok(Math.abs(s.shown - 2) < 1e-6);
+  s.absorb(1); s.absorb(1);
+  assert.equal(s.shown, 0);
+  run(1.3); // back for 0.3 s: 0.3 hp, which stops one hit
+  assert.equal(s.hitsLeft, 1);
+  assert.ok(Math.abs(s.shown - 1) < 1e-6);
+  run(4);
+  assert.ok(Math.abs(s.shown - 3) < 1e-6);
+});

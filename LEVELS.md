@@ -295,7 +295,7 @@ Every asteroid size and every hostile (`enemy`, `drone`, `stealth`, `bomber`, `d
 | `color`      | `#4af`  | `#8cf`   | `#ddf`   | `#fc4`     | Ring colour, and the glow of both looks |
 | `hues`, `lightness` | | 180–300, 65 | 200–240, 85 | | The bubble's colour sweep (degrees) and HSL lightness |
 
-Bullets meet a shield at its rim (around the owner's outline), before they can reach the body. The rim shrinks clockwise as the shield loses HP; a hit flashes white and dents the rim at the point of impact. When the shield pops, droplets spray out with a glassy pop, and a returning shield redraws as an arc filling in. Children of a split asteroid never inherit a shield. A cloaked stealth's shield fades with it.
+Bullets meet a shield at its rim (around the owner's outline), before they can reach the body. How lit the shield is shows the hits left: barely there at 1, full at `SHIELD.brightHp` (3) or more. A hit flashes white and dents the rim at the point of impact. When the shield pops, droplets spray out with a glassy pop, and a returning shield is back to 1-hit brightness within 0.2 s, because even a sliver of HP stops a whole hit. Children of a split asteroid never inherit a shield. A cloaked stealth's shield fades with it.
 
 ### Story text
 

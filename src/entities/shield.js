@@ -47,6 +47,7 @@ export class Shield {
     this.preset = preset;
     for (const key of Object.keys(SHIELD.defaults)) this[key] = cfg[key];
     this.max          = cfg.hp;          // `hp` itself is the live value
+    this.shown        = cfg.hp;          // hits left, as drawn: eases to the real number
     this.regenTimer   = 0;               // counts down from regenDelay after each hit
     this.popped       = false;           // knocked to 0: waits `respawn` seconds (forever if 0)
     this.respawnTimer = 0;
@@ -76,11 +77,21 @@ export class Shield {
   // shield restarts the respawn wait, so a cloud holds a shield down while the owner is inside.
   pop() {
     this.hp = 0;
+    this.shown = 0;
     this.popped = true;
     this.respawnTimer = this.respawn;
   }
 
+  // Hits (of 1 damage) it will still stop.
+  get hitsLeft() { return this.up ? Math.ceil(this.hp) : 0; }
+
   update(dt) {
+    this._tick(dt);
+    const step = SHIELD.brightenRate * dt;
+    this.shown += Math.max(-step, Math.min(step, this.hitsLeft - this.shown));
+  }
+
+  _tick(dt) {
     this.time += dt;
     if (this.flash > 0)       this.flash       = Math.max(0, this.flash - dt);
     if (this.ramCooldown > 0) this.ramCooldown = Math.max(0, this.ramCooldown - dt);
@@ -88,7 +99,7 @@ export class Shield {
       if (this.respawn <= 0) return; // gone for good
       this.respawnTimer -= dt;
       if (this.respawnTimer > 0) return;
-      this.popped = false;           // regrows from 0, drawn as an arc filling clockwise
+      this.popped = false;           // regrows from 0, fading in
       this.regenTimer = 0;
     }
     if (this.hp >= this.max) return;
@@ -103,25 +114,31 @@ export class Shield {
   // `visibility` (0–1) fades the shield with its owner, e.g. a cloaked stealth.
   draw(ctx, owner, bounds, visibility = 1) {
     if (!this.up || visibility <= 0) return;
-    const fraction = this.hp / this.max;
+    const t   = Math.min(1, this.shown / SHIELD.brightHp);
+    const lit = (key) => SHIELD.dim[key] + (SHIELD.lit[key] - SHIELD.dim[key]) * t;
     const r = this.radiusFor(owner);
-    const alpha = this.flash > 0      ? SHIELD.alphaFlash
-                : this.regenTimer > 0 ? SHIELD.alphaWaiting
-                : SHIELD.alphaMin + fraction * SHIELD.alphaRange;
+    const alpha = this.flash > 0 ? SHIELD.alphaFlash : lit('alpha');
 
     ctx.save();
-    ctx.lineWidth   = SHIELD.lineWidth;
-    ctx.globalAlpha = alpha * visibility;
+    ctx.lineWidth   = lit('lineWidth');
     ctx.shadowColor = this.color;
-    ctx.shadowBlur  = SHIELD.glowBlur;
-    const reach = r + SHIELD.lineWidth + (this.look === 'bubble' ? SHIELD.bubble.wobbleAmp : 0);
+    ctx.shadowBlur  = lit('glow');
+    const reach = r + SHIELD.lit.lineWidth + (this.look === 'bubble' ? SHIELD.bubble.wobbleAmp : 0);
     drawAtWrappedPositions(owner.pos, reach, bounds, (x, y) => {
-      if (this.look === 'bubble') this._drawBubble(ctx, x, y, r, fraction);
+      const glow = ctx.createRadialGradient(x, y, r * 0.5, x, y, r); // brightest at the rim
+      glow.addColorStop(0, 'transparent');
+      glow.addColorStop(1, this.color);
+      ctx.fillStyle   = glow;
+      ctx.globalAlpha = lit('fill') * visibility;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = alpha * visibility;
+      if (this.look === 'bubble') this._drawBubble(ctx, x, y, r);
       else {
-        // The arc shrinks clockwise from 12 o'clock as the shield loses hp.
         ctx.strokeStyle = this.flash > 0 ? SHIELD.flashColor : this.color;
         ctx.beginPath();
-        ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + fraction * Math.PI * 2);
+        ctx.arc(x, y, r, 0, Math.PI * 2);
         ctx.stroke();
       }
     });
@@ -129,14 +146,13 @@ export class Shield {
   }
 
   // Soap bubble: a wobbly rim whose colour bands drift around it, dented where it was hit.
-  // Like the ring, it covers `fraction` of the circle, so a regrowing bubble fills in clockwise.
-  _drawBubble(ctx, x, y, r, fraction) {
+  _drawBubble(ctx, x, y, r) {
     const B = SHIELD.bubble;
     const [hueA, hueB] = this.hues;
     const flashT = this.flash / SHIELD.flashDuration;
-    const steps = Math.max(1, Math.ceil(B.segments * fraction));
+    const steps = B.segments;
     const start = -Math.PI / 2;
-    const span  = fraction * Math.PI * 2;
+    const span  = Math.PI * 2;
     const point = (theta) => {
       let rr = r + B.wobbleAmp * Math.sin(B.wobbleLobes * theta + this.time * B.wobbleSpeed);
       if (flashT > 0) rr -= B.dentDepth * flashT * Math.max(0, Math.cos(theta - this.hitAngle)) ** B.dentWidth;
