@@ -1357,6 +1357,11 @@ export const BOSS = {
       healCoach:     'It\'s HEALING him! And it\'s printing more of... you. Shoot the copies, Captain!',
     },
     truth:      { color: '#fff', music: 'bossTruth', title: 'The Truth Engine' },
+    truthDraft: { // the prototype: TRUTH below
+      color: '#fff', music: 'bossTruth', title: 'The Truth Engine',
+      arrival: 'I wrote every level of this. I can write it differently.',
+      defeat:  'There were only supposed to be ONE of you.',
+    },
     // His ship and everything in it: DREADNOUGHT below.
     architect: {
       color:   '#6fc',
@@ -3270,4 +3275,96 @@ export const ROOM_INTRO = {
   perChar:      0.04,
   fadeIn:       0.25,              // s
   fadeOut:      0.6,               // s
+};
+
+// PROTOTYPE: L50's Truth Engine (src/entities/bosses/truth.js), in Level 0 only.
+export const TRUTH = {
+  rounds:       3,               // it can be killed from this round on
+  warps:        ['rock', 'still'], // one a round, over and over
+  cracks:       [3, 3, 2],       // ships to crush in each round's rock warp; the last value repeats
+  hpPerDamage:  2.4,             // × the damage of round 1: its hp from then on
+  minHp:        24,
+  floor:        0.08,            // share of its hp nothing takes it below, before the last round
+  arriveTime: 1.4, arriveRest: 1.2, // s
+  foldTime:     1.3,             // s to swap places
+  foldApart:    320,             // px it ends up from the rock, at least
+  shatterTime:  1.0,
+  ripTime: 1.5, ripRest: 0.6,    // s healing, then s before it folds again
+  rock: { // the player
+    color: '#6ef', lineWidth: 2.5, points: 11, jagged: 0.18, spin: 0.8,
+    accel: 330, maxSpeed: 270, drag: 0.5,        // px/s², px/s, share of the speed kept per s
+    lungeSpeed: 560, lungeEvery: 1.3, lungeFade: 0.02, // px/s, s, share of the extra speed kept per s
+    sizes: {
+      large:  { radius: 46, hp: 3, child: 'medium' },
+      medium: { radius: 28, hp: 2, child: 'small' },
+      small:  { radius: 16, hp: 1, child: null },
+    },
+    splitSpeed: 130, reformTime: 1.4, sparks: 6, lossBlast: 40,
+  },
+  thief: { // the ship it stole
+    radius: 10, safe: 0.7, firstShot: 0.9, relaunch: 1.0, tries: 12, blast: 34,
+    accel: 300, maxSpeed: 215, speedPerRound: 20, turn: 4.5, // px/s², px/s, rad/s
+    fleeFrom: 105, closeFrom: 330, thrustWithin: 0.9, aimWithin: 0.15, // px to the nearest rock's edge, rad
+    reload: 0.42, shotSpeed: 460, shotLife: 1.0, shotRadius: 3,
+  },
+  still: { // time only moves when the player does
+    crawl: 0.02, turnFlow: 0.25,   // × game speed with no key held, and while only turning
+    rise: 1e-9, fall: 1e-7,        // share of the way to the new speed left after 1 s
+    freezeTime: 1.3, grace: 0.5,   // s
+    bursts: [{ at: 0, shots: 14, speed: 230 }, { at: 0.4, shots: 14, speed: 190 }, { at: 0.8, shots: 14, speed: 150 }],
+    aimEvery: 1.6, aimSpeed: 170, maxShots: 75, // s of game time, px/s
+    anchors: [[0.14, 0.24], [0.86, 0.3], [0.45, 0.88]], // fractions of the arena
+    anchorRadius: 20, anchorHp: 3, reach: 150,  // px, hits, px: how close the ship has to be
+    breakShots: 10, breakSpeed: 130,
+    homeTime: [0.1, 1.0], homeDamage: 0.2,      // s after the free-for-all starts, share of its hp in all
+    color: '#6ef', spin: 1.2,
+    ahead: 0.35, aheadAlpha: 0.45, chainAlpha: 0.25, ringAlpha: 0.5, dash: [6, 8], // s, alphas, px
+  },
+  shell: { // it bursts with the screen, and closes piece by piece through the free-for-all
+    burstTime: 0.7, firstLock: 2.2, lastLock: 0.25, returnTime: 0.9, // s; lastLock: before the end
+    spread: 1.0, wobble: 0.15, wobbleSpeed: 2.2,  // × its size: how far out the pieces float
+    looseAlpha: 0.5, shy: 0.12,                   // shy: how much shorter a loose piece's edges are
+    lockFlash: 0.25, lockColor: '#fff', lockWidth: 4,
+    gonePerRound: 3, maxGone: 9,                  // of 16
+    joltTime: 0.35,                               // s
+    heart: { size: 0.6, glow: 1.5, color: '#fe8', glowColor: 'rgba(255,170,60,0.45)', hitGlow: 'rgba(255,255,220,0.8)', width: 2.5, points: 48,
+             rate: 1.3, beat: 0.18, speed: 9, quiet: 0.45, jump: 0.35, jolt: 0.9, shutAlpha: 0.35 },
+    rubble: { count: 2, speed: [60, 190], size: [4, 9], spin: 6, life: 0.9, color: '#b9a48c' }, // after the rock warp
+    echo: { every: 0.28, count: 5, scale: 0.9, alpha: 0.4 }, // after the time warp
+  },
+  open: { // the free-for-all
+    time: 12, grace: 2,          // s
+    path: { x: 340, y: 230, xTime: 7, yTime: 4.6, phase: 1 }, // px, s per lap, rad
+    ringFrom: 1.5, ringEvery: 2.4, ringShots: 9, shotSpeed: 190,
+    dots: 9, dotGap: 0.12, dotRadius: 3, dotAlpha: 0.6,       // its path, s apart
+    ghostSparks: 24,
+  },
+  ghostColors:  ['#5f8', '#fd4', '#f8c', '#8af'],
+  ghostAlpha:   0.8,
+  shotColor:    '#f4a',
+  crackColor:   '#fff', crackWidth: 1.5,
+  crack:        { rays: 7, steps: 5, step: [50, 130], bend: 0.4, branch: 0.7 },
+  crackShake: 8, shatterShake: 14, // px
+  shards:       { cover: { width: 1200, height: 900 }, cols: 7, rows: 5, jitter: 0.7, speed: [120, 520], spin: 3, life: 1.3, flash: 0.35, shrink: 0.5, fill: 'rgba(40,6,48,0.75)' },
+  grid:         { looks: { rock: { color: 'rgba(255,70,190,0.28)', tint: 'rgba(50,0,45,0.45)' }, still: { color: 'rgba(90,170,255,0.25)', tint: 'rgba(0,18,55,0.5)' } }, gap: 60, step: 30, wave: 0.012, speed: 1.6, amp: 16 },
+  wire:         { size: 0.62, depth: 2.8, spin: 0.9, stolen: 0.5, stolenAlpha: 0.3, slip: 3, slipAlpha: 0.7, left: '#f36', right: '#3ef' },
+  // It says the next one each time that warp begins. The last repeats.
+  warpTaunts: {
+    rock:  ['You have shot a great many rocks. Let us see it from their side.', 'I can do this forever. I HAVE done this forever.'],
+    still: ['You are always in such a hurry. Let us take all the time in the world.', 'Again. Slower.'],
+  },
+  coachPrefix: 'ENSIGN DOBBS',
+  coach: { // once each
+    rock:  'Captain, you\'re a ROCK! It\'s flying YOUR ship! CRUSH it! SPACE to lunge!',
+    split: 'You\'re two rocks now. Steer both! I don\'t know how! Just do it!',
+    gone:  'You\'re gravel! That one cost us a life! Hold on. You\'re... coming back?',
+    crack: 'You cracked the sky! Do that again!',
+    still: 'Everything stopped! It only moves when YOU move! Fly to those ANCHORS and break them!',
+    far:   'It won\'t take a hit from out here! Get inside its RING!',
+    anchor: 'That\'s one! Take your time. I mean it. Take ALL of it.',
+    snap:  'Time\'s back! And every one of those shots is going to HIM!',
+    open1: 'You broke its reality, so you broke IT! Shoot the HEART before the shell closes!',
+    open2: 'There\'s another you out there! That\'s you from BEFORE! Fire together!',
+    open3: 'THREE of you! Give it everything! All of everything!',
+  },
 };

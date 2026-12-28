@@ -24,6 +24,9 @@ import { circlesOverlap } from '../utils/collision.js';
 //   { type: 'loot', at, loot }           drop loot ({ minCoins, maxPlatinum, ... })
 //   { type: 'warpHostile', kind, at, entry }  warp a hostile in there (flare first)
 //   { type: 'fireMissile', missile }     launch a homing missile (as Bomber.tryFire builds it)
+//   { type: 'playerShot', from }         one of the player's own bullets, from { pos, angle }
+//   { type: 'loseLife' }                 the player dies as whatever a gripping boss has made of them
+//   { type: 'coolGun' }                  clear the cannon's heat
 //   { type: 'dismissHostiles', hostiles }  these warp out, no loot; its own still arriving are called off
 //   { type: 'drain', amount }            take `amount` § from the player's bank (it can go
 //                                        negative: debt); the game calls deposit(paid, debt)
@@ -38,6 +41,8 @@ import { circlesOverlap } from '../utils/collision.js';
 // contact. A boss's strikes(ship, bounds) kills it like a shot would (a beam, say).
 // A boss that is `finished` and `peaceful` leaves without the final explosion, and the exit
 // opens where it was, to its `exitMusic` if it has one (else the victory tune). While it's `freed` it has no HP bar.
+// A boss's timeFlow(dt, controls, ship), if it has one, returns how fast the game runs (1: as usual).
+// While a boss has `freeFire`, the cannon builds no heat. `lowMark`: an hp fraction marked on its bar.
 // While a boss is `lurking`, nothing gives it away: no arrival banner and no HP bar.
 // While a boss is `gripping`, it moves the ship itself: the controls and guns are
 // dead, and nothing can kill it.

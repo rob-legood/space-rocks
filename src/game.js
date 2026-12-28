@@ -84,6 +84,7 @@ const BOSS_SOUNDS = {
   stoneKnock:  playStoneKnock,
   screech:     playScreech,
   bell:        playBell,
+  gun:         () => playFire(1),
   organOpen:   playOrganOpen,
   eyeOpen:     playEyeOpen,
   order:       playOrder,
@@ -296,8 +297,10 @@ export class Game extends withStation(withRewind(withSettings(withSave(withTimel
   // A boss is moving the ship itself: no controls, no guns, no dying (the Inquisitor's beam).
   _shipGripped() { return this._bosses.some(b => b.gripping && !b.dying); }
 
-  _killShip() {
-    if (this._shipGripped()) return;
+  // gripped: a boss that has the ship is taking the life itself ('loseLife'). It keeps the
+  // ship, so there's no warping out, unless that was the last life.
+  _killShip({ gripped = false } = {}) {
+    if (this._shipGripped() && !gripped) return;
     stopThrust();
     stopSalvageHum();
     this._wasThrusting = false;
@@ -312,6 +315,8 @@ export class Game extends withStation(withRewind(withSettings(withSave(withTimel
       this.ship.dead = true;
       if (this._rewindReady && this._snapshot) this._startRewind(); // the DO-OVER door (src/rewind.js)
       else this._state = 'gameover';
+    } else if (gripped) {
+      playExplosion();
     } else {
       playWarpOut();
       this.ship.dead = true;
@@ -1913,6 +1918,16 @@ export class Game extends withStation(withRewind(withSettings(withSave(withTimel
         // Warped in after the flare, like a delayed level spawn (the Officer's contractors).
         this._arrivals.push({ kind: 'flare', pos: { ...ev.at }, entry: { ...ev.entry, type: ev.kind }, t: 0, landed: false });
         break;
+      case 'playerShot': // the player's own shot, from an earlier flight (the Truth Engine)
+        this.bullets.push(new Bullet(ev.from));
+        playFire(1);
+        break;
+      case 'loseLife':
+        this._killShip({ gripped: true });
+        break;
+      case 'coolGun':
+        this._clearHeat();
+        break;
       case 'fireMissile':
         this._missiles.push(ev.missile);
         playMissileLaunch();
@@ -1999,6 +2014,7 @@ export class Game extends withStation(withRewind(withSettings(withSave(withTimel
       bar.title  = (t.title ?? 'Boss').toUpperCase();
       bar.color  = t.bossColor ?? BOSS.color;
       bar.marks  = t.phaseMarks ?? [];
+      bar.low    = t.lowMark ?? null; // the furthest it has been beaten down, for a boss that heals
       bar.shield = t.shield ? { frac: t.shield.hp / t.shield.max, up: t.shield.up } : null;
       bar.alpha  = Math.min(1, bar.alpha + dt / B.fade);
       bar.fill   = Math.min(1, bar.fill + dt / B.fillInDuration);
@@ -2047,7 +2063,9 @@ export class Game extends withStation(withRewind(withSettings(withSave(withTimel
     ctx.strokeStyle = B.tickColor;
     ctx.lineWidth = 1;
     // Phase thresholds: a debugging aid, shown only in dev mode (F2).
-    for (const m of this._devMode ? bar.marks : []) {
+    const marks = this._devMode ? [...bar.marks] : [];
+    if (bar.low != null) marks.push(bar.low);
+    for (const m of marks) {
       const tx = Math.round(x + B.width * m) + 0.5;
       ctx.beginPath();
       ctx.moveTo(tx, y - B.tickHeight);
@@ -2396,6 +2414,9 @@ export class Game extends withStation(withRewind(withSettings(withSave(withTimel
       dt *= D.slowMoScale + (1 - D.slowMoScale) * (1 - t);
     }
 
+    // A boss that sets the pace of time (the Truth Engine).
+    for (const b of this._bosses) if (b.timeFlow) dt *= b.timeFlow(dt, this.input, this.ship);
+
     // Hit-stop after a big rock break: the world all but freezes for a beat.
     if (this._hitStop > 0) {
       this._hitStop = Math.max(0, this._hitStop - dt);
@@ -2423,7 +2444,7 @@ export class Game extends withStation(withRewind(withSettings(withSave(withTimel
       // Carry at most one frame of overshoot so held fire keeps an even cadence.
       this._fireTimer  = Math.min(this._fireTimer - cooldown, dt);
       this._fireBuffer = 0;
-      this._heatShot();
+      if (!this._bosses.some(b => b.freeFire)) this._heatShot();
     }
 
     if (this.ship.dead) {
@@ -2643,6 +2664,7 @@ export class Game extends withStation(withRewind(withSettings(withSave(withTimel
         shipSafe:   this._invulnTimer > 0,
         fired:      playerFired, // the Original copies it
         firing:     this.input.fire, // the key is held
+        controls:   this.input, // left, right, thrust: the Truth Engine's rocks are steered with them
         thrustAccel: this._getUpgradeValue('thrustAccel'), // and flies with the player's upgrades
         cooldown,
       };
@@ -3152,8 +3174,8 @@ export class Game extends withStation(withRewind(withSettings(withSave(withTimel
 
     if (!this.ship.dead) {
       const hidden =
-        this._invulnTimer > 0 &&
-        Math.floor((INVULN.invulnDuration - this._invulnTimer) / INVULN.blinkInterval) % 2 !== 0;
+        this._invulnTimer > 0 && // blinks in real time, so it never sticks on hidden while a boss holds time still
+        Math.floor(this._shakeT / INVULN.blinkInterval) % 2 !== 0;
       const plasmaWarn = this._plasmaExposure >= PLASMACLOUD.warnTime;
       // 0 at warning start → 1 at death; drives flash rate and countdown ring.
       const warnT = plasmaWarn

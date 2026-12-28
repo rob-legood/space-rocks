@@ -167,6 +167,52 @@ The Mirror, the two heals, the hunt, the turn and the ending are built (LEVELS.m
 - **Rewind:** it rewinds you a few seconds (as the doppel echo does), "deciding" your past.
 - **Finale:** its last weak point is its text cursor, typing your story. Shooting the cursor ends it, and the ENDGAME text takes over.
 
+**Leading idea, 2026-12-27: it bends reality (Rob's structure).** The typing prototype below was played and rejected: shooting words was underwhelming, two at once was boring, and a stationary target does nothing.
+- **The loop:** a warp changes a rule of the game. Meet its condition and reality breaks, which opens a free-for-all on the Engine (lots of health). Every earlier free-for-all replays alongside, so past selves pile up: 1 ship, then 2, 3, 4. Then reality rips, it's back to full, and the next warp starts.
+- **Law:** every rule it changes applies to it too.
+- **Warps and conditions** (three successes each; each one cracks the screen, the third shatters it):
+  - *You're the Rock:* you steer an asteroid and its pieces, and it flies your ship and shoots you. Crush the ship.
+  - *Time Is Yours:* time only moves when you do. Cross a storm of hanging shots to reach its anchors.
+  - *Down:* the arena gets a "down" and tips like a box. Drop rocks on it.
+  - *Wrong Size:* tiny, then enormous. Break it from inside, then ram it.
+  - *Backwards:* old shots fly back to your gun. Stand so they pass through it.
+- **Free-for-all, to solve:** the Engine must fly the same path each time or the replays miss (it must still move). Dying in one means that past self dies there too. Mark the lowest point of its health bar each round, so a refill still shows progress. Fix the number of rounds, and size its health from the first one, so weak shooting or few upgrades can't stall the fight.
+- **Ending:** false victory. It reforms and erases the past selves, since it made those realities. The Queen tears the holes open, and every captain lost in a century of printing comes through: those really happened, so it can't unwrite them. The Original first, returning his L40 line ("Cover me, Captain"). The player stays in control and fires the last shot.
+- **Look:** a turning 3D wireframe that folds through itself, in a game where all else is flat.
+- **Prototype built** (Level 0, `truthDraft`, `src/entities/bosses/truth.js`): You're the Rock, then the free-for-all with stacking selves, then Time Is Yours as round two, then the rock again. No other warps and no ending. Play it, then decide. Losing the last piece of rock costs a life.
+- **Verdict, 2026-12-27:** "serious legs". The rock warp is fun; more warps wanted.
+- **More warps, not built:**
+  - *Inside Out:* space is solid and the rocks are holes in it. The ship can only be inside a rock, and crosses when two drift into each other. Crack: lure the Engine, which hunts through the same holes, into one as it closes. **Set aside 2026-12-27:** too hard to navigate with a ship that drifts and can't stop.
+  - *Both of You:* two realities side by side, one ship in each, one set of controls. Crack: get both ships to their tears at once.
+  - *You're the Bullet:* fired from the ship, steering for a few seconds through a maze of rocks. Crack: hit it.
+  - *You're the Black Hole:* no engine, only pull, held with a key. Crack: drag rocks through the Engine.
+  - *You're the Boss* (for the false victory): the player is the Engine, health bar and all, and their own recorded past selves attack. This is how the past selves are lost, before the captains arrive.
+- **Verdict on Time Is Yours, 2026-12-27:** unique, and it works. With enough warps, not every one has to be perfect.
+- **Showing why it's vulnerable in the free-for-all (built, except the heart turning into the player's ship and the alternatives):** the Engine *is* the reality, so breaking one breaks it.
+  - *The open shell:* its outer cube bursts with the screen, and a heart shows inside. The pieces drift back and lock on one by one, so they are also the clock: the last one shuts it. More of it is missing each round.
+  - *The heart* is the first recording of the Captain (L50's story), drawn as a voice's waveform that jumps when hit. It can look more like the player's ship each round.
+  - *It catches its own rule:* after the rock warp, hits knock rubble off it; after the time warp, it stutters and leaves after-images (looks only: its path has to stay the same for the replays).
+  - *Alternatives:* it stitches up a hole torn in the screen, or shards of the screen are stuck in it.
+- **Possible order:** Rock, Time Is Yours, a third to pick (Black Hole?), false victory, You're the Boss, the captains.
+- **Other ideas from the same talk:** *The Editor* (a giant mouse pointer that drags selection boxes, deletes, pastes and undoes; lure it into deleting its own health bar). *The Screen Fights Back* (lives, score digits and the health bar attack you). *Wrong Game* (the genre changes every 20 s).
+
+**Earlier brainstorm, 2026-12-27: what it types comes true (prototype played and rejected; the Queen, cat and name ideas may still be useful):**
+- The typing prototype's code is gone (it was never committed).
+- **Core idea, "what it types comes true":** the Engine types short sentences across the arena in big solid letters. At the full stop, the sentence happens. One word is red: shoot it out before the full stop and the sentence changes.
+  - THE ENGINE CAN**NOT** BE HURT (this opens its damage window) · THE CAPTAIN HAS **NO** GUNS · THE CAPTAIN COULD **NOT** TURN LEFT · ROCKS FELL ON THE **CAPTAIN** (Dobbs types ENGINE into the gap) · THE CAPTAIN WAS **REPLACED** (otherwise doppels).
+  - Banner text is hard to read in combat (L30 playtest), so: five or six words at most, always the same place, and "shoot the red word" must work without reading the rest. A late twist could be a red word that's better left alone.
+- **Look:** a spinning type wheel in the middle of the arena, letters round the rim as armour, a blinking cursor as its eye.
+- **Act 1, The Edit (100-70%):** the sentences, one at a time, then two.
+- **Act 2, Previously (70-40%):** it retells three earlier fights as lies ("THE WRANGLER WON"), with white outline ghosts of the bosses: the Wrangler's tethers, the Tug's gravity, Maxim's volleys. The answer the player already learned beats each one.
+- **Act 3, Level 1 (40%):** "AND THEN THE CAPTAIN DIED." A fake GAME OVER, then Level 1 with its original text and one rock. The cursor is still blinking at the end of Dobbs's text: shoot it to tear the page. About 15 s, never touches the save, and Dobbs breaks in early ("Captain? We've done this one.") so nobody quits.
+- **Act 4, Everyone (40-10%):** the Queen's holes open in the torn page. The Engine orders her in the Captain's voice and she ignores it. Her claw stops the wheel, and her tunnels give shots at its back.
+- **Act 5, The Cursor (the last 10%):** everything goes but the ship and the cursor, typing THE CAPTAIN DIED a letter at a time. Each hit is a backspace. Then one last shot.
+- **The cat can't be written:** THERE WAS NO CAT fails, and the cat walks across the sentence and ruins it. It already "remembers everything" (REWIND_TEXTS).
+- **The name:** the cursor is left over, and it's yours: the player enters a name, arcade-initials style, and ENDGAME_TEXT uses it. If kept between runs, add it to RESET CAMPAIGN.
+- **Spawn list:** drop the `mothership`, and let the drones, bombers and doppels arrive as things it types.
+- **Alternatives:** *The Boss Rush* (Act 2 as the whole fight) and *The Rewind* (it rewinds the arena on a loop, and your past selves fight beside you).
+- **Build order:** one sentence with a red word in `LEVEL_ZERO` first. If that isn't fun, the rest doesn't matter.
+
 ---
 
 ## Entities

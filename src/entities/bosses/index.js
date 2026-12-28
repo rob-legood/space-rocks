@@ -8,6 +8,7 @@ import { Maxim } from './maxim.js';
 import { Queen } from './queen.js';
 import { Original } from './original.js';
 import { Dreadnought } from './dreadnought.js';
+import { TruthEngine } from './truth.js';
 import { Jailer } from './jailer.js';
 
 // Boss registry: BOSS.roster name → Boss subclass. To build a boss, add its class
@@ -25,6 +26,7 @@ export const BOSS_CLASSES = {
   queen:    Queen,
   original: Original,
   architect:  Dreadnought,
+  truthDraft: TruthEngine, // prototype, Level 0 only: L50's `truth` is still the placeholder
   jailer:   Jailer, // spare: not in the campaign
 };
 
