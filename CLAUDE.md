@@ -54,6 +54,7 @@ src/
   settings.js      Game mixin: SETTINGS on the title screen, and RESET CAMPAIGN
   portal.js        Game mixin: DO NOT OPEN. EVER.: the title-screen reveal and the small self-playing game behind the door
   intro.js         campaign intro: captain's log text box, scripted cinematic, title card
+  ending.js        Game mixin: the end of the campaign after L50: ENDGAME_TEXT at the dock, THE END, back to the title
   config.js        all tunables, one UPPERCASE export per system
   levels.js        INTRO_TEXT, LEVELS[50], REWIND_TEXTS, LEVEL_ZERO dev sandbox (Shift+0 on title screen), getLevel(n), ENDGAME_TEXT
   upgrades.json    upgrade definitions

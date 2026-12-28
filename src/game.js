@@ -42,6 +42,7 @@ import {
   playDryFire,
   playDoorsClose, playStoneKnock, playScreech, playBell, playHymnNote, playSermon, playOrganOpen, playEyeOpen, playWince, playOrder, playChildFree, playLastLight, playPulpitShield,
 } from './audio.js';
+import { withEnding } from './ending.js';
 import { playMusic, stopMusic, setMusicLevel, hasTrack, musicClock, currentMusic } from './music.js';
 import { withStation, LAUNCH_DOOR } from './station.js';
 import { withEffects } from './effects.js';
@@ -104,7 +105,7 @@ const BOSS_SOUNDS = {
 const WARP_IN_TYPES = ['stealth', 'drone', 'bomber', 'doppel', 'mulligan'];
 const PLACED_TYPES = ['cargo', 'salvage', 'mine', 'comet', 'blackhole', 'plasmacloud', 'beacon', 'civilian', 'stealth', 'drone', 'bomber', 'doppel', 'mulligan'];
 
-export class Game extends withStation(withRewind(withSettings(withSave(withTimeline(withPortal(withHull(withWalls(withBrood(withShipShield(withHeat(withEffects(class {})))))))))))) {
+export class Game extends withEnding(withStation(withRewind(withSettings(withSave(withTimeline(withPortal(withHull(withWalls(withBrood(withShipShield(withHeat(withEffects(class {}))))))))))))) {
   // opts.startLevel: begin every new game on this level (dev/testing; see main.js).
   constructor(canvas, { startLevel } = {}) {
     super();
@@ -428,6 +429,7 @@ export class Game extends withStation(withRewind(withSettings(withSave(withTimel
     stopSalvageHum();
     stopMusic();
     this._wasThrusting = false;
+    this._ending = null; // the end of the campaign (src/ending.js)
     this._intro = null; // campaign intro while _state === 'intro' (src/intro.js)
     this.ship = new Ship(CANVAS.width / 2, CANVAS.height / 2);
     this._clearField();
@@ -606,7 +608,7 @@ export class Game extends withStation(withRewind(withSettings(withSave(withTimel
   // Modal over any state (and over the pause menu). Mid-run the jump keeps score,
   // lives and upgrades; from the title, intro or game over it starts a fresh run.
   _openJumpPicker() {
-    const keepRun = !['splash', 'intro', 'timeline', 'gameover'].includes(this._state);
+    const keepRun = !this._ending && !['splash', 'intro', 'timeline', 'gameover'].includes(this._state);
     const level   = keepRun ? Math.min(this._level + 1, LEVELS.length) : 1;
     this._jumpPicker = { level, keepRun };
     this._hushForDevPanel();
@@ -778,11 +780,16 @@ export class Game extends withStation(withRewind(withSettings(withSave(withTimel
     this._startStation(storytext);
   }
 
-  // The field is clear, but a boss with `lure` was waiting for that. It turns up where the
-  // exit would, looking like it, and the level goes on.
+  // The field is clear, but a boss was waiting for that, and the level goes on. With `last` it
+  // now warps in. With `lure` it turns up where the exit would, looking like it.
   _springTrap() {
-    const trap = this._pendingEnemySpawns.shift(); // only lures are left by now
+    const trap = this._pendingEnemySpawns.shift(); // only these are left by now
     if (!trap) return false;
+    if (trap.last) { // it warps in like any other boss, from here
+      const { minSpawnTime: min = BOSS.minSpawnTime, maxSpawnTime: max = BOSS.maxSpawnTime } = trap;
+      this._pendingEnemySpawns.push({ ...trap, last: false, timer: min + Math.random() * (max - min) });
+      return true;
+    }
     const { x, y } = this._spawnExitWormhole().pos;
     this._spawnHostile('boss', x, y, trap);
     return true;
@@ -877,7 +884,8 @@ export class Game extends withStation(withRewind(withSettings(withSave(withTimel
     this.ship.pos.y = this._exitFrom.y + this._exitDelta.y * pull;
     wrap(this.ship.pos, this.bounds);
     if (this._exitTimer >= WORMHOLE.exitDuration) {
-      this._advanceLevel();
+      if (this._level === LEVELS.length) this._startEnding(); // src/ending.js
+      else this._advanceLevel();
     }
   }
 
@@ -1143,8 +1151,8 @@ export class Game extends withStation(withRewind(withSettings(withSave(withTimel
         const minT = entry.minSpawnTime ?? BOSS.minSpawnTime;
         const maxT = entry.maxSpawnTime ?? BOSS.maxSpawnTime;
         for (let i = 0; i < (entry.count ?? 1); i++) {
-          // `lure`: it waits for the field to be cleared instead (_springTrap).
-          const timer = entry.lure ? Infinity : minT + Math.random() * (maxT - minT);
+          // `lure`, `last`: it waits for the field to be cleared instead (_springTrap).
+          const timer = entry.lure || entry.last ? Infinity : minT + Math.random() * (maxT - minT);
           this._pendingEnemySpawns.push({ ...entry, type: 'boss', timer });
         }
       } else if (!ASTEROID.sizes[entry.type] && !PLACED_TYPES.includes(entry.type)) {
@@ -2399,6 +2407,7 @@ export class Game extends withStation(withRewind(withSettings(withSave(withTimel
 
     if (this._state === 'splash')   { this._updateSplash(pausePressed);      return; }
     if (this._state === 'intro')    { this._updateIntro(dt, pausePressed); return; }
+    if (this._state === 'ending')   { this._updateEnding(dt);    return; }
     if (this._state === 'timeline') { this._updateHandout(dt, pausePressed); return; }
     if (this._state === 'gameover') { this._updateGameOver(dt);  return; }
     if (this._state === 'station')  { this._updateStation(dt, leftPressed, rightPressed); return; }
@@ -3094,7 +3103,7 @@ export class Game extends withStation(withRewind(withSettings(withSave(withTimel
     if (this._state === 'playing' &&
         this.asteroids.filter(a => !a.optional).length === 0 &&
         this._enemies.length === 0 &&
-        this._pendingEnemySpawns.every(p => p.lure) &&
+        this._pendingEnemySpawns.every(p => p.lure || p.last) &&
         this._arrivals.every(a => a.landed) &&
         this._drones.length === 0 &&
         this._stealth.length === 0 &&
@@ -3148,6 +3157,7 @@ export class Game extends withStation(withRewind(withSettings(withSave(withTimel
 
     if (this._state === 'splash')   { this._renderSplash(ctx);   return; }
     if (this._state === 'intro')    { this._intro.render(ctx);   return; }
+    if (this._state === 'ending')   { this._renderEnding(ctx);   return; }
     if (this._state === 'timeline') { this._renderHandout(ctx);  return; }
     if (this._state === 'gameover') { this._renderGameOver(ctx); return; }
     if (this._state === 'station')  { this._renderStation(ctx);  return; }

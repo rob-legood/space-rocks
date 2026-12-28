@@ -7,7 +7,7 @@ import { Ship, FLAME_SHAPE } from '../ship.js';
 import { circlesOverlap, wrappedDelta } from '../../utils/collision.js';
 import { drawAtWrappedPositions, drawPolygon, wrap } from '../../utils/canvas.js';
 
-// PROTOTYPE of L50's Truth Engine, playable in Level 0 only (FUTURE.md, L50). It bends reality:
+// The Truth Engine (L50). It bends reality:
 //   arrive   settles in the middle
 //   fold     it swaps places with the player: it takes the ship, and the player is a rock
 //   rock     the warp. The player steers the rock and every piece it breaks into, and it flies
@@ -144,7 +144,12 @@ class Engine extends withBossSwap(withHole(Boss)) {
     return 0;
   }
 
-  _go(state) { this.state = state; this._t = 0; }
+  _go(state) {
+    this.state = state;
+    this._t = 0;
+    const track = TRUTH.music[state];
+    if (track) this.playTrack(Array.isArray(track) ? track[Math.min(this.ghosts.length, track.length - 1)] : track);
+  }
 
   _say(key) {
     if (this._told.has(key) || !TRUTH.coach[key]) return;

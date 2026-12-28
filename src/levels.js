@@ -36,7 +36,6 @@
 //   'plasmacloud'— env hazard, weapons offline inside; kills after 3s exposure - DONE!
 //   'beacon'     — fake distress beacon; hover to hail, springs an ambush wave, pays a draining jackpot - DONE!
 //   'salvage'    — derelict ship; fly close and the salvage beam strips it for loot + optional data-core message - DONE!
-//   'mothership' — boss-class, periodically spawns drones
 //   'mulligan'   — armoured hourglass; regrows small and medium rocks into large ones, open to attack while it recharges - DONE!
 //   'boss'       — named boss (`name`: BOSS.roster key): HP bar, phases, taunts, death sequence - DONE!
 //   'doppel'     — copy of the player ship: echoes your inputs, then learns and hunts - DONE!
@@ -1101,8 +1100,7 @@ export const LEVELS = [
       { type: 'doppel', count: 2 },
       { type: 'bomber', count: 2 },
       { type: 'drone', count: 8 },
-      { type: 'mothership', count: 1, hp: 350, size: 320, minCoins: 100, maxCoins: 160, minPlatinum: 30, maxPlatinum: 50, minDilithium: 8, maxDilithium: 14 },
-      { type: 'boss', name: 'truth', speed: 14, shotInterval: 1.0, minSpawnTime: 2, maxSpawnTime: 4, hp: 300, size: 280, minCoins: 120, maxCoins: 200, minPlatinum: 40, maxPlatinum: 60, minDilithium: 12, maxDilithium: 20 },
+      { type: 'boss', name: 'truth', last: true, minSpawnTime: 3, maxSpawnTime: 4, hp: 72, size: 75, minCoins: 120, maxCoins: 200, minPlatinum: 40, maxPlatinum: 60, minDilithium: 12, maxDilithium: 20 },
     ],
     storytext: story`
       You're through the perimeter. The capital is below you. Inside it, the High Council. Inside them, in a vault, the original recording. The first time YOU were ever made.
@@ -1119,15 +1117,15 @@ export const LEVELS = [
 ];
 
 // =============================================================
-// Optional endgame text shown AFTER L50 victory (not a level
-// intro — surface from a dedicated end-of-campaign screen).
+// Shown at the dock after L50, instead of a level's story
+// (src/ending.js).
 // =============================================================
 export const ENDGAME_TEXT = story`
   It's done.
 
   The Truth Engine is dust. The Council is in custody — actual custody, the kind with rules. The warp tunnels are coming back online, one by one, the right way this time. Free.
 
-  Dr. Penn handed you the recording. The name. Your name. The first one, before any of this.
+  You carried the recording out of there yourself. Dr. Penn only had to listen once. Then she handed you the name. Your name. The first one, before any of this.
 
   You're docking now, Captain. The bay doors are open. The whole crew is there. All three of them. Four, counting the cat. The cat is wearing a tiny medal that Engineering welded together out of dilithium shavings. The N on the hull is still backwards.
 
@@ -1147,10 +1145,10 @@ export const LEVEL_ZERO = {
   id: 0,
   title: 'Level 0: Dev Sandbox',
   spawn: [
-    // PROTOTYPE of L50's Truth Engine: it bends reality. Break each reality, then shoot the Engine with your past selves.
+    // L50's Truth Engine: it bends reality. Break each reality, then shoot the Engine with your past selves.
     // `warps` is the order they come in ('rock', 'still', 'hole'): put the one you're testing first.
     // `start: 'finale'` goes straight to how it ends, and 'boss' to You're the Boss, against made-up flights. Take it out for the whole fight.
-    { type: 'boss', name: 'truthDraft', start: 'finale', warps: ['hole', 'still', 'rock'], hp: 72, size: 75, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 20, maxCoins: 30, minPlatinum: 5, maxPlatinum: 8 },
+    { type: 'boss', name: 'truth', start: 'finale', warps: ['hole', 'still', 'rock'], hp: 72, size: 75, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 20, maxCoins: 30, minPlatinum: 5, maxPlatinum: 8 },
     // The Architect, with a core to suit a ship with no upgrades: fly in through the bow and find the reactor. Shift+K skips ahead.
 //    { type: 'boss', name: 'architect', hp: 50, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 20, maxCoins: 30, minPlatinum: 5, maxPlatinum: 8 },
     // The Original: he mirrors you through the printer. Fly him into rocks.

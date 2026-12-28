@@ -1010,6 +1010,126 @@ const TUG_STEP = TUG_BEAT / 3, TUG_FAST = TUG_STEP * TUG.overclock;
 
 const MARCH = { stepTime: MARCH_STEP, group: 'march', beat: 4, bar: 4 };
 
+// ── The Truth Engine (L50) ────────────────────────────────────────────────────
+// It has no tune of its own. It writes other people's: a machine typing out scraps of the bosses'
+// themes and the player's, all bent into A minor over a bass that never quite resolves (Am F B♭ E).
+// Eight bars of sixteenths, and the versions swap without losing their place.
+//   'base'  the scraps, one bar on and one bar off, with the player's theme played backwards
+//   'rock'  as a rock: heavy and slow on its feet, the theme an octave down
+//   'still' time only moves when they do: a tick, and the theme hung out like glass. No pulse
+//   'hole'  a line that falls for ever and never gets any lower
+//   0 … 3   the free-for-all: the player's theme at last, over a running bass, and another voice
+//           in canon for each past self
+//   'you'   the player is the Engine: the theme upside down underneath, the right way up against it
+//   'end'   the shell is off: every voice at once, over chords that do resolve (F G Am C)
+const TRUTH_ROOTS = [-24, -28, -23, -29];
+const TRUTH_END_ROOTS = [-28, -26, -24, -21];
+const TRUTH_SCRAPS = [ // bars 1, 3, 5 and 7: [step, semitones from A3, steps long]
+  MINOR_TUNE[0].map(([s, n, len]) => [s, n - 12, len]),    // Maxim's march
+  STONES[0],                                               // the Architect's round
+  QUEEN_TUNE.map(([s, n]) => [s, n === 4 ? 3 : n, 1.5]),   // the Queen's, minor
+  [[0, 12, 3], [3, 7, 3], [6, 8, 2], [8, 3, 6]],           // and a hymn, more or less
+];
+
+function truthSteps(stepTime, layer) {
+  const L = 128;
+  const steps = Array.from({ length: L }, () => []);
+  const at = (i, ...note) => steps[((i % L) + L) % L].push(note);
+  const end = layer === 'end', voices = end ? 3 : typeof layer === 'number' ? layer : -1, open = voices >= 0;
+  const passes = (tune) => [0, 1, 2, 3].flatMap(p => tune.map(([s, n]) => [p * 32 + s, n]));
+
+  for (let i = 0; i < L; i++) {
+    const s = i % 16, root = (end ? TRUTH_END_ROOTS : TRUTH_ROOTS)[Math.floor(i / 32)];
+    // The type wheel, and the bell at the end of each line.
+    if (!open && layer !== 'still' && PRINT_HEAD[(s * 5) % 16]) at(i, s % 3 ? 5200 : 3900, stepTime * 0.3, 0.035, 'noise');
+    if (!open && i % 32 === 31) at(i, 1865, 0.5, 0.03, 'triangle');
+
+    if (layer === 'base' || layer === 'you') {
+      if (s === 0) at(i, captain(root), stepTime * 15, 0.09, 'triangle', true);
+      if (s === 0) at(i, captain(root + 6) * 1.005, stepTime * 15, 0.02, 'sawtooth', true); // a tritone, faint
+      if (s % 8 === 0) at(i, 55, 0.2, 0.26, 'sine');
+    }
+    if (layer === 'you') {
+      if (s % 4 === 2) at(i, captain(root), stepTime * 1.6, 0.08, 'sawtooth');
+      if (s === 4 || s === 12) at(i, 1500, stepTime * 1.4, 0.12, 'noise');
+    }
+    if (layer === 'rock') {
+      if (s === 0 || s === 6 || s === 8 || s === 14) at(i, s % 8 ? 62 : 48, 0.28, s % 8 ? 0.16 : 0.28, 'sine');
+      if (s === 0 || s === 8) at(i, 420, stepTime * 2.5, 0.1, 'noise'); // stone on stone
+      if (s % 4 === 0) at(i, captain(root), stepTime * 3, 0.08, 'sawtooth');
+    }
+    if (layer === 'still') {
+      if (s === 0 || s === 8) at(i, s ? 6200 : 7400, stepTime * 0.3, 0.05, 'noise');
+      if (i % 32 === 0) for (const n of [0, 7, 14]) at(i, captain(root + 24 + n), stepTime * 30, 0.02, 'sine', true);
+    }
+    if (layer === 'hole') {
+      if (s === 0) at(i, captain(-24), stepTime * 15.5, 0.1, 'triangle', true);
+      if (s === 0 || s === 3) at(i, 44, 0.35, s ? 0.14 : 0.24, 'sine');
+      // The same line in four octaves, each fading in at the top and out at the bottom.
+      if (i % 4 === 0) for (let o = 0; o < 4; o++) {
+        const down = o * 12 + i / L * 12; // a whole octave by the end: where the next one started
+        const loud = Math.sin(Math.PI * down / 48);
+        if (loud > 0.05) at(i, captain(30 - down), stepTime * 3.8, 0.05 * loud, 'sawtooth', true);
+      }
+    }
+    if (open) {
+      if (s % 4 === 0) { at(i, 58, 0.15, 0.27, 'sine'); at(i, 116, 0.08, 0.07, 'triangle'); }
+      if (s === 4 || s === 12) at(i, 1800, stepTime * 1.3, 0.13, 'noise');
+      if (s % 4 === 2) at(i, 6800, stepTime * 0.4, 0.035, 'noise');
+      if (s % 2 === 0) at(i, captain(root + [0, 0, 12, 0, 7, 0, 12, 7][s / 2]), stepTime * 1.5, 0.075, 'sawtooth');
+      if (end && s === 0) for (const n of [24, 28, 31]) at(i, captain(root + (n === 28 && root === -24 ? 27 : n)), stepTime * 15, 0.022, 'triangle', true);
+    }
+  }
+
+  const theme = passes(CAPTAIN_THEME);
+  if (layer === 'base') {
+    TRUTH_SCRAPS.forEach((bar, b) => bar.forEach(([s, n, len]) => {
+      at(b * 32 + s, captain(n), stepTime * len, 0.05, 'square');
+      at(b * 32 + s + 1, captain(n) * 1.01, stepTime * len, 0.022, 'sawtooth'); // smudged
+    }));
+    for (const [i, n] of theme) if (i % 32 >= 16) at(L - i + 16, captain(n + 12), stepTime * 5, 0.06, 'triangle', true);
+  }
+  if (layer === 'rock') for (const [i, n] of theme) at(i, captain(n - 12), stepTime * 6, 0.09, 'sawtooth', true);
+  if (layer === 'still') for (const [i, n] of theme) {
+    at(i, captain(n + 24), stepTime * 9, 0.045, 'sine');
+    at(i + 5, captain(n + 24) * 1.006, stepTime * 7, 0.018, 'sine');
+  }
+  if (layer === 'hole') for (const [i, n] of theme) at(i, captain(n), stepTime * 6, 0.045, 'triangle', true);
+  if (layer === 'you') {
+    for (const [i, n] of reflectTune(theme, L)) {
+      at(i, captain(n), stepTime * 6, 0.075, 'sawtooth', true);
+      at(i, captain(n) * 1.006, stepTime * 6, 0.035, 'square', true);
+    }
+    for (const [i, n] of theme) at(i, captain(n + 24), stepTime * 2, 0.04, 'square'); // them, coming for you
+  }
+  if (open) {
+    const sounds = [['triangle', 12, 0.09], ['square', 12, 0.034], ['triangle', 24, 0.045], ['sawtooth', 0, 0.045]];
+    for (let v = 0; v <= voices; v++) {
+      const [type, up, vol] = sounds[v];
+      for (const [i, n] of theme) at(i + v * 2, captain(n + up), stepTime * (v ? 3.5 : 6), vol, type, !v); // each a little behind the last
+    }
+  }
+  return steps;
+}
+
+// Home: the first music in the game (introCalm), and the player's theme come back to sit on top of it.
+function homeSteps(stepTime) {
+  const steps = Array.from({ length: 32 }, () => []);
+  const bars = [[[F2, 0.06], [A3, 0.045], [C4, 0.04], [E4, 0.035]], [[C2, 0.06], [G3, 0.045], [B3, 0.04], [E4, 0.035]]];
+  for (let i = 0; i < 32; i++) {
+    const [bass, ...chord] = bars[Math.floor(i / 8) % 2];
+    if (i % 8 === 0) steps[i].push([bass[0], stepTime * 7.5, bass[1], 'triangle', true]);
+    const [f, vol] = chord[[0, 1, 2, 1][i % 4]];
+    steps[i].push([f, stepTime * 1.4, vol, 'sine']);
+  }
+  CAPTAIN_THEME.forEach(([, n], k) => {
+    steps[8 + k * 4].push([captain(n + 12), stepTime * 3.8, 0.075, 'triangle'], [captain(n + 24), stepTime * 3, 0.015, 'sine']);
+  });
+  steps[24].push([captain(10), stepTime * 3.5, 0.06, 'triangle']); // G, and home to C
+  steps[28].push([captain(15), stepTime * 4, 0.07, 'triangle']);
+  return steps;
+}
+
 export const TRACKS = {
 
   // Nothing at all, for a boss that wants quiet.
@@ -1095,6 +1215,22 @@ export const TRACKS = {
   bossArchitectFall2:   { stepTime: 0.095, group: 'architectFall', steps: architectFall(0.095, 3) },
   bossArchitectFall3:   { stepTime: 0.095, group: 'architectFall', steps: architectFall(0.095, 5) },
   bossArchitectWhole:   { stepTime: WHOLE_STEP, steps: architectWhole(WHOLE_STEP) },
+
+  // The Truth Engine's fight (BOSS.roster.truth, TRUTH.music): between warps, a version for each warp,
+  // the free-for-all with 0-3 past selves, the player as the Engine, and the heart.
+  bossTruth:      { stepTime: 0.13, group: 'truth', steps: truthSteps(0.13, 'base') },
+  bossTruthRock:  { stepTime: 0.13, group: 'truth', steps: truthSteps(0.13, 'rock') },
+  bossTruthStill: { stepTime: 0.13, group: 'truth', steps: truthSteps(0.13, 'still') },
+  bossTruthHole:  { stepTime: 0.13, group: 'truth', steps: truthSteps(0.13, 'hole') },
+  bossTruthOpen:  { stepTime: 0.11, group: 'truth', steps: truthSteps(0.11, 0) },
+  bossTruthOpen1: { stepTime: 0.11, group: 'truth', steps: truthSteps(0.11, 1) },
+  bossTruthOpen2: { stepTime: 0.11, group: 'truth', steps: truthSteps(0.11, 2) },
+  bossTruthOpen3: { stepTime: 0.11, group: 'truth', steps: truthSteps(0.11, 3) },
+  bossTruthYou:   { stepTime: 0.12, group: 'truth', steps: truthSteps(0.12, 'you') },
+  bossTruthEnd:   { stepTime: 0.1,  group: 'truth', steps: truthSteps(0.1, 'end') },
+
+  // The dock, after L50 (src/ending.js). 32 steps, 14.4 s.
+  home: { stepTime: 0.45, steps: homeSteps(0.45) },
 
   // Campaign intro, captain's log: a lazy Fmaj7 → Cmaj7 sine lullaby. Nothing ever happens out here.
   // 16 steps × 0.6 s = 9.6 s loop (100 BPM, quarter notes).

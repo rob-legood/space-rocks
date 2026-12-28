@@ -1,4 +1,4 @@
-// Unit tests for the Truth Engine prototype (src/entities/bosses/truth.js).
+// Unit tests for the Truth Engine (src/entities/bosses/truth.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TruthEngine } from '../../src/entities/bosses/truth.js';
@@ -7,7 +7,7 @@ import { TRUTH, TRUTH_FINALE as F } from '../../src/config.js';
 const bounds = { width: 1200, height: 900 };
 
 function world(spawn = {}) {
-  const boss = new TruthEngine(600, 300, { name: 'truthDraft', hp: 72, size: 75, spawn });
+  const boss = new TruthEngine(600, 300, { name: 'truth', hp: 72, size: 75, spawn });
   boss.warpTimer = 0;
   const ship = { pos: { x: 200, y: 700 }, vel: { x: 0, y: 0 }, angle: 0, drawScale: 1, thrusting: false };
   const w = { boss, ship, target: ship, events: [], bullets: [], controls: {}, firing: false, fired: false };

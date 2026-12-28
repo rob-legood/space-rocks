@@ -41,11 +41,8 @@ The beacon (v0.21) pays a draining jackpot. A second reward idea to layer on:
 Every fifth level is a boss fight, named in the level title, and the story builds each one up in the level before and pays it off in the level after. The shared boss framework is built (v0.30: `boss` spawn type, HP bar, phases with taunts, music hook, death sequence, sub-parts; see LEVELS.md and docs/ARCHITECTURE.md). Each boss level has a `boss` entry, but only L5's (the Wrangler, v0.31), L10's (the Hollow, v0.38), L15's (the Tug), L20's (the Acquisitions Officer), L25's (the Inquisitor), L30's (Admiral Maxim), L35's (the Queen) and L40's (the Original) have their own behaviour: the rest use the base `Boss` placeholder behaviour until their class is written and registered in `src/entities/bosses/index.js`. The ideas below come from each boss's story text; the quotes are lines from `levels.js`.
 
 ### Boss framework follow-ups
-- **A unique music track for every boss**, playing for the whole fight in place of the `enemy` track (L20 literally opens with "Boss music time"). The hook is built: each `BOSS.roster` entry names its track (`bossWrangler` … `bossTruth`; the Wrangler's, the Hollow's, the Tug's, the Officer's and the Inquisitor's are done), and the game plays it as soon as it exists in `TRACKS`. A phase can name a faster or heavier variant (`phases[].music`). Use the `add-music-track` skill, and add each track to SONGS.md. Starting points:
-  - **Truth Engine:** a collage of fragments from the earlier boss themes, rewritten and colliding, that resolves for the finale.
 - **Per-boss death flavours** (listed under each boss below): the shared sequence is chained blasts → explosion → slow-mo → loot. A boss's `onDeath()` hook and its `blast` events are where its own flavour goes (the Queen isn't killed at all: `peaceful`).
 - **Arrival taunts** for the bosses other than the Wrangler, the Hollow, the Tug, the Officer, the Inquisitor and Maxim: each roster entry can take `arrival`, `defeat` and phase taunts. They show "Hostile signature inbound." until they're written.
-- **L50 also lists a `mothership`** (planned). At L35 the Queen is it, and at L45 the Architect's ship is.
 
 ### L5 The Wrangler (shipped in v0.31)
 Tethers, the brim crack and shed, the whip, Stampede and Frenzy are built (LEVELS.md). Follow-ups:
@@ -187,9 +184,9 @@ The Mirror, the two heals, the hunt, the turn and the ending are built (LEVELS.m
   6. Everyone stops. It bargains, faster and faster. The last shot is the player's, and cuts it off mid-word.
   7. One small thing is left in the wreck. Fly over it: it's a recording, and it plays the game's first line (`INTRO_TEXT`) in the player's own voice.
   - **Decided:** ships lost in the player's own campaign aren't counted. The heart is the Engine's own; the player rescues themself rather than shooting themself.
-  - **Still to do for L50:** show `ENDGAME_TEXT` after it (Dr. Penn and the name; it isn't shown anywhere yet), give the Engine its own music, and move the fight into L50.
+  - **In L50 since 2026-12-28, not yet judged there:** the fight after the opening wave, the ending (`src/ending.js`) and the Engine's music.
 - **Look:** a turning 3D wireframe that folds through itself, in a game where all else is flat.
-- **Prototype built** (Level 0, `truthDraft`, `src/entities/bosses/truth.js`): You're the Rock, then the free-for-all with stacking selves, Time Is Yours, and You're the Black Hole, one a round, then the false victory and You're the Boss. Then the finale above. Losing the last piece of rock costs a life.
+- **Built** (L50, and Level 0 for testing, `src/entities/bosses/truth.js`): You're the Rock, then the free-for-all with stacking selves, Time Is Yours, and You're the Black Hole, one a round, then the false victory and You're the Boss. Then the finale above. Losing the last piece of rock costs a life.
 - **Verdict, 2026-12-27:** "serious legs". The rock warp is fun; more warps wanted.
 - **More warps, not built:**
   - *Inside Out:* space is solid and the rocks are holes in it. The ship can only be inside a rock, and crosses when two drift into each other. Crack: lure the Engine, which hunts through the same holes, into one as it closes. **Set aside 2026-12-27:** too hard to navigate with a ship that drifts and can't stop.
@@ -219,7 +216,7 @@ The Mirror, the two heals, the hunt, the turn and the ending are built (LEVELS.m
 - **Act 5, The Cursor (the last 10%):** everything goes but the ship and the cursor, typing THE CAPTAIN DIED a letter at a time. Each hit is a backspace. Then one last shot.
 - **The cat can't be written:** THERE WAS NO CAT fails, and the cat walks across the sentence and ruins it. It already "remembers everything" (REWIND_TEXTS).
 - **The name:** the cursor is left over, and it's yours: the player enters a name, arcade-initials style, and ENDGAME_TEXT uses it. If kept between runs, add it to RESET CAMPAIGN.
-- **Spawn list:** drop the `mothership`, and let the drones, bombers and doppels arrive as things it types.
+- **Spawn list:** let the drones, bombers and doppels arrive as things it types.
 - **Alternatives:** *The Boss Rush* (Act 2 as the whole fight) and *The Rewind* (it rewinds the arena on a loop, and your past selves fight beside you).
 - **Build order:** one sentence with a red word in `LEVEL_ZERO` first. If that isn't fun, the rest doesn't matter.
 
@@ -233,7 +230,7 @@ It's different from `civilian`, which is an escort that attaches to the ship. A 
 - Could start life as a beacon with `real: true` that releases the pod instead of an ambush.
 
 ### Remaining planned spawn types
-`mothership`. `npm run check:levels` lists the levels that are waiting on it. Only L50 still does; decide what it is there (see Bosses above).
+`mothership`: boss-class, periodically spawns drones. No level uses it any more (the Queen and the Architect's ship took its place), so it's only an idea for ENDLESS or a new level.
 
 ### Delayed-arrival follow-ups (the rift and the shared warp flare shipped)
 - **Per-type entrances.** Everything except rocks and bosses uses the shared cyan flare. Some ideas: drones drop out of a swarm streak; a stealth arrives already cloaked, so only a shimmer shows; a mine is towed in by a tiny tug, which leaves; a comet's tail shows up first from off-screen; a black hole starts as a point that pulls in the starfield; a plasma cloud seeps in from a haze; a cargo pod falls out of a passing freighter's warp; a civilian makes a panicked, wobbly warp-in. Add a kind to `_startArrival` / `_renderArrivals`.
@@ -288,7 +285,7 @@ Hold-to-fire, faster thrust and the coin magnet shipped in v0.18. The juice pass
 - **Dock backdrop that follows the story:** the pane always shows the same blue planet. Change the view behind the station to match where the story is: wreckage after a boss, the Hollow's leftovers, running dark (L26 on), the edge of known space (L32 on), the Truth Engine looming before L50. `drawDockBackdrop` in `src/station-scene.js` is already separate from the station; it needs the level and a per-level (or per-act) table in config.
 - **Reactions:** a crew member cheers, or runs to the room, when you buy something.
 - **Work in progress:** a welder throws sparks at a `??????` door that's about to unlock.
-- **The cat's medal** (`DECKS.medalLevel`) only shows from level 51, since nothing shows `ENDGAME_TEXT` or an ending scene yet. An ending at the dock could have the whole crew and the cat lined up.
+- **The ending at the dock** (`src/ending.js`) shows the crew and the cat's medal, but they walk about as usual. They could line up to meet the ship, medal and all.
 
 ---
 

@@ -22,7 +22,7 @@ A single master gain node (`_bus`) sits between all note nodes and the destinati
 
 **Groups.** Tracks that share a `group` (versions of one piece with the same number of steps; the tempo may differ) swap without losing their place, so one piece can gain and lose layers. `beat` (steps) and `bar` (beats) are only needed by `musicClock()`.
 
-**Boss tracks.** Each `BOSS.roster` entry in `src/config.js` names a track (`bossWrangler`, `bossHollow`, … `bossTruth`), and a phase can name another. Only the Truth Engine's is still to write; it plays `enemy`. Add a track to `TRACKS` under the roster's name and the game plays it for that boss's fight with no other change (`_combatMusic()` in `game.js`). A boss can also change its own `music` and emit a `music` event; `silence` is an empty track for when it wants quiet. A `peaceful` boss's `exitMusic` plays over the open exit in place of `victory`.
+**Boss tracks.** Each `BOSS.roster` entry in `src/config.js` names a track (`bossWrangler`, `bossHollow`, … `bossTruth`), and a phase can name another. A boss whose track isn't written yet plays `enemy`. Add a track to `TRACKS` under the roster's name and the game plays it for that boss's fight with no other change (`_combatMusic()` in `game.js`). A boss can also change its own `music` and emit a `music` event; `silence` is an empty track for when it wants quiet. A `peaceful` boss's `exitMusic` plays over the open exit in place of `victory`.
 
 ### Adding a new track
 
@@ -297,6 +297,43 @@ An original march, built by `maximSteps()`. **The key says whose side the fleet 
 | Percussion | Noise clock; sine kick and noise wheels (from 2); snare and a struck-metal hammer (from 5) |
 | Trigger    | He arrives; each checkpoint; the reactor; the last coupling; 1.1 s after the core dies; each turn; clear of the ship; it breaks up (silence) |
 
+### `bossTruth` — The Truth Engine (L50 boss), plus `…Rock`, `…Still`, `…Hole`, `…Open` (and `…Open1` to `3`), `…You` and `…End`
+
+> It has no tune of its own. It writes other people's.
+
+**A machine typing out scraps** of Maxim's march, the Architect's round and the Queen's tune, bent into A minor over a bass that never settles (Am F B♭ E). Between the scraps the player's theme (`CAPTAIN_THEME`) runs backwards. Each reality has its own version, and they're one group, so a warp changes the music without losing its place:
+
+- **Rock:** heavy, stone on stone, with the player's theme an octave down.
+- **Still:** no pulse, only a clock ticking, and the theme hung out high like glass.
+- **Hole:** a line in four octaves that falls for ever and never gets lower.
+- **Open** (the free-for-all): the player's theme the right way round over a running bass. `1` to `3` add a voice in canon for each past self.
+- **You** (you're the boss): the theme upside down in the bass, and the right way up against it.
+- **End** (the heart): every voice at once, over chords that resolve at last (F G Am C).
+
+The false victory plays silence, then the real `victory`, then silence. The finale borrows each returning boss's own theme (`TRUTH_FINALE`), then `bossTruthEnd`, silence for the bargaining, `bossQueenFree` and `bossOriginalEnd`, which plays on over the exit.
+
+| Property   | Value                                                         |
+|------------|---------------------------------------------------------------|
+| Tempo      | 115 BPM; Open 136; You 125; End 150                           |
+| Loop       | 128 steps (8 bars), 16.6 to 12.8 s                            |
+| Chords     | Am \| F \| B♭ \| E; End: F \| G \| Am \| C                      |
+| Bass       | Held triangle with a faint tritone; running sawtooth (Open, End) |
+| Lead       | Square and sawtooth scraps; held triangle theme               |
+| Percussion | Noise typewriter and a carriage bell; sine kick, noise snare and hats (Open, End) |
+| Trigger    | `TRUTH.music` in config: one track for each state of the fight |
+
+### `home` — The ending
+
+> The first music in the game, with the player's tune come back to sit on top of it.
+
+`introCalm`'s two chords, with `CAPTAIN_THEME` over them, which finally ends on the home note.
+
+| Property   | Value                                                         |
+|------------|---------------------------------------------------------------|
+| Loop       | 32 steps, 14.4 s                                              |
+| Lead       | Triangle, with a sine an octave up                            |
+| Trigger    | Docking after L50 (`src/ending.js`); stops at the title card   |
+
 ---
 
 ## State machine
@@ -315,6 +352,8 @@ An original march, built by `maximSteps()`. **The key says whose side the fleet 
                                                                   │                          │
                                                            [victory] ◄── level complete ─────┘
                                                         (wormhole appears)
+
+[exiting] ── after L50 ──► [ending: home] ── last page, fade ──► (title sting) ──► [splash]
 
 [gameover] — stopMusic() — silence until new game starts
 [reset]    — stopMusic()

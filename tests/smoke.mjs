@@ -414,6 +414,36 @@ try {
       return page.evaluate(() => (window.__game._fragments.length || window.__game._lives < 2 ? 'the new game was not reset' : null));
     });
 
+    await check('L50: the Truth Engine comes once the field is clear, then the ending, then the title', () => page.evaluate(async () => {
+      const g = window.__game;
+      const { ENDING } = await import('/src/config.js');
+      const step = (s) => { for (let i = 0; i < s * 60; i++) { g._invulnTimer = 9; g.update(1 / 60); if (i % 10 === 0) g.render(); } };
+      g._resetGame(50);
+      g._state = 'playing';
+      step(8);
+      if (g._bosses.length) return 'the boss did not wait for the field';
+      const boss = g._pendingEnemySpawns.filter((p) => p.type === 'boss');
+      g._clearField();
+      g._pendingEnemySpawns = boss;
+      step(8);
+      if (g._bosses[0]?.name !== 'truth' || !g._bosses[0].warp) return `no Truth Engine (${g._state})`;
+      g._bosses = [];
+      step(1);
+      if (g._state !== 'levelcomplete') return `state '${g._state}' with the boss gone`;
+      g.ship.pos = { ...g._exitWormhole.pos };
+      for (let i = 0; i < 10 && g._state !== 'station'; i++) step(1);
+      if (g._state !== 'station' || !g._ending || g._canSave()) return `no ending at the dock (${g._state})`;
+      step(1);
+      for (let i = 0; i < 40 && g._state === 'station'; i++) { g.input.consumeFire = () => true; step(0.5); delete g.input.consumeFire; }
+      if (g._state !== 'ending') return `stuck at the dock: ${g._stationPhase}, page ${g._storyPage} of ${g._storyPages}`;
+      step(ENDING.dockHold + ENDING.fadeOut + ENDING.promptAt + 1);
+      if (g._state !== 'ending') return 'the end card did not wait';
+      g.input.consumeFire = () => true;
+      g.update(1 / 60);
+      delete g.input.consumeFire;
+      return g._state === 'splash' && !g._ending ? null : `state '${g._state}' after the end card`;
+    }));
+
     await check('Mulligan: shots glance off the pair while it beams, and hurt it once it opens', () => page.evaluate(async () => {
       const g = window.__game;
       const { Asteroid } = await import('/src/entities/asteroid.js');

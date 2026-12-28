@@ -2,7 +2,7 @@
 // room-intro window. A mixin: its methods run as part of Game and share its state (`this`),
 // which Game._resetGame initialises.
 
-import { CANVAS, HUD, COIN, WORMHOLE, STATION, SHOP, ROOM_INTRO, REWIND } from './config.js';
+import { CANVAS, HUD, COIN, WORMHOLE, STATION, SHOP, ROOM_INTRO, REWIND, ENDING } from './config.js';
 import UPGRADES from './upgrades.json';
 import { getLevel } from './levels.js';
 import { Ship } from './entities/ship.js';
@@ -944,9 +944,9 @@ export const withStation = (Base) => class extends Base {
       ctx.fillText('SPACE STATION', titleX, titleY + STATION.headingY);
       ctx.font      = STATION.levelFont;
       ctx.fillStyle = STATION.levelColor;
-      ctx.fillText(`LEVEL ${this._level}`, titleX, titleY + STATION.levelY);
+      ctx.fillText(this._ending ? '' : `LEVEL ${this._level}`, titleX, titleY + STATION.levelY);
       // Level name: the headline. Shrink the font until it fits beside the pane.
-      const name = getLevel(this._level).title.replace(/^Level \d+:\s*/, '');
+      const name = this._ending ? ENDING.dockName : getLevel(this._level).title.replace(/^Level \d+:\s*/, '');
       let size = STATION.levelNameSize;
       do {
         ctx.font = STATION.levelNameFont.replace('{size}', size);

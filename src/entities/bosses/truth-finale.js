@@ -791,6 +791,7 @@ export const withFinale = (Base) => class extends Base {
       [R.endAt, () => {
         const { minCoins, maxCoins, minPlatinum, maxPlatinum, minDilithium, maxDilithium } = this;
         this.emit({ type: 'loot', at: { ...this.pos }, loot: { minCoins, maxCoins, minPlatinum, maxPlatinum, minDilithium, maxDilithium } });
+        this.exitMusic = F.music.recording; // it plays on until they leave
         this.peaceful = this.freed = this.dying = true;
         this.deathTimer = 0;
       }],

@@ -26,7 +26,7 @@ export const BOSS_CLASSES = {
   queen:    Queen,
   original: Original,
   architect:  Dreadnought,
-  truthDraft: TruthEngine, // prototype, Level 0 only: L50's `truth` is still the placeholder
+  truth: TruthEngine,
   jailer:   Jailer, // spare: not in the campaign
 };
 

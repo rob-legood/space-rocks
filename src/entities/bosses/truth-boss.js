@@ -48,10 +48,12 @@ export const withBossSwap = (Base) => class extends Base {
         this.emit({ type: 'blast', at: { ...this.pos }, radius: this.radius * 1.5 });
         this.emit({ type: 'shake', px: TRUTH.shatterShake });
         this.emit({ type: 'sfx', name: 'lastLight' });
+        this.playTrack(TRUTH.music.blown);
         this._blownAt = { ...this.pos };
       }],
-      [B.cheerAt, () => this._bossSay('cheer')],
+      [B.cheerAt, () => { this._bossSay('cheer'); this.playTrack(TRUTH.music.cheer); }],
       [B.backAt, () => {
+        this.playTrack(TRUTH.music.blown);
         this.emit({ type: 'sfx', name: 'implode' });
         this.emit({ type: 'taunt', text: B.lines.back });
       }],

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TRACKS, CAPTAIN_THEME, MIRROR_AXIS, reflectTune } from '../../src/music.js';
-import { BOSS, DREADNOUGHT, INQUISITOR, MAXIM, ORIGINAL, TUG } from '../../src/config.js';
+import { BOSS, DREADNOUGHT, INQUISITOR, MAXIM, ORIGINAL, TUG, TRUTH, TRUTH_FINALE, ENDING } from '../../src/config.js';
 
 test('every track is made of playable notes', () => {
   const types = ['square', 'sine', 'triangle', 'sawtooth', 'noise'];
@@ -53,6 +53,15 @@ test('the march is minor while the fleet is Maxim\'s, major when it turns on him
   for (const name of ['bossMaximVex', 'bossMaximMutiny']) {
     assert.ok(thirds(name).has(4) && !thirds(name).has(3), name);
   }
+});
+
+test('every track the Truth Engine and the ending ask for is written', () => {
+  const F = TRUTH_FINALE;
+  const foes = [...JSON.stringify(F).matchAll(/"(?:music|hushMusic)":"(\w+)"/g)].map(m => m[1]);
+  assert.ok(foes.length > 5, 'each boss it reforms has its own');
+  const names = [BOSS.roster.truth.music, Object.values(TRUTH.music), Object.values(F.music), foes, ENDING.music].flat(2);
+  for (const name of names) assert.ok(TRACKS[name], name);
+  assert.ok(Math.abs(TRACKS.home.steps.length * TRACKS.home.stepTime - 14.4) < 1e-9);
 });
 
 test('the Queen\'s tune is wrong until she is freed', () => {

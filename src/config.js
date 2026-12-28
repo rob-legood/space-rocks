@@ -1356,8 +1356,7 @@ export const BOSS = {
       ending:        ['...quiet. I\'d forgotten quiet.', 'I don\'t want this any more, Captain. No more of us.'],
       healCoach:     'It\'s HEALING him! And it\'s printing more of... you. Shoot the copies, Captain!',
     },
-    truth:      { color: '#fff', music: 'bossTruth', title: 'The Truth Engine' },
-    truthDraft: { // the prototype: TRUTH below
+    truth: { // TRUTH and TRUTH_FINALE below
       color: '#fff', music: 'bossTruth', title: 'The Truth Engine',
       arrival: 'I wrote every level of this. I can write it differently.',
       defeat:  'There were only supposed to be ONE of you.',
@@ -2974,6 +2973,24 @@ export const INTRO = {
 
 // Pause overlay: Esc or P during play, level transitions and the station.
 // The game also pauses itself when the browser tab is hidden.
+// The end of the campaign (src/ending.js). The title card is the intro's.
+export const ENDING = {
+  music:       'home',
+  dockName:    'Home',
+  dockHold:    5,       // s the dock stays in view once the last page is turned
+  fadeOut:     2.5,     // s
+  endAt:       2.6,     // s into the card
+  endText:     'THE END',
+  endFont:     'bold 24px "Courier New", monospace',
+  endColor:    '#4af',
+  endY:        70,      // px below the middle
+  promptAt:    5,
+  prompt:      'PRESS SPACE',
+  promptFont:  '14px "Courier New", monospace',
+  promptAlpha: 0.6,
+  promptY:     170,
+};
+
 export const PAUSE = {
   states:        ['playing', 'levelcomplete', 'entering', 'exiting', 'station'],
   items:         ['RESUME', 'QUIT TO TITLE'],
@@ -3277,7 +3294,7 @@ export const ROOM_INTRO = {
   fadeOut:      0.6,               // s
 };
 
-// PROTOTYPE: L50's Truth Engine (src/entities/bosses/truth.js), in Level 0 only.
+// L50's Truth Engine (src/entities/bosses/truth.js).
 export const TRUTH = {
   rounds:       3,               // it can be killed from this round on
   warps:        ['rock', 'still', 'hole'], // one a round, over and over
@@ -3377,6 +3394,12 @@ export const TRUTH = {
     ringFrom: 1.5, ringEvery: 2.4, ringShots: 9, shotSpeed: 190,
     dots: 9, dotGap: 0.12, dotRadius: 3, dotAlpha: 0.6,       // its path, s apart
     ghostSparks: 24,
+  },
+  // Its track in each state (music.js). 'open' has one for each past self flying beside the player.
+  music: {
+    fold: 'bossTruthRock', rock: 'bossTruthRock', freeze: 'bossTruthStill', still: 'bossTruthStill', collapse: 'bossTruthHole', hole: 'bossTruthHole',
+    open: ['bossTruthOpen', 'bossTruthOpen1', 'bossTruthOpen2', 'bossTruthOpen3'], rip: 'bossTruth', take: 'bossTruthYou', boss: 'bossTruthYou', alone: 'silence',
+    blown: 'silence', cheer: 'victory', // the false victory
   },
   ghostColors:  ['#5f8', '#fd4', '#f8c', '#8af'],
   ghostAlpha:   0.8,
@@ -3492,7 +3515,7 @@ export const TRUTH_FINALE = {
   recording: { reach: 34, size: 13, spin: 0.7, blink: 2.2, color: '#fe8', hintAt: 3.5, drift: 5, letters: 9, yoursAt: [1.8, 6.5], /* s after it ends */ prefix: 'RECORDING 0001',
                homeAt: 21, homeOver: 6, endAt: 29, font: '600 24px monospace' },
   text: { font: '600 19px monospace', life: 2.2, rise: 16, color: '#fff' },
-  music: { queen: 'bossQueenClaw', fleet: 'bossOriginalTurn', heart: 'bossArchitectFall', plead: 'silence', boom: 'bossQueenFree', recording: 'bossOriginalEnd' },
+  music: { queen: 'bossQueenClaw', fleet: 'bossOriginalTurn', heart: 'bossTruthEnd', plead: 'silence', boom: 'bossQueenFree', recording: 'bossOriginalEnd' },
   names: ['Abara', 'Osei', 'Novak', 'Reyes', 'Okafor', 'Lindqvist', 'Tanaka', 'Haddad', 'Moreau', 'Singh', 'Kowalski', 'Mbeki', 'Ferreira', 'Yilmaz', 'Park', 'O\'Dell',
           'Castellanos', 'Ibsen', 'Nakamura', 'Achebe', 'Volkov', 'Tran', 'Whitlock', 'Bianchi', 'Farouk', 'Sato', 'Larsen', 'Mensah', 'Petrov', 'Quispe', 'Hale', 'Dubois'],
   prefixes: { dobbs: 'ENSIGN DOBBS', original: 'THE ORIGINAL', chen: 'CAPTAIN CHEN', lopez: 'CAPTAIN LOPEZ', fake: 'YOU?' },
