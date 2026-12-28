@@ -636,6 +636,38 @@ try {
       }
     }));
 
+    await check('SETTINGS: RESET CAMPAIGN asks first, then erases everything kept between runs', () => page.evaluate(async () => {
+      const g = window.__game;
+      const { SAVE, TIMELINE, PORTAL } = await import('/src/config.js');
+      const press = (...keys) => { for (const k of keys) { g.input[`_${k}Pressed`] = true; g.update(1 / 60); g.render(); } };
+      const kept = () => [SAVE, TIMELINE, PORTAL].filter(({ key }) => localStorage.getItem(key)).length;
+      const open = () => { g._menuIndex = g._titleItems().findIndex((i) => i.action === 'settings'); press('fire'); };
+      const clear = () => { g._clearSlot(); g._clearTimeline(); g._clearPortal(); g._resetGame(); g._state = 'splash'; g._menuIndex = 0; };
+      try {
+        clear(); open();
+        press('up', 'fire');
+        if (g._settings) return 'with nothing to reset, BACK was not the only choice';
+
+        g._resetGame(22);
+        g._paidDoors[TIMELINE.doorId] = g._paidDoors[PORTAL.doorId] = true;
+        g._syncTimeline(); g._syncPortal(); g._writeSlot();
+        g._resetGame(); g._state = 'splash';
+        if (kept() !== 3) return 'the progress was not stored';
+        open(); press('fire', 'fire');
+        if (kept() !== 3 || !g._settings || g._settings.confirm !== null) return 'CANCEL is not what the dialog starts on';
+        press('fire', 'down', 'pause');
+        if (kept() !== 3 || !g._settings || g._settings.confirm !== null) return 'Esc did not just close the dialog';
+        press('fire', 'down', 'fire');
+        if (kept() !== 0) return 'something is still stored';
+        press('fire');
+        if (g._settings || g._titleItems()[g._menuIndex].action !== 'settings') return 'BACK did not return to the title menu';
+        g._resetGame(1); g._takeHeadStart();
+        return g._headStart || g._portalOpened || g._saved ? 'the next campaign still has some of it' : null;
+      } finally {
+        clear();
+      }
+    }));
+
     await check('DO-OVER: rewinds a lost level once, then costs more', () => page.evaluate(async () => {
       const g = window.__game;
       const { REWIND } = await import('/src/config.js');

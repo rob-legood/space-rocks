@@ -22,6 +22,7 @@ npm run build          # production bundle to dist/
 - **Input:** consume one-shot keys every frame in every state, even ones the state ignores, so presses don't replay later.
 - **Canvas state:** wrap any style change (stroke colour, alpha, font) in `ctx.save()` / `ctx.restore()`.
 - **New state arrays** are initialised in `Game._clearField()`, which runs for a new game, a new level and GAME OVER. The smoke test fails if one is missing there.
+- **Anything new kept between runs** (localStorage) must be added to `_campaignProgress` and `_eraseCampaign` in `src/settings.js`, so RESET CAMPAIGN erases it and its dialog says so.
 - **Unbuilt spawn types are skipped.** A spawn type the game doesn't handle reaches the asteroid fallback in `_spawnInitialAsteroids`, which logs a console warning and skips it, so the level loads without it. `check:levels` lists the levels affected (planned types warn; any other unknown type is an error).
 - Commit message style: `vX.Y.Z Short description`. A minor bump is for a new feature or entity; a patch bump is for fixes. In the same commit, run `npm version X.Y.Z --no-git-tag-version` so `package.json` and the lockfile match the message. The title screen shows that version.
 
@@ -50,6 +51,7 @@ src/
   hull.js          Game mixin: inside the Architect's ship: deadly walls, the camera that follows the ship, checkpoints
   save.js          Game mixin: SAVE & QUIT at the station, CONTINUE on the title screen
   timeline.js      Game mixin: PAY IT BACKWARD, the door that outlives a run: its stored tier, the head start, and the cinematic that delivers the money
+  settings.js      Game mixin: SETTINGS on the title screen, and RESET CAMPAIGN
   portal.js        Game mixin: DO NOT OPEN. EVER.: the title-screen reveal and the small self-playing game behind the door
   intro.js         campaign intro: captain's log text box, scripted cinematic, title card
   config.js        all tunables, one UPPERCASE export per system

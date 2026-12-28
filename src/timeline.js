@@ -322,7 +322,7 @@ export const withTimeline = (Base) => class extends Base {
     } catch { /* storage is blocked */ }
   }
 
-  // Dev key (Shift+U): forget it, as in a browser that has never bought it.
+  // RESET CAMPAIGN and the dev key Shift+U: forget it, as in a browser that has never bought it.
   _clearTimeline() {
     this._timelineTier = null;
     try { localStorage.removeItem(TIMELINE.key); } catch { /* storage is blocked */ }

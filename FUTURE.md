@@ -268,7 +268,7 @@ A second mode alongside the campaign. **ENDLESS MODE** is already on the title s
 
 **Waits until the campaign is finished** (decided 2026-12-27).
 
-**How it unlocks:** by opening the DO NOT OPEN. EVER. door (§200, on the station from after L21). The door is built, and `_portalOpened` (`src/portal.js`) already remembers it across runs, so players who have opened it will have the mode when it ships. To do then: enable the title-screen item when `_portalOpened` is set, and drop "NOT READY YET" from the door's `intro` and `message` in `upgrades.json`.
+**How it unlocks:** by opening the DO NOT OPEN. EVER. door (§200, on the station from after L21). The door is built, and `_portalOpened` (`src/portal.js`) already remembers it across runs, so players who have opened it will have the mode when it ships. To do then: enable the title-screen item when `_portalOpened` is set, drop "NOT READY YET" from the door's `intro` and `message` in `upgrades.json`, and make the RESET CAMPAIGN dialog (`SETTINGS.losses.portal`) say whether a reset locks the mode again.
 
 - **Run-based:** one life pool, no saves. Death ends the run, and the score and depth reached go on a high-score table.
 - **Procedural sectors:** each sector is generated from the existing spawn types, with difficulty scaling by depth rather than following the 50 story levels.

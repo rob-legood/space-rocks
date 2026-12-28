@@ -295,7 +295,7 @@ export const withPortal = (Base) => class extends Base {
     if (this._portalOpened) this._paidDoors[PORTAL.doorId] = true;
   }
 
-  // Dev key (Shift+U): forget it, as in a browser that has never opened it.
+  // RESET CAMPAIGN and the dev key Shift+U: forget it, as in a browser that has never opened it.
   _clearPortal() {
     this._portalOpened = false;
     try { localStorage.removeItem(PORTAL.key); } catch { /* storage is blocked */ }

@@ -49,9 +49,13 @@ export const withSave = (Base) => class extends Base {
   _spendSave() {
     if (!this._fromSave) return;
     this._fromSave = false;
+    this._clearSlot();
+    this._menuIndex = 0;
+  }
+
+  _clearSlot() {
     try { localStorage.removeItem(SAVE.key); } catch { /* storage is blocked */ }
     this._loadSlot();
-    this._menuIndex = 0;
   }
 
   // --- title screen ------------------------------------------------------------

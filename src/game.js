@@ -1,4 +1,4 @@
-import { LOOP, CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, WARP, WORMHOLE, PAUSE, TITLE_MENU, EXPLOSION, SHIP, BULLET, MAGNET, ENEMY, STEALTH, BOMBER, DRONE, DOPPEL, MINE, MULLIGAN, REWIND, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON, SHIELD, BOSS, ARENA, DEV_JUMP, DEV_HELP, JUICE, ARRIVAL } from './config.js';
+import { LOOP, CANVAS, ASTEROID, INVULN, HUD, COIN, PLATINUM, DILITHIUM, FRAGMENT, WARP, WORMHOLE, PAUSE, TITLE_MENU, SETTINGS, EXPLOSION, SHIP, BULLET, MAGNET, ENEMY, STEALTH, BOMBER, DRONE, DOPPEL, MINE, MULLIGAN, REWIND, BLACKHOLE, CIVILIAN, PLASMACLOUD, SALVAGE, BEACON, SHIELD, BOSS, ARENA, DEV_JUMP, DEV_HELP, JUICE, ARRIVAL } from './config.js';
 import UPGRADES from './upgrades.json';
 import { version } from '../package.json'; // shown on the title screen; Vite inlines only this field
 import { getLevel, LEVELS } from './levels.js';
@@ -52,6 +52,7 @@ import { withHeat } from './heat.js';
 import { withSave } from './save.js';
 import { withTimeline } from './timeline.js';
 import { withPortal } from './portal.js';
+import { withSettings } from './settings.js';
 import { withWalls } from './walls.js';
 import { withHull } from './hull.js';
 
@@ -102,7 +103,7 @@ const BOSS_SOUNDS = {
 const WARP_IN_TYPES = ['stealth', 'drone', 'bomber', 'doppel', 'mulligan'];
 const PLACED_TYPES = ['cargo', 'salvage', 'mine', 'comet', 'blackhole', 'plasmacloud', 'beacon', 'civilian', 'stealth', 'drone', 'bomber', 'doppel', 'mulligan'];
 
-export class Game extends withStation(withRewind(withSave(withTimeline(withPortal(withHull(withWalls(withBrood(withShipShield(withHeat(withEffects(class {}))))))))))) {
+export class Game extends withStation(withRewind(withSettings(withSave(withTimeline(withPortal(withHull(withWalls(withBrood(withShipShield(withHeat(withEffects(class {})))))))))))) {
   // opts.startLevel: begin every new game on this level (dev/testing; see main.js).
   constructor(canvas, { startLevel } = {}) {
     super();
@@ -176,8 +177,8 @@ export class Game extends withStation(withRewind(withSave(withTimeline(withPorta
       // The intro plays when the campaign starts on level 1 (not for ?level=N in dev).
       if (this._level === 1) { this._takeHeadStart(); this._startIntro(); }
       else this._startStation();
-    } else if (item.action === 'about') {
-      window.location.href = TITLE_MENU.aboutUrl;
+    } else if (item.action === 'settings') {
+      this._openSettings();
     }
   }
 
@@ -209,7 +210,8 @@ export class Game extends withStation(withRewind(withSave(withTimeline(withPorta
     }
   }
 
-  _updateSplash() {
+  _updateSplash(pausePressed) {
+    if (this._settings) { this._updateSettings(pausePressed); return; }
     const up   = this.input.consumeUp();
     const down = this.input.consumeDown();
     if (up || down) {
@@ -241,7 +243,7 @@ export class Game extends withStation(withRewind(withSave(withTimeline(withPorta
 
     ctx.font = TITLE_MENU.itemFont;
 
-    this._titleItems().forEach(({ label, disabled, action }, i) => {
+    if (!this._settings) this._titleItems().forEach(({ label, disabled, action }, i) => {
       const y = cy + TITLE_MENU.itemY + i * TITLE_MENU.itemSpacing;
       const selected = i === this._menuIndex;
       ctx.fillStyle = disabled ? TITLE_MENU.disabledColor
@@ -261,9 +263,9 @@ export class Game extends withStation(withRewind(withSave(withTimeline(withPorta
       }
     });
 
-    ctx.font = '13px "Courier New", monospace';
-    ctx.fillStyle = 'rgba(255,255,255,0.3)';
-    ctx.fillText('↑ ↓  NAVIGATE     SPACE/ENTER  SELECT', cx, CANVAS.height - 30);
+    ctx.font = TITLE_MENU.hintFont;
+    ctx.fillStyle = TITLE_MENU.hintColor;
+    ctx.fillText(this._settings ? SETTINGS.hint : TITLE_MENU.hint, cx, CANVAS.height + TITLE_MENU.hintY);
 
     ctx.font = TITLE_MENU.versionFont;
     ctx.fillStyle = TITLE_MENU.versionColor;
@@ -272,6 +274,7 @@ export class Game extends withStation(withRewind(withSave(withTimeline(withPorta
     ctx.fillText(`v${version}`, CANVAS.width - TITLE_MENU.versionPad, CANVAS.height - TITLE_MENU.versionPad);
     this._renderDevTag(ctx);
     if (this._devMode) this._renderDevUnlocks(ctx);
+    if (this._settings) this._renderSettings(ctx);
     ctx.restore();
   }
 
@@ -427,6 +430,7 @@ export class Game extends withStation(withRewind(withSave(withTimeline(withPorta
     this._saveConfirm         = false; // SAVE & QUIT is asking before replacing another run's save
     this._saveFailed          = false; // ... or the browser wouldn't store it
     this._fromSave            = false; // continued from the save, which goes at the next launch
+    this._settings            = null; // the title screen's SETTINGS while open (src/settings.js)
     this._jumpPicker          = null;
     this._devHelp             = false;
     this.ship.radius = SHIP.size * 0.7;
@@ -2374,7 +2378,7 @@ export class Game extends withStation(withRewind(withSave(withTimeline(withPorta
     this._shakeT += dt;
     this._shake = this._shake < 0.2 ? 0 : this._shake * Math.pow(JUICE.shake.decay, dt);
 
-    if (this._state === 'splash')   { this._updateSplash();      return; }
+    if (this._state === 'splash')   { this._updateSplash(pausePressed);      return; }
     if (this._state === 'intro')    { this._updateIntro(dt, pausePressed); return; }
     if (this._state === 'timeline') { this._updateHandout(dt, pausePressed); return; }
     if (this._state === 'gameover') { this._updateGameOver(dt);  return; }

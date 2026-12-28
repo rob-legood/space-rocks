@@ -2757,7 +2757,7 @@ export const PORTAL = {
     { text: 'SPACE ROCKS',      y: -0.27, font: 'bold 15px "Courier New", monospace', color: '#fff' },
     { text: 'NEW CAMPAIGN',     y:  0.04, font: '9px "Courier New", monospace',       color: 'rgba(255,255,255,0.4)' },
     { text: 'ENDLESS MODE',     y:  0.21, font: 'bold 10px "Courier New", monospace', color: 'rgba(255,255,255,0.14)', endless: true },
-    { text: 'ABOUT THE AUTHOR', y:  0.38, font: '9px "Courier New", monospace',       color: 'rgba(255,255,255,0.4)' },
+    { text: 'SETTINGS',         y:  0.38, font: '9px "Courier New", monospace',       color: 'rgba(255,255,255,0.4)' },
   ],
   glowBlur:   6,          // px of halo on the lit item and the portal's edge
   spaceColor: '#05030d',
@@ -2804,9 +2804,8 @@ export const TITLE_MENU = {
   items: [
     { label: 'NEW CAMPAIGN',     action: 'campaign' },
     { label: 'ENDLESS MODE',     action: 'endless', disabled: true }, // not built yet
-    { label: 'ABOUT THE AUTHOR', action: 'about' },
+    { label: 'SETTINGS',         action: 'settings' }, // src/settings.js
   ],
-  aboutUrl:      'https://roblegood.ca',
   itemFont:      '26px "Courier New", monospace',
   itemY:         30,                        // first item, px below screen centre
   itemSpacing:   60,
@@ -2815,6 +2814,62 @@ export const TITLE_MENU = {
   versionFont:   '12px "Courier New", monospace', // package.json version, bottom-right corner
   versionColor:  'rgba(255,255,255,0.25)',
   versionPad:    14,                        // px from the right and bottom edges
+  hintFont:      '13px "Courier New", monospace',
+  hintColor:     'rgba(255,255,255,0.3)',
+  hintY:         -30,                       // px from the bottom edge
+  hint:          '↑ ↓  NAVIGATE     SPACE/ENTER  SELECT',
+};
+
+// The title screen's SETTINGS (src/settings.js). Its items look like TITLE_MENU's.
+export const SETTINGS = {
+  heading:      'SETTINGS',
+  headingFont:  'bold 20px "Courier New", monospace',
+  headingColor: '#4af',
+  headingY:     -40,       // px from screen centre
+  items: [
+    { label: 'RESET CAMPAIGN', action: 'reset' },
+    { label: 'BACK',           action: 'back' },
+  ],
+  itemY:        30,
+  itemSpacing:  80,
+  hint:         '↑ ↓  NAVIGATE     SPACE/ENTER  SELECT     ESC  BACK',
+  // The line under RESET CAMPAIGN
+  resetNote:    'ERASE YOUR PROGRESS AND START OVER',
+  emptyNote:    'NOTHING TO RESET YET',
+  doneNote:     'CAMPAIGN RESET. GOOD LUCK, CAPTAIN.',
+  doneColor:    '#7fe',
+  // What the dialog says will go, whichever of these the player has
+  losses: {
+    save:     'Your saved run at level {level}, with its § {score} and all its upgrades. CONTINUE will be gone from the title screen.',
+    timeline: 'PAY IT BACKWARD (level {tier}). New campaigns will no longer start with its money or with the upgrade bay open.',
+    portal:   'DO NOT OPEN. EVER. It will be shut again, and you will have to pay to open it.',
+  },
+  choices: [ // the first is selected when it opens
+    { label: 'CANCEL',         action: 'cancel' },
+    { label: 'RESET CAMPAIGN', action: 'reset' },
+  ],
+  dialog: {
+    title:        'RESET CAMPAIGN?',
+    intro:        'This puts the campaign back to the very beginning, as if you had never played it on this browser.',
+    lossHeading:  'You will lose:',
+    warning:      "This can't be undone.",
+    width:        620,
+    pad:          36,      // px inside the panel, left and right
+    indent:       20,      // px, the list
+    font:         '15px "Courier New", monospace',
+    color:        '#cde',
+    warnColor:    '#f64',
+    lineHeight:   21,
+    gap:          14,      // px between paragraphs
+    titleFont:    'bold 26px "Courier New", monospace',
+    titleHeight:  70,
+    choiceFont:   'bold 20px "Courier New", monospace',
+    choiceY:      36,      // px from the end of the text to the first choice
+    choiceSpacing: 34,
+    choicesHeight: 100,
+    fill:         '#000',
+    dimColor:     'rgba(0,0,0,0.75)',
+  },
 };
 
 // Campaign intro (src/intro.js): captain's-log text box, then a scripted cinematic,
