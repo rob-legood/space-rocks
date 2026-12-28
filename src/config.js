@@ -3336,6 +3336,30 @@ export const TRUTH = {
     rings: 4, ringRate: 0.9, ringFrom: 170, arms: 3, swirl: 4, swell: 0.4, tremble: 4, blink: 10, burst: 60, markSize: 1.6,
     sink: 34, sinkPull: 85, sinkMax: 0.75, sinkReach: 440,       // how far the grid falls toward it
   },
+  boss: { // the false victory, then the player as the Engine against their own flights (truth-boss.js)
+    blowAt: 1.6, cheerAt: 2.4, backAt: 5.2, backTime: 1.6, backFrom: 5, // s into the false victory; how far out the pieces fly back from
+    takeTime: 1.4, title: 'You', hp: 50, grace: 1.5, downTime: 1.6,     // s, hits, s
+    accel: 420, maxSpeed: 250, drag: 0.35, body: 0.75,                  // px/s², px/s, share kept per s, × its radius to be hit
+    reload: 0.9, fan: 5, spread: 0.4, shotSpeed: 400, shotRadius: 5, shotLife: 1.5, // s, shots, rad, px/s, px, s
+    minSelves: 3, maxSelves: 4, selfLives: 4, selfGone: 1.6, selfSafe: 1.0, // s away, s it can't be hurt once back
+    selfTurn: 5, selfAim: 0.25, selfReload: 0.3, selfQuiet: 1.6, selfShotSpeed: 430, selfShotRadius: 2.5, lead: 0.5, // rad/s, rad, s, s, px/s; lead: how well they allow for movement
+    returnTime: 1.6, silence: 2.4, gloatAt: 6, leaveAt: 10, aloneY: 0.3, shipY: 0.72, // s, fractions of the arena's height
+    blink: 10,
+    canned: { step: 0.02, turn: 0.55, radius: 290, sway: 70, fireEvery: 0.3 },
+    selfPrefix: 'YOU',
+    lines: {
+      cheer:   'You did it. You DID it! It\'s over! Captain, it\'s... why is it still warm?',
+      back:    'You thought I would write an ending in which I LOSE?',
+      take:    'Every story needs a monster. Your turn.',
+      start:   'Captains! There it is! It\'s wide open! SHOOT THE HEART!', // to them, not to the player
+      down:    'You got it, Captains! It\'s coming apart! Don\'t let up!',
+      first:   '...I nearly had it that time.',
+      second:  'Tell Dobbs I... no. Never mind.',
+      last:    '...oh. It\'s me. It was me in there.',
+      silence: '...Captains? Anyone? ...Please?',
+      gloat:   'Now it is only us. This is how it ends. I wrote it a hundred years ago.',
+    },
+  },
   shell: { // it bursts with the screen, and closes piece by piece through the free-for-all
     burstTime: 0.7, firstLock: 2.2, lastLock: 0.25, returnTime: 0.9, // s; lastLock: before the end
     spread: 1.0, wobble: 0.15, wobbleSpeed: 2.2,  // × its size: how far out the pieces float
@@ -3362,7 +3386,7 @@ export const TRUTH = {
   crack:        { rays: 7, steps: 5, step: [50, 130], bend: 0.4, branch: 0.7 },
   crackShake: 8, shatterShake: 14, // px
   shards:       { cover: { width: 1200, height: 900 }, cols: 7, rows: 5, jitter: 0.7, speed: [120, 520], spin: 3, life: 1.3, flash: 0.35, shrink: 0.5, fill: 'rgba(40,6,48,0.75)' },
-  grid:         { looks: { rock: { color: 'rgba(255,70,190,0.28)', tint: 'rgba(50,0,45,0.45)' }, still: { color: 'rgba(90,170,255,0.25)', tint: 'rgba(0,18,55,0.5)' }, hole: { color: 'rgba(255,150,60,0.26)', tint: 'rgba(32,10,0,0.5)' } }, gap: 60, step: 30, wave: 0.012, speed: 1.6, amp: 16 },
+  grid:         { looks: { rock: { color: 'rgba(255,70,190,0.28)', tint: 'rgba(50,0,45,0.45)' }, still: { color: 'rgba(90,170,255,0.25)', tint: 'rgba(0,18,55,0.5)' }, hole: { color: 'rgba(255,150,60,0.26)', tint: 'rgba(32,10,0,0.5)' }, boss: { color: 'rgba(255,60,60,0.2)', tint: 'rgba(38,0,4,0.55)' } }, gap: 60, step: 30, wave: 0.012, speed: 1.6, amp: 16 },
   wire:         { size: 0.62, depth: 2.8, spin: 0.9, stolen: 0.5, stolenAlpha: 0.3, slip: 3, slipAlpha: 0.7, left: '#f36', right: '#3ef' },
   // It says the next one each time that warp begins. The last repeats.
   warpTaunts: {

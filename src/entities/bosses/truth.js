@@ -1,6 +1,7 @@
 import { TRUTH, BOSS, SHIP } from '../../config.js';
 import { Boss } from '../boss.js';
 import { withHole } from './truth-hole.js';
+import { withBossSwap } from './truth-boss.js';
 import { Ship, FLAME_SHAPE } from '../ship.js';
 import { circlesOverlap, wrappedDelta } from '../../utils/collision.js';
 import { drawAtWrappedPositions, drawPolygon, wrap } from '../../utils/canvas.js';
@@ -15,6 +16,7 @@ import { drawAtWrappedPositions, drawPolygon, wrap } from '../../utils/canvas.js
 //            in the air. Three anchors hold it there; each can only be shot from inside its ring,
 //            and cracks the screen. When the last goes, every hanging shot flies at the Engine
 //   collapse, hole  the third warp, you're the black hole: truth-hole.js
+//   fake, take, boss, alone  the false victory, and you're the boss: truth-boss.js
 //   shatter  the last crack: everyone is back in their own body
 //   open     the free-for-all: it can be hurt, and the cannon has no heat. It flies the same path
 //            every time, so the player's flights from earlier rounds, replayed alongside, still hit
@@ -30,12 +32,16 @@ const ease = (t) => { const k = clamp01(t); return k * k * (3 - 2 * k); };
 const between = ([a, b]) => a + Math.random() * (b - a);
 const turnTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
-export class TruthEngine extends withHole(Boss) {
+export class TruthEngine extends withBossSwap(withHole(Boss)) {
   constructor(x, y, opts = {}) {
     super(x, y, opts);
     this.vel      = { x: 0, y: 0 };
     this.spin     = 0;
     this.state    = 'arrive';
+    this._startAt = opts.spawn?.start ?? null; // 'boss': straight to it, with made-up flights
+    this._finale  = false; // the false victory has begun
+    this.selves   = [];    // past selves, once the player is the boss
+    this._volleys = [];
     this.warps    = opts.spawn?.warps ?? TRUTH.warps; // Level 0 can put the one being tested first
     this.round    = 1;
     this.lowMark  = null;  // the least hp it has been left with, for the HP bar
@@ -63,10 +69,10 @@ export class TruthEngine extends withHole(Boss) {
     this._rubble  = [];    // knocked off it after the rock warp
   }
 
-  get warp() { return this.warps[(this.round - 1) % this.warps.length]; }
+  get warp() { return this._finale ? 'boss' : this.warps[(this.round - 1) % this.warps.length]; }
 
   get takesShip()  { return this.warp !== 'still'; } // the player is something else for this warp
-  get gripping()   { return ['fold', 'rock', 'collapse', 'hole'].includes(this.state) || (this.state === 'shatter' && this.takesShip); }
+  get gripping()   { return ['fold', 'rock', 'collapse', 'hole', 'take', 'boss'].includes(this.state) || (this.state === 'alone' && !this._returned) || (this.state === 'shatter' && this.takesShip); }
   get freeFire()   { return this.state === 'open' || this.state === 'still'; } // the game skips weapon heat
   get vulnerable() { return super.vulnerable && this.state === 'open'; }
   get cracksNeeded() { return TRUTH.cracks[Math.min(this.round, TRUTH.cracks.length) - 1]; }
@@ -89,10 +95,17 @@ export class TruthEngine extends withHole(Boss) {
     if (opts.force && this.state === 'rock' && this.thief) this._crush();
     if (opts.force && this.state === 'still' && this.anchors.length) this._breakAnchor(this.anchors[0]);
     if (opts.force && this.state === 'hole') this._smash({ pos: { ...this.pos } });
+    if (opts.force && this.state === 'boss') { const s = this.selves.find(o => o.lives > 0); if (s) this._killSelf(s); }
     if (!this.vulnerable) return { dead: false, blocked: true };
     this._dealt += damage;
     if (this.round < TRUTH.rounds) damage = Math.max(0, Math.min(damage, this.hp - this.maxHp * TRUTH.floor));
     return super.hit(damage, opts);
+  }
+
+  // Out of hp isn't the end of it.
+  _startDying() {
+    if (this._finale) super._startDying();
+    else this._startFake();
   }
 
   onHit() {
@@ -122,6 +135,8 @@ export class TruthEngine extends withHole(Boss) {
   // How far piece n is from its place: 0 locked … 1 adrift.
   _adrift(n) {
     if (this.dying) return 1;
+    const finale = this._finaleAdrift(n);
+    if (finale !== null) return finale;
     if (this.state === 'shatter') return 1 - Math.pow(1 - clamp01(this._t / TRUTH.shell.burstTime), 3);
     if (this.state === 'open') return ease((this._lockAt(n) - this._t) / TRUTH.shell.returnTime);
     return 0;
@@ -153,7 +168,10 @@ export class TruthEngine extends withHole(Boss) {
     this._from ??= { ...this.pos };
     const k = ease(this._t / TRUTH.arriveTime);
     this.pos = mix(this._from, c, k);
-    if (this._t >= TRUTH.arriveTime + TRUTH.arriveRest && ctx.target) this._startWarp(bounds, ctx);
+    if (this._t >= TRUTH.arriveTime + TRUTH.arriveRest && ctx.target) {
+      if (this._startAt === 'boss') this._startTake(ctx);
+      else this._startWarp(bounds, ctx);
+    }
   }
 
   _startWarp(bounds, ctx) {
@@ -541,10 +559,15 @@ export class TruthEngine extends withHole(Boss) {
       this.maxHp = Math.max(TRUTH.minHp, Math.round(this._dealt * TRUTH.hpPerDamage));
       this.hp = this.maxHp * this._ripFrom.frac;
     }
-    this.ghosts.push({ rec: this._rec, shots: this._fired, i: 0, next: 0, alive: false, last: { ...this.pos }, color: TRUTH.ghostColors[(this.round - 1) % TRUTH.ghostColors.length] });
+    this._keepRun();
     this.round++;
     this.emit({ type: 'sfx', name: 'implode' });
     this._go('rip');
+  }
+
+  // This free-for-all's flight joins the others.
+  _keepRun() {
+    this.ghosts.push({ rec: this._rec, shots: this._fired, i: 0, next: 0, alive: false, last: { ...this.pos }, color: TRUTH.ghostColors[(this.round - 1) % TRUTH.ghostColors.length] });
   }
 
   _rip(dt, bounds, ctx) {
@@ -561,7 +584,9 @@ export class TruthEngine extends withHole(Boss) {
     if (this.state === 'fold')   return ease(this._t / TRUTH.foldTime);
     if (this.state === 'freeze') return ease(this._t / TRUTH.still.freezeTime);
     if (this.state === 'collapse') return ease(this._t / TRUTH.hole.collapseTime);
-    return this.state === 'rock' || this.state === 'still' || this.state === 'hole' ? 1 : 0;
+    if (this.state === 'take')  return ease(this._t / TRUTH.boss.takeTime);
+    if (this.state === 'alone') return 1 - ease(this._t / TRUTH.boss.returnTime);
+    return ['rock', 'still', 'hole', 'boss'].includes(this.state) ? 1 : 0;
   }
 
   // The other reality: a rippling grid under everything.
@@ -637,6 +662,7 @@ export class TruthEngine extends withHole(Boss) {
     }
     if (this.state === 'still' && !this.dying) this._drawStill(ctx, bounds);
     if (this.state === 'collapse' || this.state === 'hole') this._drawHole(ctx, bounds);
+    if (this.state === 'boss') this._drawBossFight(ctx, bounds);
     ctx.strokeStyle = TRUTH.still.color;
     for (const h of this._homing) {
       const k = clamp01(h.t / h.time), tail = mix(h.from, h.pos, k);
@@ -771,11 +797,12 @@ export class TruthEngine extends withHole(Boss) {
   drawBody(ctx, x, y) {
     const W = TRUTH.wire;
     let scale = this.radius;
+    if (this._hidden || (this.state === 'boss' && this._down > 0 && Math.floor(this._down * 10) % 2)) return;
     if (this.state === 'fold') scale *= 1 - (1 - W.stolen) * ease(this._t / TRUTH.foldTime);
     if (this.state === 'rock') { if (!this.thief) return; scale *= W.stolen; }
     if (this.state === 'shatter' && this.warp === 'rock') scale *= W.stolen + (1 - W.stolen) * ease(this._t / TRUTH.shatterTime);
     if (this.state === 'open' && this.warp === 'hole') this._drawSinking(ctx, x, y, scale);
-    if (this.state === 'open' || this.state === 'shatter' || this.dying) this._drawHeart(ctx, x, y, scale);
+    if (['open', 'shatter', 'fake', 'boss'].includes(this.state) || this.dying) this._drawHeart(ctx, x, y, scale);
     const v = this._wire(scale);
     const alpha = ctx.globalAlpha * (this.state === 'rock' ? W.stolenAlpha : 1);
     const copies = this.hitFlash > 0 && this.state !== 'open' ? [[0, BOSS.hitFlashColor, 1]] : [[-W.slip, W.left, W.slipAlpha], [W.slip, W.right, W.slipAlpha], [0, this.color, 1]];
@@ -796,11 +823,12 @@ export class TruthEngine extends withHole(Boss) {
     const since = this.state === 'open' ? this._t - this._lockAt(n) : -1;
     const lit = since >= 0 && since < S.lockFlash;
     ctx.save();
-    ctx.globalAlpha *= 1 - (1 - S.looseAlpha) * far;
+    const loose = Math.min(1, far); // further out than adrift only as it flies back together
+    ctx.globalAlpha *= 1 - (1 - S.looseAlpha) * loose;
     if (lit) { ctx.strokeStyle = S.lockColor; ctx.lineWidth = S.lockWidth; }
     ctx.beginPath();
     for (const b of [1, 2, 4, 8]) {
-      const q = v[c ^ b], k = 0.5 - S.shy * far;
+      const q = v[c ^ b], k = 0.5 - S.shy * loose;
       ctx.moveTo(ox + p.x, oy + p.y);
       ctx.lineTo(ox + p.x + (q.x - p.x) * k, oy + p.y + (q.y - p.y) * k);
     }

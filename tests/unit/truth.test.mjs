@@ -232,3 +232,41 @@ test('Truth Engine: a black hole that swallows too much costs a life; it empties
   w.step(TRUTH.hole.reformTime + 0.1);
   assert.ok(boss.hole.dead <= 0 && boss.hole.fed === 0);
 });
+
+test('Truth Engine: beaten, it only pretends; then the player is it, against their own flights', () => {
+  const w = world(), { boss } = w;
+  for (let n = 1; n < TRUTH.rounds; n++) { w.breakOut(); w.step(3); w.until('rip'); }
+  w.breakOut();
+  w.fired = true; w.step(1); w.fired = false;
+  boss.hit(1000);
+  assert.equal(boss.state, 'fake');
+  assert.equal(boss.dying, false);
+  w.until('boss');
+  assert.equal(boss.selves.length, TRUTH.rounds);
+  assert.equal(boss.title, TRUTH.boss.title);
+  assert.equal(w.ship.drawScale, 0);
+  assert.equal(boss.hit(5).blocked, true);
+  const [s] = boss.selves;
+  w.step(1);
+  assert.deepEqual([s.pos.x, s.pos.y], [w.ship.pos.x === boss.pos.x ? s.rec[0].x : NaN, s.rec[0].y], 'along the flight as it was flown');
+});
+
+test("Truth Engine: you're the boss: an empty bar costs a life, and the last self gone leaves you alone", () => {
+  const w = world({ start: 'boss' }), { boss } = w, B = TRUTH.boss;
+  w.until('boss');
+  assert.equal(boss.selves.length, B.minSelves);
+  w.step(B.grace + 0.1);
+  boss.hp = 1;
+  boss._shots2.push({ pos: { ...boss.pos }, vel: { x: 0, y: 0 }, radius: 2, age: 0 });
+  w.step(1 / 60);
+  assert.equal(w.events.filter(e => e.type === 'loseLife').length, 1);
+  w.step(B.downTime + 0.1);
+  assert.equal(boss.hp, boss.maxHp);
+  for (let i = 0; i < B.minSelves * B.selfLives; i++) { assert.equal(boss.state, 'boss'); boss.hit(1, { force: true }); w.step(1 / 60); }
+  assert.equal(boss.state, 'alone');
+  w.step(B.returnTime + 0.1);
+  assert.equal(w.ship.drawScale, 1);
+  assert.equal(boss.gripping, false);
+  w.step(B.leaveAt);
+  assert.ok(boss.finished && boss.peaceful);
+});
