@@ -1,4 +1,4 @@
-import { TRUTH, SHIP, BOSS } from '../../config.js';
+import { TRUTH, TRUTH_FINALE as F, SHIP, BOSS } from '../../config.js';
 import { circlesOverlap, wrappedDelta } from '../../utils/collision.js';
 import { drawAtWrappedPositions, wrap } from '../../utils/canvas.js';
 
@@ -9,8 +9,8 @@ import { drawAtWrappedPositions, wrap } from '../../utils/canvas.js';
 //          are the player's own earlier flights, along the same routes and firing when the player
 //          fired, but aimed at the player. They fly to the end of the recording and back again.
 //          Each comes back until its lives are gone. An empty bar costs the player a life
-//   alone  the last of them is gone. The player has the ship back. (The Queen and the lost
-//          captains belong here; until they're built, the Engine leaves and the exit opens.)
+//   alone  the last of them is gone. The player has the ship back, and the Engine tells them
+//          what it is. Then the finale: truth-finale.js
 const TAU = Math.PI * 2;
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const ease = (t) => { const k = clamp01(t); return k * k * (3 - 2 * k); };
@@ -120,7 +120,7 @@ export const withBossSwap = (Base) => class extends Base {
       ctx.target.vel = { x: 0, y: 0 };
       ctx.target.angle = this._heading;
     }
-    if (!this.selves.some(s => s.lives > 0)) this._startAlone(bounds, ctx);
+    if (!this.selves.some(s => s.lives > 0)) this._startAlone();
   }
 
   _flyBoss(dt, bounds, { controls = {}, firing = false }) {
@@ -220,12 +220,12 @@ export const withBossSwap = (Base) => class extends Base {
 
   // --- alone ---
 
-  _startAlone(bounds) {
+  _startAlone() {
     this._volleys = [];
     this._shots2  = [];
     this._beats   = 0;
     this._from    = { ...this.pos };
-    this.title    = this._title;
+    this.title    = this._title ?? this.title;
     this.hp       = this.maxHp;
     this._go('alone');
   }
@@ -241,14 +241,9 @@ export const withBossSwap = (Base) => class extends Base {
       target.drawScale = k;
       if (k >= 1) { target.drawScale = 1; this._returned = true; this.emit({ type: 'protectShip', time: TRUTH.open.grace }); }
     }
-    const beats = [[B.silence, () => this._bossSay('silence')], [B.gloatAt, () => this.emit({ type: 'taunt', text: B.lines.gloat })]];
-    while (this._beats < beats.length && t >= beats[this._beats][0]) beats[this._beats++][1]();
-    if (t < B.leaveAt) return;
-    // The end of the prototype.
-    const { minCoins, maxCoins, minPlatinum, maxPlatinum, minDilithium, maxDilithium } = this;
-    this.emit({ type: 'loot', at: { ...this.pos }, loot: { minCoins, maxCoins, minPlatinum, maxPlatinum, minDilithium, maxDilithium } });
-    this.peaceful = this.freed = this.dying = true;
-    this.deathTimer = 0;
+    // Then truth-finale.js takes over.
+    const [silence, ...toy] = F.gloat;
+    this._run([[silence, () => this._bossSay('silence')], ...toy.slice(0, F.lines.toy.length).map((at, i) => [at, () => this._speak(F.lines.toy[i])]), [F.reformAt, () => this._startReform(bounds)]]);
   }
 
   // --- drawing ---

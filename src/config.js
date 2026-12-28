@@ -3343,7 +3343,7 @@ export const TRUTH = {
     reload: 0.9, fan: 5, spread: 0.4, shotSpeed: 400, shotRadius: 5, shotLife: 1.5, // s, shots, rad, px/s, px, s
     minSelves: 3, maxSelves: 4, selfLives: 4, selfGone: 1.6, selfSafe: 1.0, // s away, s it can't be hurt once back
     selfTurn: 5, selfAim: 0.25, selfReload: 0.3, selfQuiet: 1.6, selfShotSpeed: 430, selfShotRadius: 2.5, lead: 0.5, // rad/s, rad, s, s, px/s; lead: how well they allow for movement
-    returnTime: 1.6, silence: 2.4, gloatAt: 6, leaveAt: 10, aloneY: 0.3, shipY: 0.72, // s, fractions of the arena's height
+    returnTime: 1.6, aloneY: 0.3, shipY: 0.72, // s, fractions of the arena's height
     blink: 10,
     canned: { step: 0.02, turn: 0.55, radius: 290, sway: 70, fireEvery: 0.3 },
     selfPrefix: 'YOU',
@@ -3357,7 +3357,6 @@ export const TRUTH = {
       second:  'Tell Dobbs I... no. Never mind.',
       last:    '...oh. It\'s me. It was me in there.',
       silence: '...Captains? Anyone? ...Please?',
-      gloat:   'Now it is only us. This is how it ends. I wrote it a hundred years ago.',
     },
   },
   shell: { // it bursts with the screen, and closes piece by piece through the free-for-all
@@ -3413,5 +3412,124 @@ export const TRUTH = {
     open1: 'You broke its reality, so you broke IT! Shoot the HEART before the shell closes!',
     open2: 'There\'s another you out there! That\'s you from BEFORE! Fire together!',
     open3: 'THREE of you! Give it everything! All of everything!',
+  },
+};
+
+// How the Truth Engine's fight ends (src/entities/bosses/truth-finale.js). Nothing in it can kill the player.
+export const TRUTH_FINALE = {
+  gloat: [3, 7.5, 12.5, 18],   // s alone: Dobbs, then the Engine's lines
+  reformAt: 24,                 // s alone before it brings them back
+  voice: { min: 2.6, perLetter: 0.06 }, // s a line stays up before the next one
+  foes: { // every boss the player killed. at: fractions of the arena; long: a hull, not a ball
+    first: 4, formTime: 1.6, slip: 130, alpha: 0.85,  // s before the first one, s to form, px
+    turnTime: 1.8, attackAfter: 5.5, countAt: 5, turn: 1.4, // s once formed: to turn half round, and before it attacks; s after the last begins; rad/s in the fight
+    drift: 14, hp: 24, dieTime: 0.9, blastEvery: 0.13, blast: 34, lastBlast: 80, moveEvery: 1.5, busyEvery: 0.7,
+    // In the order they were met. Each has the stage, and its theme, for `stage` s (whole bars of it).
+    list: [
+      { kind: 'wrangler',   at: [0.12, 0.22], size: 56,  color: '#fcc9a8', stage: 8,   music: 'bossWrangler',         says: 'The first one. You were so proud of yourself.', last: 'Good ridin\', partner.' },
+      { kind: 'hollow',     at: [0.88, 0.52], size: 66,  color: '#d5e2cf', stage: 8.6, music: 'bossHollow',           says: 'This one was only hungry.', last: '...full. Finally.' },
+      { kind: 'tug',        at: [0.12, 0.54], size: 66,  color: '#d9ccf7', stage: 8,   music: 'bossTugHaul',          says: 'This one was only doing its job. You shot it anyway.', last: '...slack... in the line...' },
+      { kind: 'officer',    at: [0.88, 0.27], size: 110, color: '#cfe6d8', stage: 9.6, music: 'bossOfficer',          says: 'I gave you a villain in a SUIT. You are welcome.', last: 'Per my LAST email-', long: true },
+      { kind: 'inquisitor', at: [0.30, 0.20], size: 84,  color: '#f3c6e6', stage: 8,   music: 'bossInquisitorChoir3', says: 'She prayed to me every day. I never wrote back.', last: 'The choir is... out of tune.' },
+      { kind: 'maxim',      at: [0.22, 0.84], size: 170, color: '#cfd8f2', stage: 10,  music: 'bossMaximMarch',       says: 'And the admiral. I even let him think he was winning.', last: 'This is a TACTICAL-', long: true },
+    ],
+    architect: { kind: 'architect', at: [0.76, 0.76], size: 130, color: '#bfeee0', last: 'I never DREW this.', hp: 50, fallTime: 14, slide: 1.3, whenLeft: 2, shake: 12 },
+  },
+  moves: {
+    whip:  { time: 0.9, swing: 95, speed: 430, radius: 17, rock: '#ccc' },
+    maw:   { time: 1.7, pull: 260, reach: 520, chunks: 5, spread: 0.9, speed: 330, radius: 8 },
+    field: { time: 2.2, flip: 1.3, pull: 230, push: 520, reach: 420, rings: 4 },
+    beam:  { time: 1.8, slow: 0.25, every: 0.7, color: '#6f8', text: '-§0' }, // slow: share of its speed the ship keeps per s
+    toll:  { time: 1.8, speed: 420, color: '#f6c', shove: 260 },
+    order: { time: 1.6, lines: ['BROADSIDE!', 'PINCER! NOW!', 'RAM THEM!', '...ANYONE?', 'THAT WAS AN ORDER!'] },
+    guns:  { time: 0.9, shots: 3, spread: 0.5, speed: 380, radius: 7 },
+    shotColor: '#fdd', shotLife: 2.6, shove: 300, shipRadius: 12, shake: 5, sparks: 10,
+  },
+  queen: {
+    // He thinks he has reformed her too. s after her hole opens: she looks at the player, is told to
+    // attack, doesn't, and looks at him instead. The others stop to watch from orderAt on.
+    holeTime: 2, eyeAt: 2.5, eyeTime: 0.6, dobbsAt: 3.2, orderAt: 7.5, blinkAt: 11, againAt: 12, neverAt: 16, turnAt: 20.5, turnTime: 2.2, whatAt: 22.5, shutAt: 25.5, goAt: 26.2,
+    blinkTime: 0.5, music: 'bossQueen', hushMusic: 'silence',
+    reachAt: 0.6, reachTime: 0.45, pleaAt: 6, retreatTime: 1.1, // s into the fight
+    at: [0.67, 0.10], scale: 1.7, tug: 13, tugRate: 5, // px the Engine is dragged about, rad/s
+    firstTear: 10.5, tearSpeed: 4.5, tearOut: 9,       // s; × its size per s, and where a torn piece is gone
+  },
+  fleet: {
+    originalAt: 16, chenAt: 21.5, lopezAt: 26, fallAt: 29, allHere: 76, namesAt: [35, 41, 47, 53], // s into the fight; fallAt: they start winning
+    firstFall: 4, fallGap: 5.5,                          // s after fallAt before one can go down, and between them, however hard they're hit
+    waves: [{ at: 32, count: 10, over: 6 }, { at: 40, count: 40, over: 9 }, { at: 51, count: 250, over: 15 }],
+    holes: [[0.06, 0.40], [0.94, 0.74], [0.05, 0.10], [0.94, 0.08], [0.06, 0.72]], holesFrom: 32, holeEvery: 4, holeScale: 0.9,
+    fallTime: 6.5, focus: 0.65,                          // s for the fleet to bring one down; share of it on that one
+    colors: ['#5f8', '#fd4', '#f8c', '#8af', '#6ef', '#fa3', '#c9f'], // no white: that one is the player
+    accel: 3.2, maxSpeed: [190, 330], turn: 6, orbit: [80, 210], orbitSpeed: [0.3, 0.9],
+    reload: [0.7, 1.7], shotSpeed: 620, maxShots: 260, sparkChance: 0.25, gunEvery: 0.11,
+    chen: { color: '#f86', dash: 760, wind: 0.5, dashTime: 0.7, damage: 1 },
+    lopez: { color: '#6ef', orbit: 175, orbitSpeed: 2.4 },
+    original: { color: '#fa3', wing: [-46, 34], reload: 0.28 },
+    watchSpeed: 230, tagTime: 2.4, tags: 60, tagFont: '13px monospace',
+    eraseAt: 60, eraseSpeed: 620,
+  },
+  player: { // drawn over the crowd, so they can find themself in it
+    fadeIn: 1.5, crowdAlpha: 0.65, width: 3.5, scale: 1.25, fill: '#000', color: '#fff', // s; the captains' alpha
+    glow: 58, glowColor: '255,255,255', glowAlpha: 0.5, pulse: 0.12, pulseRate: 1.2,     // px, rgb
+  },
+  heart: { // the shell is off
+    stripTime: 2.6, runTime: 17, hitPower: 0.006, sliver: 0.03, radius: 38, scale: 0.85, // hitPower: share of its hp a player's hit takes
+    dart: { x: 250, y: 170, xRate: 1.9, yRate: 2.7 }, stopTime: 2.4,
+  },
+  plead: { // the ceasefire
+    at: [0.5, 0.44], ring: 215, ringGap: 27, perShip: 25, // px; the captains' circle round it
+    talkAt: 4.5, armAt: 12, nudgeAt: 12, slow: 0.3, flight: 1.5, shrink: 0.6, tremble: 2, // s before the last shot counts. Time slows to `slow`, or further so that it takes `flight` s to land
+    letters: [13, 44], rest: [1.6, 0.4],                 // letters per s and s between lines, the first and the last
+    font: '600 25px monospace', color: '#fe8', textY: 0.62, nudgeEvery: 14,
+  },
+  boom: {
+    fire: { radius: 620, time: 3.4, color: '255,200,90' }, streaks: { count: 260, speed: [220, 1250], length: 0.07, time: 3.6, colors: ['#fff', '#fe8', '#fa4', '#f64'] },
+    time: 11, blasts: 170, over: 5.5, spread: 560, size: [40, 130], shake: 20, shakes: 2.8,
+    rings: [{ at: 0, speed: 900 }, { at: 0.25, speed: 620 }, { at: 0.7, speed: 420 }], ringColor: '#fe8',
+    flash: 0.9, push: 330, cheerAt: 3, cheerSpeed: 210, cheerTurn: 4, flareEvery: 0.09,
+  },
+  recording: { reach: 34, size: 13, spin: 0.7, blink: 2.2, color: '#fe8', hintAt: 3.5, drift: 5, letters: 9, yoursAt: [1.8, 6.5], /* s after it ends */ prefix: 'RECORDING 0001',
+               homeAt: 21, homeOver: 6, endAt: 29, font: '600 24px monospace' },
+  text: { font: '600 19px monospace', life: 2.2, rise: 16, color: '#fff' },
+  music: { queen: 'bossQueenClaw', fleet: 'bossOriginalTurn', heart: 'bossArchitectFall', plead: 'silence', boom: 'bossQueenFree', recording: 'bossOriginalEnd' },
+  names: ['Abara', 'Osei', 'Novak', 'Reyes', 'Okafor', 'Lindqvist', 'Tanaka', 'Haddad', 'Moreau', 'Singh', 'Kowalski', 'Mbeki', 'Ferreira', 'Yilmaz', 'Park', 'O\'Dell',
+          'Castellanos', 'Ibsen', 'Nakamura', 'Achebe', 'Volkov', 'Tran', 'Whitlock', 'Bianchi', 'Farouk', 'Sato', 'Larsen', 'Mensah', 'Petrov', 'Quispe', 'Hale', 'Dubois'],
+  prefixes: { dobbs: 'ENSIGN DOBBS', original: 'THE ORIGINAL', chen: 'CAPTAIN CHEN', lopez: 'CAPTAIN LOPEZ', fake: 'YOU?' },
+  lines: {
+    toy:      ['You thought you were winning. I was PLAYING.', 'I have done this for eons. Everything you kill, I can reform.',
+               'It is time to end you now. Another will come. The cycle will continue.'],
+    reform:   'Say hello to everyone you ever killed.',
+    count:    'Captain... that\'s everybody. That\'s EVERYBODY.',
+    again:    'Again. See?',
+    unkilled: 'That should have killed you! Why didn\'t that kill you? Never mind! DON\'T ASK!',
+    hole:     'There\'s a hole opening! The last time one of those opened it had TEETH!',
+    her:      'And the QUEEN. The hungriest thing I ever wrote.',
+    attack:   'Your Majesty. Kill the captain.',
+    again2:   '...I said KILL the captain.',
+    never:    'Captain... we never KILLED the Queen. That\'s not one of his. That\'s HER.',
+    what:     '...what are you looking at?',
+    grab:     'She\'s got HIM! She\'s got HIM, Captain!',
+    order:    'Your Majesty, this is the captain. Let go. That\'s an order.',
+    ignored:  'That wasn\'t you. She KNOWS that wasn\'t you!',
+    covering: 'Covering you, Captain.',
+    chen:     'Head down. Straight at it.',
+    lopez:    'I\'ll go round.',
+    names:    ['That\'s Chen. That\'s LOPEZ. Captain, they\'re coming OUT!', 'Abara! Osei! Novak! Reyes!', 'Okafor, Lindqvist, Tanaka, Haddad, Moreau...',
+               'SinghKowalskiMbekiFerreira- slow DOWN!', 'I can\'t read them all! There\'s HUNDREDS of them!', 'HELLO, CAPTAINS! HELLO! HELLO!'],
+    erase:    'You are ERASED. You are ALL erased!',
+    unwritten: '...I did not write this.',
+    wedid:    'No. We did.',
+    bow:      'That\'s the ARCHITECT! He\'s brought the front half!',
+    strip:    'The shell\'s OFF! Everyone! EVERYONE! THE HEART!',
+    heart:    'STOP. Do you know how LONG I have been-',
+    waiting:  '...they\'ve all stopped. Captain, I think they\'re waiting for you.',
+    nudge:    'Whenever you\'re ready, Captain.',
+    plead:    ['Wait.', 'I can write you a better ending.', 'You could be an admiral.', 'You could be HAPPY.', 'I can bring them back. All of them. You liked them.', 'I can take out the asteroids. You HATE the asteroids.', 'Please. I only ever wanted to see how it ends.'],
+    cut:      'Wait. Wait, I haven\'t finished the sen',
+    cheer:    'YOU GOT HIM! THEY\'RE CHEERING! THEY\'RE ALL... I\'m not crying, YOU\'RE crying!',
+    blinking: 'Captain? There\'s something still out there. It\'s small. It\'s... blinking.',
+    yours:    ['...Captain? That\'s your voice.', 'That\'s the first one. That\'s YOU. Before any of this.'],
+    home:     'Take it home, Captain.',
   },
 };

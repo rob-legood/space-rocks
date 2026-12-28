@@ -178,8 +178,18 @@ The Mirror, the two heals, the hunt, the turn and the ending are built (LEVELS.m
   - *Backwards:* old shots fly back to your gun. Stand so they pass through it.
 - **Free-for-all, to solve:** the Engine must fly the same path each time or the replays miss (it must still move). Dying in one means that past self dies there too. Mark the lowest point of its health bar each round, so a refill still shows progress. Fix the number of rounds, and size its health from the first one, so weak shooting or few upgrades can't stall the fight.
 - **Ending:** false victory. It reforms and erases the past selves, since it made those realities. The Queen tears the holes open, and every captain lost in a century of printing comes through: those really happened, so it can't unwrite them. The Original first, returning his L40 line ("Cover me, Captain"). The player stays in control and fires the last shot.
+- **The finale, built 2026-12-28, not yet judged** (`truth-finale.js`; Level 0 starts there). Chaos and fun: the payoff, and the player can't die in it.
+  1. Alone. The Engine says it has been toying with you: it has done this for eons, all you kill it can reform, and after you another will come and the cycle will go on.
+  2. It reforms the bosses you killed one at a time (Wrangler, Hollow, Tug, Officer, Inquisitor, Maxim), each to its own theme and with a line from the Engine. Each attacks while the next forms. The Architect comes late in the battle.
+  3. The Queen is last, but you never killed her, so she isn't its copy. Told to attack, she only watches; then she looks at the Engine, and tears its shell open. It gives her orders in your voice; she ignores them.
+  4. The Original comes out first ("Covering you, Captain."), then Chen, Lopez and more and more captains, with Dobbs reading names until he can't keep up. They take the bosses apart, and you can help. The Engine can't erase them: they really happened.
+  5. The last boss falls, the shell comes off, and every ship turns on the heart.
+  6. Everyone stops. It bargains, faster and faster. The last shot is the player's, and cuts it off mid-word.
+  7. One small thing is left in the wreck. Fly over it: it's a recording, and it plays the game's first line (`INTRO_TEXT`) in the player's own voice.
+  - **Decided:** ships lost in the player's own campaign aren't counted. The heart is the Engine's own; the player rescues themself rather than shooting themself.
+  - **Still to do for L50:** show `ENDGAME_TEXT` after it (Dr. Penn and the name; it isn't shown anywhere yet), give the Engine its own music, and move the fight into L50.
 - **Look:** a turning 3D wireframe that folds through itself, in a game where all else is flat.
-- **Prototype built** (Level 0, `truthDraft`, `src/entities/bosses/truth.js`): You're the Rock, then the free-for-all with stacking selves, Time Is Yours, and You're the Black Hole, one a round, then the false victory and You're the Boss. The Queen and the captains aren't built: when the last past self is gone, the Engine just leaves (`_alone` in `truth-boss.js`). Play it, then decide. Losing the last piece of rock costs a life.
+- **Prototype built** (Level 0, `truthDraft`, `src/entities/bosses/truth.js`): You're the Rock, then the free-for-all with stacking selves, Time Is Yours, and You're the Black Hole, one a round, then the false victory and You're the Boss. Then the finale above. Losing the last piece of rock costs a life.
 - **Verdict, 2026-12-27:** "serious legs". The rock warp is fun; more warps wanted.
 - **More warps, not built:**
   - *Inside Out:* space is solid and the rocks are holes in it. The ship can only be inside a rock, and crosses when two drift into each other. Crack: lure the Engine, which hunts through the same holes, into one as it closes. **Set aside 2026-12-27:** too hard to navigate with a ship that drifts and can't stop.

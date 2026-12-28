@@ -2,6 +2,7 @@ import { TRUTH, BOSS, SHIP } from '../../config.js';
 import { Boss } from '../boss.js';
 import { withHole } from './truth-hole.js';
 import { withBossSwap } from './truth-boss.js';
+import { withFinale } from './truth-finale.js';
 import { Ship, FLAME_SHAPE } from '../ship.js';
 import { circlesOverlap, wrappedDelta } from '../../utils/collision.js';
 import { drawAtWrappedPositions, drawPolygon, wrap } from '../../utils/canvas.js';
@@ -17,6 +18,7 @@ import { drawAtWrappedPositions, drawPolygon, wrap } from '../../utils/canvas.js
 //            and cracks the screen. When the last goes, every hanging shot flies at the Engine
 //   collapse, hole  the third warp, you're the black hole: truth-hole.js
 //   fake, take, boss, alone  the false victory, and you're the boss: truth-boss.js
+//   reform, battle, heart, plead, boom, wreck, replay  how it ends: truth-finale.js
 //   shatter  the last crack: everyone is back in their own body
 //   open     the free-for-all: it can be hurt, and the cannon has no heat. It flies the same path
 //            every time, so the player's flights from earlier rounds, replayed alongside, still hit
@@ -32,13 +34,13 @@ const ease = (t) => { const k = clamp01(t); return k * k * (3 - 2 * k); };
 const between = ([a, b]) => a + Math.random() * (b - a);
 const turnTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
-export class TruthEngine extends withBossSwap(withHole(Boss)) {
+class Engine extends withBossSwap(withHole(Boss)) {
   constructor(x, y, opts = {}) {
     super(x, y, opts);
     this.vel      = { x: 0, y: 0 };
     this.spin     = 0;
     this.state    = 'arrive';
-    this._startAt = opts.spawn?.start ?? null; // 'boss': straight to it, with made-up flights
+    this._startAt = opts.spawn?.start ?? null; // 'boss' or 'finale': straight to it
     this._finale  = false; // the false victory has begun
     this.selves   = [];    // past selves, once the player is the boss
     this._volleys = [];
@@ -170,6 +172,7 @@ export class TruthEngine extends withBossSwap(withHole(Boss)) {
     this.pos = mix(this._from, c, k);
     if (this._t >= TRUTH.arriveTime + TRUTH.arriveRest && ctx.target) {
       if (this._startAt === 'boss') this._startTake(ctx);
+      else if (this._startAt === 'finale') { this._finale = true; this._startAlone(); }
       else this._startWarp(bounds, ctx);
     }
   }
@@ -493,7 +496,7 @@ export class TruthEngine extends withBossSwap(withHole(Boss)) {
   _break(at) {
     this._gone   = Math.min(TRUTH.shell.maxGone, TRUTH.shell.gonePerRound * (this.round - 1));
     this._locked = 0;
-    this._shards  = shards(at, TRUTH.shards);
+    this._burstScreen(at);
     this.cracks   = [];
     this.emit({ type: 'sfx', name: 'shellBreak' });
     this.emit({ type: 'sfx', name: 'lastLight' });
@@ -759,6 +762,8 @@ export class TruthEngine extends withBossSwap(withHole(Boss)) {
     ctx.restore();
   }
 
+  _burstScreen(at) { this._shards = shards(at, TRUTH.shards); }
+
   _drawShards(ctx, bounds) {
     const S = TRUTH.shards;
     if (!this._shards.length) return;
@@ -865,6 +870,9 @@ export class TruthEngine extends withBossSwap(withHole(Boss)) {
     ctx.restore();
   }
 }
+
+// How it ends goes round all of the above.
+export class TruthEngine extends withFinale(Engine) {}
 
 const SQUARE = [0, 1, 2, 3].map(i => ({ x: Math.cos(i * Math.PI / 2), y: Math.sin(i * Math.PI / 2) }));
 const TESSERACT = Array.from({ length: 16 }, (_, i) => [1, 2, 4, 8].map(b => (i & b ? 1 : -1)));

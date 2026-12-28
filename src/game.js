@@ -301,6 +301,7 @@ export class Game extends withStation(withRewind(withSettings(withSave(withTimel
   // ship, so there's no warping out, unless that was the last life.
   _killShip({ gripped = false } = {}) {
     if (this._shipGripped() && !gripped) return;
+    if (this._bosses.some(b => b.sparesShip)) return; // the end of the Truth Engine's fight
     stopThrust();
     stopSalvageHum();
     this._wasThrusting = false;

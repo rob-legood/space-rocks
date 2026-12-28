@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TruthEngine } from '../../src/entities/bosses/truth.js';
-import { TRUTH } from '../../src/config.js';
+import { TRUTH, TRUTH_FINALE as F } from '../../src/config.js';
 
 const bounds = { width: 1200, height: 900 };
 
@@ -10,16 +10,16 @@ function world(spawn = {}) {
   const boss = new TruthEngine(600, 300, { name: 'truthDraft', hp: 72, size: 75, spawn });
   boss.warpTimer = 0;
   const ship = { pos: { x: 200, y: 700 }, vel: { x: 0, y: 0 }, angle: 0, drawScale: 1, thrusting: false };
-  const w = { boss, ship, target: ship, events: [], controls: {}, firing: false, fired: false };
+  const w = { boss, ship, target: ship, events: [], bullets: [], controls: {}, firing: false, fired: false };
   w.step = (seconds, dt = 1 / 60) => {
     for (let t = 0; t < seconds - 1e-9; t += dt) {
-      boss.update(dt, bounds, { target: w.target, controls: w.controls, firing: w.firing, fired: w.fired, enemyBullets: [] });
+      boss.update(dt, bounds, { target: w.target, controls: w.controls, firing: w.firing, fired: w.fired, bullets: w.bullets, enemyBullets: [] });
       w.events.push(...boss.takeEvents());
       boss.takeShots();
     }
   };
   w.until = (state) => {
-    for (let i = 0; i < 4000 && boss.state !== state; i++) w.step(1 / 60);
+    for (let i = 0; i < 9000 && boss.state !== state; i++) w.step(1 / 60);
     assert.equal(boss.state, state);
   };
   // Crush ships until reality breaks, then wait for the free-for-all.
@@ -267,6 +267,99 @@ test("Truth Engine: you're the boss: an empty bar costs a life, and the last sel
   w.step(B.returnTime + 0.1);
   assert.equal(w.ship.drawScale, 1);
   assert.equal(boss.gripping, false);
-  w.step(B.leaveAt);
+  w.until('reform');
+});
+
+// The finale, with a stand-in for the player's bullets.
+function finale() {
+  const w = world({ start: 'finale' });
+  w.ship.angle = -Math.PI / 2;
+  w.shoot = (at, vel = { x: 0, y: -520 }) => {
+    const b = { pos: { ...at }, vel, radius: 2, dead: false, damage: 1, distanceTraveled: 0 };
+    w.bullets.push(b);
+    return b;
+  };
+  return w;
+}
+
+test('Truth Engine finale: every boss comes back, and one killed too soon comes back again', () => {
+  const w = finale(), { boss } = w;
+  w.until('reform');
+  assert.equal(boss.sparesShip, true);
+  assert.equal(boss.gripping, false);
+  const [first, second] = boss.foes;
+  w.step(second.at + F.foes.formTime / 2);
+  assert.deepEqual([first.state, first.ready, second.state], ['live', true, 'form'], 'one attacks while the next forms');
+  assert.equal(boss.music, second.music);
+  // The Queen is last. Told to attack, she turns to the Engine instead, and the others wait.
+  w.until('battle');
+  assert.equal(boss._moves.length, 0);
+  const { eye } = boss._queen.body, q = boss._queen;
+  assert.ok(Math.cos(eye.look - Math.atan2(boss.pos.y - q.y, boss.pos.x - q.x)) > 0.99);
+  assert.equal(w.events.filter(e => e.type === 'taunt' && e.text === F.lines.attack).length, 1);
+  w.step(3);
+  assert.deepEqual(boss.foes.map(f => f.state), F.foes.list.map(() => 'live'));
+  for (const f of boss.foes) assert.ok(Math.abs(Math.cos(f.angle - Math.atan2(w.ship.pos.y - f.pos.y, w.ship.pos.x - f.pos.x)) - 1) < 0.1, `${f.kind} faces the ship`);
+  const [f] = boss.foes;
+  f.hp = 1;
+  const b = w.shoot(f.pos);
+  w.step(1 / 60);
+  assert.ok(b.dead);
+  assert.equal(f.state, 'form');
+  w.step(F.foes.formTime + 1);
+  assert.equal(f.state, 'live');
+});
+
+test('Truth Engine finale: the captains win with no help, the Architect last, and the shell comes off', () => {
+  const w = finale(), { boss } = w;
+  w.until('battle');
+  assert.ok(w.events.filter(e => e.type === 'music').length >= F.foes.list.length + 2, 'a theme for each of them');
+  w.step(F.fleet.originalAt + 0.1);
+  assert.deepEqual(boss.fleet.map(s => s.style), ['original'], 'he is first');
+  assert.ok(boss._claw.held);
+  for (let i = 0; i < 150 * 60 && boss.state === 'battle'; i++) {
+    w.step(1 / 60);
+    const a = boss.foes.find(f => f.kind === 'architect');
+    if (a?.state === 'gone') assert.ok(boss.foes.every(f => f.state === 'gone'));
+  }
+  assert.equal(boss.state, 'heart');
+  assert.equal(boss.fleet.length, 3 + F.fleet.waves.reduce((n, v) => n + v.count, 0));
+  assert.equal(boss._torn.length, boss._pieces);
+  w.until('plead');
+  assert.ok(boss.hp > 0);
+  assert.equal(w.events.filter(e => e.type === 'loseLife').length, 0);
+});
+
+test('Truth Engine finale: the last shot is a fresh one, and the recording ends it', () => {
+  const w = finale(), { boss } = w;
+  w.until('battle');
+  w.step(F.fleet.fallAt + 6);
+  while (boss.state === 'battle') { boss.hit(1, { force: true }); w.step(1 / 30); }
+  w.firing = true;
+  w.until('plead');
+  w.step(F.plead.armAt + 2);
+  w.shoot(boss.pos);
+  w.step(1 / 60);
+  assert.equal(boss.state, 'plead', 'a held trigger does not count');
+  w.firing = false;
+  w.step(1 / 60);
+  const shot = w.shoot({ x: boss.pos.x, y: boss.pos.y + 200 });
+  w.step(1 / 60);
+  assert.ok(boss.timeFlow(1 / 60, {}, w.ship) <= F.plead.slow);
+  const { length } = boss._cut;
+  w.shoot({ x: boss.pos.x, y: boss.pos.y + 400 });
+  w.step(1 / 60);
+  assert.ok(boss._cut.length >= length, 'a second shot does not start its line again');
+  shot.pos.y = boss.pos.y;
+  w.step(1 / 60);
+  assert.equal(boss.state, 'boom');
+  w.until('wreck');
+  w.step(3);
+  assert.equal(boss.state, 'wreck', 'it waits to be picked up');
+  w.ship.pos = { ...boss.pos };
+  w.step(1);
+  assert.equal(boss.state, 'replay');
+  w.step(F.recording.endAt);
   assert.ok(boss.finished && boss.peaceful);
+  assert.equal(w.events.filter(e => e.type === 'loot').length, 1);
 });

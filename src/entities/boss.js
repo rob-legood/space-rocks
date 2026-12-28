@@ -45,7 +45,7 @@ import { circlesOverlap } from '../utils/collision.js';
 // While a boss has `freeFire`, the cannon builds no heat. `lowMark`: an hp fraction marked on its bar.
 // While a boss is `lurking`, nothing gives it away: no arrival banner and no HP bar.
 // While a boss is `gripping`, it moves the ship itself: the controls and guns are
-// dead, and nothing can kill it.
+// dead, and nothing can kill it. While one `sparesShip`, nothing can kill it, but the player flies on.
 //
 // Subclasses override think() (movement and attacks), drawBody(), and the hooks
 // onPhase(), onPartDestroyed() and onDeath(). The base think() is the placeholder
