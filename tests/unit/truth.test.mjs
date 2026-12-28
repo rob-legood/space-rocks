@@ -26,7 +26,7 @@ function world(spawn = {}) {
   w.breakOut = () => {
     const warp = boss.warp;
     w.until(warp);
-    while (boss.state === warp) { if (warp === 'still' || boss.thief) boss.hit(1, { force: true }); w.step(1 / 60); }
+    while (boss.state === warp) { if (warp !== 'rock' || boss.thief) boss.hit(1, { force: true }); w.step(1 / 60); }
     w.until('open');
   };
   return w;
@@ -182,4 +182,53 @@ test('Truth Engine: the shell closes piece by piece, and is missing more each ro
   w.until('rip');
   w.breakOut();
   assert.equal(boss._pieces, 16 - TRUTH.shell.gonePerRound);
+});
+
+function hole() {
+  const w = world({ warps: ['hole'] });
+  w.until('hole');
+  w.boss._rocks = [];
+  w.boss._aimT = Infinity;
+  w.boss._nextRock = Infinity;
+  w.boss.hole.grace = 0;
+  w.rock = (x, y) => {
+    w.boss._addRock(bounds);
+    const r = w.boss._rocks.at(-1);
+    Object.assign(r, { pos: { x, y }, vel: { x: 0, y: 0 }, age: 1 });
+    return r;
+  };
+  return w;
+}
+
+test('Truth Engine: a rock pulled through it cracks reality, and three break it', () => {
+  const w = hole(), { boss } = w;
+  for (let n = 1; n <= TRUTH.hole.cracks; n++) {
+    boss.hole.pos = { x: boss.pos.x - 300, y: boss.pos.y }; boss.hole.vel = { x: 0, y: 0 };
+    w.rock(boss.pos.x + 180, boss.pos.y);
+    w.firing = true;
+    for (let i = 0; i < 300 && boss._crushed < n; i++) w.step(1 / 60);
+    assert.equal(boss._crushed, n);
+    if (n === 1) assert.equal(boss.hole.fed, 0);
+    boss._rocks = [];
+    if (n < TRUTH.hole.cracks) w.step(TRUTH.hole.stun);
+  }
+  assert.equal(boss.state, 'shatter');
+  w.until('open');
+  assert.equal(w.ship.drawScale, 1);
+});
+
+test('Truth Engine: a black hole that swallows too much costs a life; it empties by itself', () => {
+  const w = hole(), { boss } = w;
+  const lost = () => w.events.filter(e => e.type === 'loseLife').length;
+  w.rock(boss.hole.pos.x, boss.hole.pos.y);
+  w.step(1 / 60);
+  assert.ok(boss.hole.fed > 0.9);
+  w.step(1.1 / TRUTH.hole.drain);
+  assert.equal(boss.hole.fed, 0);
+  for (let i = 0; i <= TRUTH.hole.limit; i++) w.rock(boss.hole.pos.x, boss.hole.pos.y);
+  w.step(1 / 60);
+  assert.equal(lost(), 1);
+  boss._rocks = [];
+  w.step(TRUTH.hole.reformTime + 0.1);
+  assert.ok(boss.hole.dead <= 0 && boss.hole.fed === 0);
 });

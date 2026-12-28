@@ -1,5 +1,6 @@
 import { TRUTH, BOSS, SHIP } from '../../config.js';
 import { Boss } from '../boss.js';
+import { withHole } from './truth-hole.js';
 import { Ship, FLAME_SHAPE } from '../ship.js';
 import { circlesOverlap, wrappedDelta } from '../../utils/collision.js';
 import { drawAtWrappedPositions, drawPolygon, wrap } from '../../utils/canvas.js';
@@ -13,6 +14,7 @@ import { drawAtWrappedPositions, drawPolygon, wrap } from '../../utils/canvas.js
 //   still    time only moves while the player turns, thrusts or fires (timeFlow). The burst hangs
 //            in the air. Three anchors hold it there; each can only be shot from inside its ring,
 //            and cracks the screen. When the last goes, every hanging shot flies at the Engine
+//   collapse, hole  the third warp, you're the black hole: truth-hole.js
 //   shatter  the last crack: everyone is back in their own body
 //   open     the free-for-all: it can be hurt, and the cannon has no heat. It flies the same path
 //            every time, so the player's flights from earlier rounds, replayed alongside, still hit
@@ -28,7 +30,7 @@ const ease = (t) => { const k = clamp01(t); return k * k * (3 - 2 * k); };
 const between = ([a, b]) => a + Math.random() * (b - a);
 const turnTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
-export class TruthEngine extends Boss {
+export class TruthEngine extends withHole(Boss) {
   constructor(x, y, opts = {}) {
     super(x, y, opts);
     this.vel      = { x: 0, y: 0 };
@@ -63,7 +65,8 @@ export class TruthEngine extends Boss {
 
   get warp() { return this.warps[(this.round - 1) % this.warps.length]; }
 
-  get gripping()   { return this.state === 'fold' || this.state === 'rock' || (this.state === 'shatter' && this.warp === 'rock'); }
+  get takesShip()  { return this.warp !== 'still'; } // the player is something else for this warp
+  get gripping()   { return ['fold', 'rock', 'collapse', 'hole'].includes(this.state) || (this.state === 'shatter' && this.takesShip); }
   get freeFire()   { return this.state === 'open' || this.state === 'still'; } // the game skips weapon heat
   get vulnerable() { return super.vulnerable && this.state === 'open'; }
   get cracksNeeded() { return TRUTH.cracks[Math.min(this.round, TRUTH.cracks.length) - 1]; }
@@ -81,10 +84,11 @@ export class TruthEngine extends Boss {
   }
 
   // Before the last round nothing takes it below a sliver. The dev damage key crushes the
-  // stolen ship, or breaks an anchor, during a warp.
+  // stolen ship, breaks an anchor or lands a rock, during a warp.
   hit(damage, opts = {}) {
     if (opts.force && this.state === 'rock' && this.thief) this._crush();
     if (opts.force && this.state === 'still' && this.anchors.length) this._breakAnchor(this.anchors[0]);
+    if (opts.force && this.state === 'hole') this._smash({ pos: { ...this.pos } });
     if (!this.vulnerable) return { dead: false, blocked: true };
     this._dealt += damage;
     if (this.round < TRUTH.rounds) damage = Math.max(0, Math.min(damage, this.hp - this.maxHp * TRUTH.floor));
@@ -158,6 +162,7 @@ export class TruthEngine extends Boss {
     const lines = TRUTH.warpTaunts[this.warp];
     this.emit({ type: 'taunt', text: lines[Math.min(Math.floor((this.round - 1) / this.warps.length), lines.length - 1)] });
     if (this.warp === 'still') this._startFreeze();
+    else if (this.warp === 'hole') this._startCollapse(ctx);
     else this._startFold(bounds, ctx);
   }
 
@@ -355,6 +360,8 @@ export class TruthEngine extends Boss {
 
   // --- the other warp: time is yours ---
 
+  _crackFrom(at) { return crackFrom(at); }
+
   _startFreeze() {
     this._storm  = [];
     this._bursts = 0;
@@ -480,7 +487,7 @@ export class TruthEngine extends Boss {
   _shatter(dt, bounds, { target }) {
     const k = ease(this._t / TRUTH.shatterTime);
     this.pos = mix(this._wayOut, this._path(0, bounds), k);
-    const stolen = this.warp === 'rock';
+    const stolen = this.takesShip;
     if (target && stolen) target.drawScale = k;
     if (this._t < TRUTH.shatterTime) return;
     if (target && stolen) target.drawScale = 1;
@@ -553,7 +560,8 @@ export class TruthEngine extends Boss {
     if (this.dying) return 0;
     if (this.state === 'fold')   return ease(this._t / TRUTH.foldTime);
     if (this.state === 'freeze') return ease(this._t / TRUTH.still.freezeTime);
-    return this.state === 'rock' || this.state === 'still' ? 1 : 0;
+    if (this.state === 'collapse') return ease(this._t / TRUTH.hole.collapseTime);
+    return this.state === 'rock' || this.state === 'still' || this.state === 'hole' ? 1 : 0;
   }
 
   // The other reality: a rippling grid under everything.
@@ -570,12 +578,12 @@ export class TruthEngine extends Boss {
       ctx.lineWidth = 1;
       ctx.beginPath();
       for (let x = 0; x <= bounds.width; x += G.gap) for (let y = 0; y <= bounds.height; y += G.step) {
-        const px = x + ripple(y, x);
-        if (y === 0) ctx.moveTo(px, y); else ctx.lineTo(px, y);
+        const px = x + ripple(y, x), s = this._sink(px, y, bounds);
+        if (y === 0) ctx.moveTo(px + s.x, y + s.y); else ctx.lineTo(px + s.x, y + s.y);
       }
       for (let y = 0; y <= bounds.height; y += G.gap) for (let x = 0; x <= bounds.width; x += G.step) {
-        const py = y + ripple(x, y);
-        if (x === 0) ctx.moveTo(x, py); else ctx.lineTo(x, py);
+        const py = y + ripple(x, y), s = this._sink(x, py, bounds);
+        if (x === 0) ctx.moveTo(x + s.x, py + s.y); else ctx.lineTo(x + s.x, py + s.y);
       }
       ctx.stroke();
       ctx.restore();
@@ -628,6 +636,7 @@ export class TruthEngine extends Boss {
       for (const b of this._shots2) { ctx.beginPath(); ctx.arc(b.pos.x, b.pos.y, b.radius, 0, TAU); ctx.fill(); }
     }
     if (this.state === 'still' && !this.dying) this._drawStill(ctx, bounds);
+    if (this.state === 'collapse' || this.state === 'hole') this._drawHole(ctx, bounds);
     ctx.strokeStyle = TRUTH.still.color;
     for (const h of this._homing) {
       const k = clamp01(h.t / h.time), tail = mix(h.from, h.pos, k);
@@ -765,6 +774,7 @@ export class TruthEngine extends Boss {
     if (this.state === 'fold') scale *= 1 - (1 - W.stolen) * ease(this._t / TRUTH.foldTime);
     if (this.state === 'rock') { if (!this.thief) return; scale *= W.stolen; }
     if (this.state === 'shatter' && this.warp === 'rock') scale *= W.stolen + (1 - W.stolen) * ease(this._t / TRUTH.shatterTime);
+    if (this.state === 'open' && this.warp === 'hole') this._drawSinking(ctx, x, y, scale);
     if (this.state === 'open' || this.state === 'shatter' || this.dying) this._drawHeart(ctx, x, y, scale);
     const v = this._wire(scale);
     const alpha = ctx.globalAlpha * (this.state === 'rock' ? W.stolenAlpha : 1);

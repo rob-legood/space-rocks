@@ -3280,7 +3280,7 @@ export const ROOM_INTRO = {
 // PROTOTYPE: L50's Truth Engine (src/entities/bosses/truth.js), in Level 0 only.
 export const TRUTH = {
   rounds:       3,               // it can be killed from this round on
-  warps:        ['rock', 'still'], // one a round, over and over
+  warps:        ['rock', 'still', 'hole'], // one a round, over and over
   cracks:       [3, 3, 2],       // ships to crush in each round's rock warp; the last value repeats
   hpPerDamage:  2.4,             // × the damage of round 1: its hp from then on
   minHp:        24,
@@ -3320,6 +3320,22 @@ export const TRUTH = {
     color: '#6ef', spin: 1.2,
     ahead: 0.35, aheadAlpha: 0.45, chainAlpha: 0.25, ringAlpha: 0.5, dash: [6, 8], // s, alphas, px
   },
+  hole: { // the player, a black hole (truth-hole.js)
+    collapseTime: 1.2, grace: 1.5, reformTime: 1.4, // s
+    radius: 24, accel: 330, drag: 0.12,           // px, px/s², share of the speed kept per s
+    pull: 680, reach: 620, fade: 0.55,            // px/s², px, share of it lost at full reach
+    shoveSpeed: 330, clear: 230,                  // px/s, px
+    limit: 4, drain: 0.16, warnAt: 0.6,           // rocks' worth it can hold, let go per s, share when it shakes
+    cracks: 3, stun: 0.9, stunFlash: 0.3,         // rocks through the Engine; s before the next can count
+    hitSize: 1, smashSpeed: 150,                  // × the Engine's radius, px/s: slower rocks bounce off
+    rocks: 8, rockEvery: 1.1, growTime: 0.6, tries: 20, rockRadius: [20, 30], rockSpeed: [25, 60], rockMax: 430, coast: 0.45, swallowAt: 0.4,
+    firstShot: 2.2, shotEvery: 2.2, shots: 2, shotSpread: 0.35, shotSpeed: 170, shotPull: 0.35, shotLife: 4.5, shotRadius: 4, shotFeeds: 0.6,
+    homeTime: [0.1, 0.8], homeDamage: 0.12,       // the rocks left over: s after the free-for-all starts, share of its hp in all
+    pathSpeed: 0.14, pathIn: 5,                   // × its free-for-all speed, s to join the path
+    color: '#fa4', fullColor: '#f43', rockColor: '#ccc', alignedColor: '#fe6', lineAlpha: 0.5, dash: [5, 9],
+    rings: 4, ringRate: 0.9, ringFrom: 170, arms: 3, swirl: 4, swell: 0.4, tremble: 4, blink: 10, burst: 60, markSize: 1.6,
+    sink: 34, sinkPull: 85, sinkMax: 0.75, sinkReach: 440,       // how far the grid falls toward it
+  },
   shell: { // it bursts with the screen, and closes piece by piece through the free-for-all
     burstTime: 0.7, firstLock: 2.2, lastLock: 0.25, returnTime: 0.9, // s; lastLock: before the end
     spread: 1.0, wobble: 0.15, wobbleSpeed: 2.2,  // × its size: how far out the pieces float
@@ -3346,12 +3362,13 @@ export const TRUTH = {
   crack:        { rays: 7, steps: 5, step: [50, 130], bend: 0.4, branch: 0.7 },
   crackShake: 8, shatterShake: 14, // px
   shards:       { cover: { width: 1200, height: 900 }, cols: 7, rows: 5, jitter: 0.7, speed: [120, 520], spin: 3, life: 1.3, flash: 0.35, shrink: 0.5, fill: 'rgba(40,6,48,0.75)' },
-  grid:         { looks: { rock: { color: 'rgba(255,70,190,0.28)', tint: 'rgba(50,0,45,0.45)' }, still: { color: 'rgba(90,170,255,0.25)', tint: 'rgba(0,18,55,0.5)' } }, gap: 60, step: 30, wave: 0.012, speed: 1.6, amp: 16 },
+  grid:         { looks: { rock: { color: 'rgba(255,70,190,0.28)', tint: 'rgba(50,0,45,0.45)' }, still: { color: 'rgba(90,170,255,0.25)', tint: 'rgba(0,18,55,0.5)' }, hole: { color: 'rgba(255,150,60,0.26)', tint: 'rgba(32,10,0,0.5)' } }, gap: 60, step: 30, wave: 0.012, speed: 1.6, amp: 16 },
   wire:         { size: 0.62, depth: 2.8, spin: 0.9, stolen: 0.5, stolenAlpha: 0.3, slip: 3, slipAlpha: 0.7, left: '#f36', right: '#3ef' },
   // It says the next one each time that warp begins. The last repeats.
   warpTaunts: {
     rock:  ['You have shot a great many rocks. Let us see it from their side.', 'I can do this forever. I HAVE done this forever.'],
     still: ['You are always in such a hurry. Let us take all the time in the world.', 'Again. Slower.'],
+    hole:  ['Everything you own, you pulled out of the dark. So be the dark.', 'Still hungry, Captain?'],
   },
   coachPrefix: 'ENSIGN DOBBS',
   coach: { // once each
@@ -3363,6 +3380,12 @@ export const TRUTH = {
     far:   'It won\'t take a hit from out here! Get inside its RING!',
     anchor: 'That\'s one! Take your time. I mean it. Take ALL of it.',
     snap:  'Time\'s back! And every one of those shots is going to HIM!',
+    hole:  'You\'re a BLACK HOLE! Hold SPACE to pull! Drag the rocks THROUGH it!',
+    smash: 'Right through the middle! Gold rocks are lined up! Do it again!',
+    toobig: 'It\'s too big to swallow! Throw rocks at it instead!',
+    full:  'You\'re getting FULL! Stop pulling! Let it settle!',
+    burst: 'You ate too much and exploded! That\'s a life! I\'ve been to that buffet!',
+    holeSnap: 'You\'re out! And everything you were holding is going to HIM!',
     open1: 'You broke its reality, so you broke IT! Shoot the HEART before the shell closes!',
     open2: 'There\'s another you out there! That\'s you from BEFORE! Fire together!',
     open3: 'THREE of you! Give it everything! All of everything!',

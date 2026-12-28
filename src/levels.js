@@ -1148,8 +1148,8 @@ export const LEVEL_ZERO = {
   title: 'Level 0: Dev Sandbox',
   spawn: [
     // PROTOTYPE of L50's Truth Engine: it bends reality. Break each reality, then shoot the Engine with your past selves.
-    // `warps` is the order they come in ('rock', 'still'): put the one you're testing first.
-    { type: 'boss', name: 'truthDraft', warps: ['still', 'rock'], hp: 72, size: 75, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 20, maxCoins: 30, minPlatinum: 5, maxPlatinum: 8 },
+    // `warps` is the order they come in ('rock', 'still', 'hole'): put the one you're testing first.
+    { type: 'boss', name: 'truthDraft', warps: ['hole', 'still', 'rock'], hp: 72, size: 75, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 20, maxCoins: 30, minPlatinum: 5, maxPlatinum: 8 },
     // The Architect, with a core to suit a ship with no upgrades: fly in through the bow and find the reactor. Shift+K skips ahead.
 //    { type: 'boss', name: 'architect', hp: 50, minSpawnTime: 1, maxSpawnTime: 1, minCoins: 20, maxCoins: 30, minPlatinum: 5, maxPlatinum: 8 },
     // The Original: he mirrors you through the printer. Fly him into rocks.
