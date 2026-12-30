@@ -3302,7 +3302,8 @@ export const TRUTH = {
   hpPerDamage:  2.4,             // × the damage of round 1: its hp from then on
   minHp:        24,
   floor:        0.08,            // share of its hp nothing takes it below, before the last round
-  arriveTime: 1.4, arriveRest: 1.2, // s
+  arriveTime: 1.4, arriveRest: 2.2, // s
+  wave: { speed: 620, width: 9, color: '#fff', kick: 0, rockBlast: 26 }, // px/s; the ring it sends out on arrival, which breaks every rock and nothing else
   foldTime:     1.3,             // s to swap places
   foldApart:    320,             // px it ends up from the rock, at least
   shatterTime:  1.0,
@@ -3440,8 +3441,12 @@ export const TRUTH = {
 
 // How the Truth Engine's fight ends (src/entities/bosses/truth-finale.js). Nothing in it can kill the player.
 export const TRUTH_FINALE = {
-  gloat: [3, 7.5, 12.5, 18],   // s alone: Dobbs, then the Engine's lines
-  reformAt: 24,                 // s alone before it brings them back
+  gloat: [3, 7.5, 12.5, 20.5], // s alone: Dobbs, then the Engine's lines
+  regrow: { // with the second line it comes apart and puts itself back together, bigger
+    at: 13.4, burst: 0.6, hang: 1.1, every: 0.17, home: 0.45, far: 1.7, // s: out, waiting there, between pieces, and for each to get home; how far out they go
+    size: 1.8, shake: 9, wave: { speed: 900, width: 12, color: '#fe8', kick: 190 }, // × its size; the ring at the end, and the shove it gives the ship (px/s)
+  },
+  reformAt: 26.5,                 // s alone before it brings them back
   voice: { min: 2.6, perLetter: 0.06 }, // s a line stays up before the next one
   foes: { // every boss the player killed. at: fractions of the arena; long: a hull, not a ball
     first: 4, formTime: 1.6, slip: 130, alpha: 0.85,  // s before the first one, s to form, px
@@ -3474,14 +3479,26 @@ export const TRUTH_FINALE = {
     holeTime: 2, eyeAt: 2.5, eyeTime: 0.6, dobbsAt: 3.2, orderAt: 7.5, blinkAt: 11, againAt: 12, neverAt: 16, turnAt: 20.5, turnTime: 2.2, whatAt: 22.5, shutAt: 25.5, goAt: 26.2,
     blinkTime: 0.5, music: 'bossQueen', hushMusic: 'silence',
     reachAt: 0.6, reachTime: 0.45, pleaAt: 6, retreatTime: 1.1, // s into the fight
+    gaze: { turn: 3, blinkEvery: 4.3, blinkTime: 0.3 },        // her eye again, once the shell is off: how fast it follows, s
     at: [0.67, 0.10], scale: 1.7, tug: 13, tugRate: 5, // px the Engine is dragged about, rad/s
     firstTear: 10.5, tearSpeed: 4.5, tearOut: 9,       // s; × its size per s, and where a torn piece is gone
   },
+  mulligan: { // sent by Dr. Penn. It gives the captains another go, the Original first
+    at: 14.5, flyTime: 2.4, explainAt: 18.2, funeralAt: 26.4, spentAt: 75, // s into the fight; spentAt: every captain is back, and it burns out
+    stage: [0.5, 0.79], radius: 28,                  // where it stops (it comes from below), px
+    grows: [ // one at a time in the beam. to: when they fly off
+      { style: 'original', from: 17.6, to: 24, at: [0.62, 0.60] },
+      { style: 'chen',  from: 27, to: 29.5, at: [0.39, 0.61] },
+      { style: 'lopez', from: 31.4, to: 34, at: [0.51, 0.55] },
+    ],
+    ship: 26, scatter: 150, scale: 2.4,               // px round the ship to the clock face; how far its pieces come from, and how big it starts
+    dial: 44, dialFade: 0.8, sparks: 50,             // px; the clocks the rest come out of
+  },
   fleet: {
-    originalAt: 16, chenAt: 21.5, lopezAt: 26, fallAt: 29, allHere: 76, namesAt: [35, 41, 47, 53], // s into the fight; fallAt: they start winning
+    originalAt: 24, chenAt: 29.5, lopezAt: 34, fallAt: 37, allHere: 84, namesAt: [43, 49, 55, 61], // s into the fight; fallAt: they start winning
     firstFall: 4, fallGap: 5.5,                          // s after fallAt before one can go down, and between them, however hard they're hit
-    waves: [{ at: 32, count: 10, over: 6 }, { at: 40, count: 40, over: 9 }, { at: 51, count: 250, over: 15 }],
-    holes: [[0.06, 0.40], [0.94, 0.74], [0.05, 0.10], [0.94, 0.08], [0.06, 0.72]], holesFrom: 32, holeEvery: 4, holeScale: 0.9,
+    waves: [{ at: 40, count: 10, over: 6 }, { at: 48, count: 40, over: 9 }, { at: 59, count: 250, over: 15 }],
+    holes: [[0.06, 0.40], [0.94, 0.74], [0.05, 0.10], [0.94, 0.08], [0.06, 0.72]], holesFrom: 40, holeEvery: 4, holeScale: 0.9,
     fallTime: 6.5, focus: 0.65,                          // s for the fleet to bring one down; share of it on that one
     colors: ['#5f8', '#fd4', '#f8c', '#8af', '#6ef', '#fa3', '#c9f'], // no white: that one is the player
     accel: 3.2, maxSpeed: [190, 330], turn: 6, orbit: [80, 210], orbitSpeed: [0.3, 0.9],
@@ -3490,7 +3507,7 @@ export const TRUTH_FINALE = {
     lopez: { color: '#6ef', orbit: 175, orbitSpeed: 2.4 },
     original: { color: '#fa3', wing: [-46, 34], reload: 0.28 },
     watchSpeed: 230, tagTime: 2.4, tags: 60, tagFont: '13px monospace',
-    eraseAt: 60, eraseSpeed: 620,
+    eraseAt: 68, eraseSpeed: 620,
   },
   player: { // drawn over the crowd, so they can find themself in it
     fadeIn: 1.5, crowdAlpha: 0.65, width: 3.5, scale: 1.25, fill: '#000', color: '#fff', // s; the captains' alpha
@@ -3513,7 +3530,7 @@ export const TRUTH_FINALE = {
     flash: 0.9, push: 330, cheerAt: 3, cheerSpeed: 210, cheerTurn: 4, flareEvery: 0.09,
   },
   recording: { reach: 34, size: 13, spin: 0.7, blink: 2.2, color: '#fe8', hintAt: 3.5, drift: 5, letters: 9, yoursAt: [1.8, 6.5], /* s after it ends */ prefix: 'RECORDING 0001',
-               homeAt: 21, homeOver: 6, endAt: 29, font: '600 24px monospace' },
+               homeAt: 21, homeOver: 6, waysOpen: 1.5, /* s before they leave that their holes open */ endAt: 29, font: '600 24px monospace' },
   text: { font: '600 19px monospace', life: 2.2, rise: 16, color: '#fff' },
   music: { queen: 'bossQueenClaw', fleet: 'bossOriginalTurn', heart: 'bossTruthEnd', plead: 'silence', boom: 'bossQueenFree', recording: 'bossOriginalEnd' },
   names: ['Abara', 'Osei', 'Novak', 'Reyes', 'Okafor', 'Lindqvist', 'Tanaka', 'Haddad', 'Moreau', 'Singh', 'Kowalski', 'Mbeki', 'Ferreira', 'Yilmaz', 'Park', 'O\'Dell',
@@ -3535,10 +3552,13 @@ export const TRUTH_FINALE = {
     grab:     'She\'s got HIM! She\'s got HIM, Captain!',
     order:    'Your Majesty, this is the captain. Let go. That\'s an order.',
     ignored:  'That wasn\'t you. She KNOWS that wasn\'t you!',
+    sent:     'Captain! Dr. Penn\'s sent something out! It\'s a MULLIGAN! It\'s one of OURS!',
+    explain:  'He can only make copies. That thing gives people ANOTHER GO!',
     covering: 'Covering you, Captain.',
+    funeral:  'That\'s HIM! That\'s the ORIGINAL! We had a FUNERAL!',
     chen:     'Head down. Straight at it.',
     lopez:    'I\'ll go round.',
-    names:    ['That\'s Chen. That\'s LOPEZ. Captain, they\'re coming OUT!', 'Abara! Osei! Novak! Reyes!', 'Okafor, Lindqvist, Tanaka, Haddad, Moreau...',
+    names:    ['That\'s Chen. That\'s LOPEZ. Captain, it\'s bringing EVERYONE back!', 'Abara! Osei! Novak! Reyes!', 'Okafor, Lindqvist, Tanaka, Haddad, Moreau...',
                'SinghKowalskiMbekiFerreira- slow DOWN!', 'I can\'t read them all! There\'s HUNDREDS of them!', 'HELLO, CAPTAINS! HELLO! HELLO!'],
     erase:    'You are ERASED. You are ALL erased!',
     unwritten: '...I did not write this.',

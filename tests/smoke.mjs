@@ -414,7 +414,7 @@ try {
       return page.evaluate(() => (window.__game._fragments.length || window.__game._lives < 2 ? 'the new game was not reset' : null));
     });
 
-    await check('L50: the Truth Engine comes once the field is clear, then the ending, then the title', () => page.evaluate(async () => {
+    await check('L50: the Truth Engine comes once only rocks are left, and clears them, then the ending, then the title', () => page.evaluate(async () => {
       const g = window.__game;
       const { ENDING } = await import('/src/config.js');
       const step = (s) => { for (let i = 0; i < s * 60; i++) { g._invulnTimer = 9; g.update(1 / 60); if (i % 10 === 0) g.render(); } };
@@ -422,10 +422,13 @@ try {
       g._state = 'playing';
       step(8);
       if (g._bosses.length) return 'the boss did not wait for the field';
-      const boss = g._pendingEnemySpawns.filter((p) => p.type === 'boss');
+      const boss = g._pendingEnemySpawns.filter((p) => p.type === 'boss'), rocks = g.asteroids;
       g._clearField();
       g._pendingEnemySpawns = boss;
-      step(8);
+      g.asteroids = rocks;
+      if (!rocks.length) return 'no rocks to test with';
+      step(12);
+      if (g.asteroids.length) return `${g.asteroids.length} rocks survived the wave`;
       if (g._bosses[0]?.name !== 'truth' || !g._bosses[0].warp) return `no Truth Engine (${g._state})`;
       g._bosses = [];
       step(1);

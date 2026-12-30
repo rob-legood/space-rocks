@@ -95,6 +95,10 @@ const BOSS_SOUNDS = {
   riftOpen:    playRiftOpen,
   warpIn:      playWarpIn,
   hit:         playHit,
+  rewindLock:  playRewindLock,
+  rewindTick:  playRewindTick,
+  regrown:     playRegrown,
+  mulliganBurnout: playMulliganBurnout,
   bounce:      playShieldBounce,
   shieldUp:    () => playPulpitShield(true),
   shieldDown:  () => playPulpitShield(false),
@@ -780,16 +784,24 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
     this._startStation(storytext);
   }
 
-  // The field is clear, but a boss was waiting for that, and the level goes on. With `last` it
-  // now warps in. With `lure` it turns up where the exit would, looking like it.
+  // Only rocks are left, and a boss with `last` was waiting for that: it now warps in like any other.
+  _callLast() {
+    const rock = (type) => type === 'shielded' || type in ASTEROID.sizes;
+    if (this._state !== 'playing' || !this._pendingEnemySpawns.some(p => p.last)) return;
+    if (this._hostileCount() || this._missiles.length || this._mines.length || this._comets.length || this._beacons.length ||
+        !this._pendingEnemySpawns.every(p => p.last || rock(p.type)) || !this._arrivals.every(a => a.landed || rock(a.entry.type))) return;
+    this._pendingEnemySpawns = this._pendingEnemySpawns.map(p => {
+      if (!p.last) return p;
+      const { minSpawnTime: min = BOSS.minSpawnTime, maxSpawnTime: max = BOSS.maxSpawnTime } = p;
+      return { ...p, last: false, timer: min + Math.random() * (max - min) };
+    });
+  }
+
+  // The field is clear, but a boss with `lure` was waiting for that: it turns up where the exit
+  // would, looking like it, and the level goes on.
   _springTrap() {
     const trap = this._pendingEnemySpawns.shift(); // only these are left by now
     if (!trap) return false;
-    if (trap.last) { // it warps in like any other boss, from here
-      const { minSpawnTime: min = BOSS.minSpawnTime, maxSpawnTime: max = BOSS.maxSpawnTime } = trap;
-      this._pendingEnemySpawns.push({ ...trap, last: false, timer: min + Math.random() * (max - min) });
-      return true;
-    }
     const { x, y } = this._spawnExitWormhole().pos;
     this._spawnHostile('boss', x, y, trap);
     return true;
@@ -1151,7 +1163,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
         const minT = entry.minSpawnTime ?? BOSS.minSpawnTime;
         const maxT = entry.maxSpawnTime ?? BOSS.maxSpawnTime;
         for (let i = 0; i < (entry.count ?? 1); i++) {
-          // `lure`, `last`: it waits for the field to be cleared instead (_springTrap).
+          // `lure`, `last`: it waits for the field to be cleared instead (_springTrap, _callLast).
           const timer = entry.lure || entry.last ? Infinity : minT + Math.random() * (maxT - minT);
           this._pendingEnemySpawns.push({ ...entry, type: 'boss', timer });
         }
@@ -2439,7 +2451,8 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
     // is consumed every frame so it can't replay later.
     this._fireTimer += dt;
     this._coolWeapons(dt);
-    if (this.input.consumeFire()) {
+    const held = this._bosses.some(b => b.holdsFire); // nobody shoots just now (the Truth Engine's plea)
+    if (this.input.consumeFire() && !held) {
       this._fireBuffer = BULLET.fireBuffer;
       if (this._overheated && !this.ship.dead) playDryFire();
     } else this._fireBuffer = Math.max(0, this._fireBuffer - dt);
@@ -2447,7 +2460,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
     const wantFire = this.input.fire || this._fireBuffer > 0;
     let playerFired = false; // echo doppels replay this
     const gripped = this._shipGripped();
-    if (!this.ship.dead && !gripped && wantFire && this._fireTimer >= cooldown && !this._inPlasma && !this._overheated) {
+    if (!this.ship.dead && !gripped && !held && wantFire && this._fireTimer >= cooldown && !this._inPlasma && !this._overheated) {
       playerFired = true;
       this.bullets.push(new Bullet(this.ship));
       playFire(this._firePitch(cooldown));
@@ -3099,11 +3112,13 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
     this._strikeCivilians(this._shockwaves, { touches: (sw, c) => this._inShockwave(sw, c) });
     this._strikeCivilians(this._comets);
 
+    this._callLast();
+
     // Level complete: all required asteroids, enemies, drones, stealth, bombers, doppels, Mulligans, bosses (death sequence finished), mines and comets cleared, and every beacon sprung and its wave beaten.
     if (this._state === 'playing' &&
         this.asteroids.filter(a => !a.optional).length === 0 &&
         this._enemies.length === 0 &&
-        this._pendingEnemySpawns.every(p => p.lure || p.last) &&
+        this._pendingEnemySpawns.every(p => p.lure) &&
         this._arrivals.every(a => a.landed) &&
         this._drones.length === 0 &&
         this._stealth.length === 0 &&

@@ -1,8 +1,9 @@
-import { TRUTH_FINALE as F, TRUTH, BOSS, SHIP, BULLET, QUEEN, DREADNOUGHT } from '../../config.js';
+import { TRUTH_FINALE as F, TRUTH, BOSS, SHIP, BULLET, DREADNOUGHT, MULLIGAN } from '../../config.js';
 import { INTRO_TEXT } from '../../levels.js';
 import { wrappedDelta } from '../../utils/collision.js';
 import { drawAtWrappedPositions, drawPolygon, wrap } from '../../utils/canvas.js';
 import { SHIP_SHAPE, FLAME_SHAPE } from '../ship.js';
+import { Mulligan } from '../mulligan.js';
 import { Wrangler } from './wrangler.js';
 import { Hollow } from './hollow.js';
 import { Tug } from './tug.js';
@@ -12,14 +13,16 @@ import { Maxim } from './maxim.js';
 import { Queen } from './queen.js';
 
 // How the Truth Engine's fight ends (truth.js): a mixin, withFinale, that goes round the rest.
-//   alone   it tells the player what it is, then:
+//   alone   it tells the player what it is, comes apart and reforms itself, bigger, then:
 //   reform  the bosses the player killed come back one at a time, pale, each to its own theme.
 //           Each turns on the ship and attacks, one signature move each, while the next forms.
 //           The Queen is last, but the player never killed her: she isn't one of the Engine's.
 //           Told to attack, she looks at it instead
-//   battle  her claw takes hold of the Engine and tears at its shell; the Original, Chen, Lopez and then hundreds of captains come out
-//           of the holes and take the bosses apart. The Architect's bow comes last
-//   heart   the last boss is gone and so is the shell: everyone shoots the heart
+//   battle  her claw takes hold of the Engine and tears at its shell. Dr. Penn sends a Mulligan,
+//           which turns time back for the Original, who died at L40, then for Chen, Lopez and
+//           hundreds of captains. They take the bosses apart. The Architect's bow comes last
+//   heart   the last boss is gone and so is the shell: everyone shoots the heart, and the Queen
+//           lets go. From here to the end her eye is back in its hole, watching
 //   plead   down to a sliver, everyone stops. It bargains. The last shot is the player's, on a
 //           fresh press of the key, and cuts it off mid-word
 //   boom    the biggest explosion in the game
@@ -39,6 +42,7 @@ const turnBy = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from)
 const polar = (a, r) => ({ x: Math.cos(a) * r, y: Math.sin(a) * r });
 const STATES = ['reform', 'battle', 'heart', 'plead', 'boom', 'wreck', 'replay'];
 const PUPPETS = { wrangler: Wrangler, hollow: Hollow, tug: Tug, officer: Officer, inquisitor: Inquisitor, maxim: Maxim };
+const TESSERACT_PIECES = 16; // the shell, whole: one for each corner
 const FACADE_DROP = 0.5;  // the cathedral front is drawn from its door, this far below its middle
 const FIRST_LINE = INTRO_TEXT.storytext.trim().split('\n')[0].trim();
 // The Architect's bow, nose at the origin, running off to the right.
@@ -55,7 +59,8 @@ export const withFinale = (Base) => class extends Base {
     this._texts = [];   // words over the field: { x, y, text, age, color }
     this._voices = [];  // banners waiting their turn
     this._voiceT = 0;
-    this._holes = [];   // the captains' ways in: { x, y, t }
+    this._holes = [];   // the captains' ways in, and home: { x, y, since }
+    this._mull  = null; // the Mulligan
     this._torn  = [];   // when each piece of the shell was torn off, in s of _time
     this._claw  = null; // the Queen's arm: { t, held, len, angle }
     this._sent  = new Map(); // wave → captains it has sent
@@ -65,6 +70,7 @@ export const withFinale = (Base) => class extends Base {
   get _ending()    { return STATES.includes(this.state); }
   get sparesShip() { return this._ending || (this.state === 'alone' && this._returned); }
   get freeFire()   { return this._ending || super.freeFire; }
+  get holdsFire()  { return this.state === 'plead' && !this._armed; } // the game won't fire the cannon
   get _bare()      { return ['boom', 'wreck', 'replay'].includes(this.state); }
   get _hidden()    { return this._bare || super._hidden; }
   get hidesBar()   { return this._bare || super.hidesBar; }
@@ -100,6 +106,46 @@ export const withFinale = (Base) => class extends Base {
     this._bold = clamp01((this._bold ?? 0) + (this.fleet.length ? dt : -dt) / F.player.fadeIn);
     this._texts = this._texts.filter(t => (t.age += dt) < F.text.life);
     super.think(dt, bounds, ctx);
+    if (this._mull) this._runMulligan(dt, bounds);
+    if (this._queen && !['reform', 'battle'].includes(this.state)) this._gaze(dt);
+  }
+
+  // --- it reforms itself ---
+
+  // s since it began to, or -1 when it isn't.
+  get _regrowing() {
+    const R = F.regrow, t = this._t - R.at;
+    return this.state === 'alone' && t >= 0 && t < this._regrown ? t : -1;
+  }
+  get _regrown() { const R = F.regrow; return R.burst + R.hang + this._pieces * R.every + R.home; }
+
+  _regrowBeats() {
+    const R = F.regrow, sfx = (name) => this.emit({ type: 'sfx', name });
+    const all = TESSERACT_PIECES, homeAt = (n) => R.at + R.burst + R.hang + n * R.every + R.home;
+    return [
+      [R.at, () => { // even the pieces it lost in the fight come back
+        this._gone = 0;
+        this._jolt = 1;
+        this.emit({ type: 'shake', px: R.shake });
+        sfx('shellBreak');
+      }],
+      [R.at + R.burst + R.hang * 0.5, () => sfx('implode')],
+      ...Array.from({ length: all }, (_, n) => [homeAt(n), () => {
+        this._jolt = 1;
+        this.emit({ type: 'shake', px: R.shake * (0.25 + 0.5 * n / all) });
+        sfx('stoneKnock');
+        if (n < all - 1) return;
+        this._sendWave(R.wave);
+        this.emit({ type: 'shake', px: TRUTH.shatterShake });
+        sfx('lastLight');
+      }]),
+    ];
+  }
+
+  // Each piece that comes home makes it bigger.
+  _regrow() {
+    const R = F.regrow, t = this._t - R.at - R.burst - R.hang;
+    this.radius = this._size * (1 + (R.size - 1) * ease(t / (this._pieces * R.every + R.home)));
   }
 
   // A banner, after the ones already waiting. who: a key of F.prefixes, or null for the Engine.
@@ -393,7 +439,10 @@ export const withFinale = (Base) => class extends Base {
       }],
       [Q.pleaAt, () => this._speak(L.order, 'fake')],
       [Q.firstTear, () => { this._tear(1); this._speak(L.ignored, 'dobbs'); }],
+      [F.mulligan.at, () => { this._sendMulligan(bounds); this._speak(L.sent, 'dobbs'); }],
+      [F.mulligan.explainAt, () => this._speak(L.explain, 'dobbs')],
       [X.originalAt, () => { this.playTrack(F.music.fleet); this._addCaptain('original', bounds); this._voices = []; this._voiceT = 0; this._speak(L.covering, 'original'); }],
+      [F.mulligan.funeralAt, () => this._speak(L.funeral, 'dobbs')],
       [X.chenAt, () => { this._addCaptain('chen', bounds); this._speak(L.chen, 'chen'); }],
       [X.lopezAt, () => { this._addCaptain('lopez', bounds); this._speak(L.lopez, 'lopez'); this._speak(L.names[0], 'dobbs'); }],
       ...X.namesAt.map((at, i) => [at, () => this._speak(L.names[i + 1], 'dobbs')]),
@@ -474,6 +523,10 @@ export const withFinale = (Base) => class extends Base {
 
   // The last piece is torn off first.
   _finaleAdrift(n) {
+    if (this._regrowing >= 0) {
+      const R = F.regrow, t = this._regrowing;
+      return R.far * (1 - Math.pow(1 - clamp01(t / R.burst), 3)) * (1 - ease((t - R.burst - R.hang - n * R.every) / R.home));
+    }
     if (!this._ending) return super._finaleAdrift(n);
     const torn = this._torn[this._pieces - 1 - n];
     return torn === undefined ? 0 : (this._time - torn) * F.queen.tearSpeed;
@@ -491,22 +544,131 @@ export const withFinale = (Base) => class extends Base {
     while (this._holes.length < n) {
       const [x, y] = X.holes[this._holes.length];
       this._holes.push({ x: x * width, y: y * height, since: this._time });
-      this.emit({ type: 'sfx', name: 'riftOpen' });
+      this.emit({ type: 'sfx', name: 'rewindLock' });
     }
   }
 
   _addCaptain(style, bounds) {
-    const X = F.fleet, i = this.fleet.length, from = i < 6 || !this._holes.length ? this._queen : this._holes[i % this._holes.length];
+    const X = F.fleet, i = this.fleet.length, grown = F.mulligan.grows.find(g => g.style === style);
+    const from = grown ? { x: grown.at[0] * bounds.width, y: grown.at[1] * bounds.height } : this._holes[i % this._holes.length];
     const look = X[style] ?? {};
     const inward = Math.atan2(bounds.height / 2 - from.y, bounds.width / 2 - from.x) + between([-0.9, 0.9]);
     const name = { original: null, chen: 'Chen', lopez: 'Lopez' }[style];
+    if (grown) { this.emit({ type: 'sfx', name: 'regrown' }); this.emit({ type: 'sparks', at: { ...from }, count: 24, color: MULLIGAN.beamColor }); }
     this.fleet.push({
       style, color: look.color ?? X.colors[i % X.colors.length], tag: name ?? (style === 'captain' && i < X.tags ? F.names[(i - 3) % F.names.length] : null),
-      pos: { x: from.x, y: from.y }, vel: polar(inward, between(X.maxSpeed)), angle: inward, age: 0,
+      pos: { x: from.x, y: from.y }, vel: grown ? { x: 0, y: 0 } : polar(inward, between(X.maxSpeed)), angle: grown ? -Math.PI / 2 : inward, age: 0,
       slot: i * 2.39996, orbit: look.orbit ?? between(X.orbit), spin: look.orbitSpeed ?? between(X.orbitSpeed) * (Math.random() < 0.5 ? -1 : 1), top: between(X.maxSpeed),
       reload: between(X.reload), foe: null, dash: 0, reel: 0, gone: 0, leave: Math.random(), i,
     });
     if (i < 14 || i % 6 === 0) this.emit({ type: 'sfx', name: 'warpIn' });
+  }
+
+  // --- the Mulligan ---
+
+  _sendMulligan({ width, height }) {
+    const M = F.mulligan, m = new Mulligan(M.stage[0] * width, height + M.radius * 2);
+    m.radius = M.radius;
+    m.angle  = 0;
+    this._mull = { m, t: 0, from: { ...m.pos }, to: { x: M.stage[0] * width, y: M.stage[1] * height }, tick: 0, grow: null, spent: null };
+    this.emit({ type: 'sfx', name: 'warpIn' });
+  }
+
+  _runMulligan(dt, { width, height }) {
+    const M = F.mulligan, q = this._mull, m = q.m, k = ease(q.t / M.flyTime), fighting = this.state === 'battle';
+    q.t += dt;
+    m._clock += dt;
+    m.angle = q.spent === null ? Math.sin(q.t * 1.3) * 0.25 : m.angle + MULLIGAN.spentSpin * 0.4 * dt;
+    m.pos = { x: q.from.x + (q.to.x - q.from.x) * k + Math.sin(q.t * 0.9) * 6, y: q.from.y + (q.to.y - q.from.y) * k + Math.cos(q.t * 0.7) * 5 };
+    if (q.spent !== null) { q.spent += dt; m.t = q.spent; q.grow = null; return; }
+    if (!fighting || this._t >= M.spentAt) { // everyone is back, and it has nothing left
+      q.spent = 0;
+      m.state = 'spent';
+      this.emit({ type: 'sfx', name: 'mulliganBurnout' });
+      this.emit({ type: 'sparks', at: { ...m.pos }, count: M.sparks, color: MULLIGAN.sandColor });
+      return;
+    }
+    const g = M.grows.find(o => this._t >= o.from && this._t < o.to) ?? null;
+    if (g && g !== q.grow?.g) {
+      q.grow = { g, pos: { x: g.at[0] * width, y: g.at[1] * height }, bits: SHIP_SHAPE.map(() => ({ a: Math.random() * TAU, spin: between([-5, 5]), far: between([0.6, 1]) })) };
+      q.tick = 0;
+      this.emit({ type: 'sfx', name: 'rewindLock' });
+    }
+    if (!g) q.grow = null;
+    const X = F.fleet, busy = g || this._holes.length;
+    m.state = busy ? 'beam' : 'hunt';
+    // Its sand runs up through each beam: once for each of the first three, and once for all the rest.
+    [m.t, m.beamTime] = g ? [this._t - g.from, g.to - g.from] : [this._t - X.holesFrom, M.spentAt - X.holesFrom];
+    if (g && (q.tick -= dt) <= 0) { q.tick = MULLIGAN.tickTime; this.emit({ type: 'sfx', name: 'rewindTick', args: [m.progress] }); }
+  }
+
+  // Its beams, the clocks they turn back, and the captain who is growing back in one.
+  _drawMulligan(ctx) {
+    const M = F.mulligan, { m, grow, spent } = this._mull, open = { width: 1e6, height: 1e6 }; // its beams never go round the edge
+    ctx.save();
+    const fade = spent === null ? 1 : 1 - clamp01(spent / M.dialFade);
+    if (fade > 0 && this.state !== 'replay') for (const h of this._holes) {
+      ctx.save();
+      ctx.globalAlpha = fade;
+      m.rock = { pos: h, radius: M.dial * ease((this._time - h.since) / M.dialFade) * fade };
+      m._drawBeam(ctx, open);
+      ctx.restore();
+    }
+    if (grow) {
+      m.rock = { pos: grow.pos, radius: M.ship };
+      m._drawBeam(ctx, open);
+      this._drawRegrowth(ctx, grow, m.progress);
+    }
+    m.rock = null;
+    m.draw(ctx, open);
+    ctx.restore();
+  }
+
+  // The pieces of a ship, long since blown up, coming back together.
+  _drawRegrowth(ctx, { g, pos, bits }, k) {
+    const M = F.mulligan, left = 1 - ease(k), scale = 1 + (M.scale - 1) * left, look = F.fleet[g.style];
+    ctx.save();
+    ctx.translate(pos.x, pos.y);
+    ctx.rotate(-Math.PI / 2);
+    ctx.strokeStyle = look.color;
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.25 + 0.75 * k;
+    SHIP_SHAPE.forEach((p, i) => {
+      const n = SHIP_SHAPE[(i + 1) % SHIP_SHAPE.length], b = bits[i], o = polar(b.a + left * 2, M.scatter * b.far * left);
+      const mid = { x: (p.x + n.x) / 2, y: (p.y + n.y) / 2 };
+      ctx.save();
+      ctx.translate(o.x + mid.x * scale, o.y + mid.y * scale);
+      ctx.rotate(b.spin * left);
+      ctx.beginPath();
+      ctx.moveTo((p.x - mid.x) * scale, (p.y - mid.y) * scale);
+      ctx.lineTo((n.x - mid.x) * scale, (n.y - mid.y) * scale);
+      ctx.stroke();
+      ctx.restore();
+    });
+    ctx.restore();
+  }
+
+  // --- she watches ---
+
+  // Once she has let go, her eye comes back: on the Engine, then on what is left of it, then on
+  // the player. She shuts it for the explosion.
+  _gaze(dt) {
+    const Q = F.queen, G = Q.gaze, q = this._queen, eye = q.body.eye;
+    q.t += dt;
+    q.body._clock += dt;
+    if (this._claw) {
+      if (this._claw.off === undefined || this._claw.t - this._claw.off < Q.retreatTime) return;
+      this._claw = null;
+      this._gazeT = 0;
+      this.emit({ type: 'sfx', name: 'eyeOpen' });
+    }
+    this._gazeT += dt;
+    const at = this.state === 'replay' ? this._ship?.pos ?? this.pos : this.state === 'boom' ? this._blown : this.pos;
+    eye.hole = q.hole;
+    eye.look += turnBy(eye.look, Math.atan2(at.y - q.y, at.x - q.x)) * (1 - Math.exp(-G.turn * dt));
+    eye.up = ease(this._gazeT / Q.eyeTime);
+    const blink = this._gazeT % G.blinkEvery, half = G.blinkTime / 2;
+    eye.lid = this.state === 'boom' && this._t < 1 ? 1 - ease(this._t * 2 - 1) : Math.max(0, 1 - Math.abs(blink - half) / half) * (this._gazeT > 1 ? 1 : 0);
   }
 
   // Fly every captain toward where they want to be, by state.
@@ -630,8 +792,8 @@ export const withFinale = (Base) => class extends Base {
 
   _heart(dt, bounds, ctx) {
     const H = F.heart, t = this._t - H.stripTime, floor = this.maxHp * H.sliver;
-    if (this._queen) { this._queen.t += dt; this._queen.body._clock += dt; }
-    this._claw.t += dt;
+    if (this._claw) this._claw.t += dt;
+    this.radius = this._size * (1 + (F.regrow.size - 1) * (1 - ease(this._t / H.stripTime))); // the heart is no bigger than it was
     this._flyFleet(dt, bounds, ctx);
     if (t < 0) return;
     // It has nowhere to go, and goes there fast.
@@ -779,8 +941,14 @@ export const withFinale = (Base) => class extends Base {
     if (this._letters > 0 && this._letters < FIRST_LINE.length) this._jolt = Math.max(this._jolt, 0.25 + 0.25 * Math.random());
     if (this._t > R.homeAt) for (const s of this.fleet) {
       if (this._t < R.homeAt + s.leave * R.homeOver || s.gone) continue;
-      s.leaving ??= [...this._holes, this._queen].sort((a, b) => Math.hypot(a.x - s.pos.x, a.y - s.pos.y) - Math.hypot(b.x - s.pos.x, b.y - s.pos.y))[0];
+      s.leaving ??= [...this._holes].sort((a, b) => Math.hypot(a.x - s.pos.x, a.y - s.pos.y) - Math.hypot(b.x - s.pos.x, b.y - s.pos.y))[0];
       if (Math.hypot(s.leaving.x - s.pos.x, s.leaving.y - s.pos.y) < 26) s.gone = 1;
+    }
+    if (this._t > R.homeAt - R.waysOpen && !this._waysHome) { // the Queen sees them home
+      this._waysHome = true;
+      const { width, height } = bounds;
+      this._holes = F.fleet.holes.map(([x, y]) => ({ x: x * width, y: y * height, since: this._time }));
+      this.emit({ type: 'sfx', name: 'riftOpen' });
     }
     this.fleet = this.fleet.filter(s => !s.gone);
     this._flyFleet(dt, bounds, ctx);
@@ -803,7 +971,7 @@ export const withFinale = (Base) => class extends Base {
   drawBackdrop(ctx, bounds) {
     super.drawBackdrop(ctx, bounds);
     if (!this._ending) return;
-    for (const h of this._holes) this._drawWayIn(ctx, h, (this._time - h.since) / 0.8, F.fleet.holeScale, 1);
+    if (this._waysHome) for (const h of this._holes) this._drawWayIn(ctx, h, (this._time - h.since) / 0.8, F.fleet.holeScale, 1);
     if (this._queen) this._drawWayIn(ctx, this._queen, this._queen.t / F.queen.holeTime, F.queen.scale, 0);
     for (const m of this._moves) this._drawMove(ctx, m);
     for (const f of this.foes) this._drawFoe(ctx, f);
@@ -945,7 +1113,7 @@ export const withFinale = (Base) => class extends Base {
     if (this._bare) return;
     const bare = this.state === 'plead' || (this.state === 'heart' && this._t > F.heart.stripTime);
     if (bare) { this._drawHeart(ctx, x, y, this.radius * F.heart.scale * (this.state === 'plead' ? 1 - (1 - F.plead.shrink) * ease(this._t / F.heart.stopTime) : 1)); return; }
-    if (this._torn.length) this._drawHeart(ctx, x, y, this.radius);
+    if (this._torn.length || this._regrowing >= 0) this._drawHeart(ctx, x, y, this.radius);
     super.drawBody(ctx, x, y);
   }
 
@@ -954,6 +1122,7 @@ export const withFinale = (Base) => class extends Base {
     if (!this._ending) return;
     ctx.save();
     this._drawClawArm(ctx);
+    if (this._mull) this._drawMulligan(ctx);
     ctx.strokeStyle = F.moves.shotColor;
     for (const b of this._bolts) drawAtWrappedPositions(b.pos, b.radius * 1.3, bounds, (x, y) => {
       ctx.strokeStyle = b.rock ? F.moves.whip.rock : F.moves.shotColor;

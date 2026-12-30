@@ -8,7 +8,7 @@ import { circlesOverlap, wrappedDelta } from '../../utils/collision.js';
 import { drawAtWrappedPositions, drawPolygon, wrap } from '../../utils/canvas.js';
 
 // The Truth Engine (L50). It bends reality:
-//   arrive   settles in the middle
+//   arrive   settles in the middle, and a blast wave clears the rocks the player left
 //   fold     it swaps places with the player: it takes the ship, and the player is a rock
 //   rock     the warp. The player steers the rock and every piece it breaks into, and it flies
 //            the ship and shoots them. Each ship crushed cracks the screen (TRUTH.cracks)
@@ -56,6 +56,7 @@ class Engine extends withBossSwap(withHole(Boss)) {
     this._crushed = 0;     // ships, this warp
     this._shards  = [];
     this._shots2  = [];    // the stolen ship's
+    this._waves   = [];    // rings it sends out: { x, y, r, look, rocks }
     this._heading = -Math.PI / 2;
     this._lunge   = 0;     // s until the rocks can lunge again
     this._held    = false; // the fire key, last frame
@@ -164,6 +165,7 @@ class Engine extends withBossSwap(withHole(Boss)) {
     this._jolt   = Math.max(0, this._jolt - dt / TRUTH.shell.joltTime);
     this._rubble = this._rubble.filter(r => (r.age += dt) < TRUTH.shell.rubble.life);
     this._bringHome(dt);
+    this._spreadWaves(dt, bounds, ctx);
     if (this.dying) return;
     this[`_${this.state}`](dt, bounds, ctx);
   }
@@ -175,11 +177,58 @@ class Engine extends withBossSwap(withHole(Boss)) {
     this._from ??= { ...this.pos };
     const k = ease(this._t / TRUTH.arriveTime);
     this.pos = mix(this._from, c, k);
+    if (k >= 1 && !this._entered) { // the rest of the field is in its way
+      this._entered = true;
+      this._sendWave(TRUTH.wave, true);
+      this.emit({ type: 'shake', px: TRUTH.shatterShake });
+    }
     if (this._t >= TRUTH.arriveTime + TRUTH.arriveRest && ctx.target) {
       if (this._startAt === 'boss') this._startTake(ctx);
       else if (this._startAt === 'finale') { this._finale = true; this._startAlone(); }
       else this._startWarp(bounds, ctx);
     }
+  }
+
+  // A ring that spreads from it over the whole field. rocks: it breaks every one it passes.
+  // It never hurts the ship, though it may shove it (look.kick).
+  _sendWave(look, rocks = false) {
+    this._waves.push({ ...this.pos, r: 0, look, rocks, kicked: !look.kick });
+    this.emit({ type: 'sfx', name: 'shellBreak' });
+    this.emit({ type: 'sfx', name: 'gravityPush' });
+  }
+
+  _spreadWaves(dt, bounds, { target, asteroids = [] }) {
+    const from = (w, o) => { const d = wrappedDelta(w, o.pos, bounds); return { ...d, len: Math.hypot(d.x, d.y) || 1 }; };
+    for (const w of this._waves) {
+      w.r += w.look.speed * dt;
+      const hit = w.rocks ? asteroids.filter(a => from(w, a).len < w.r) : [];
+      if (hit.length) {
+        for (const a of hit) this.emit({ type: 'blast', at: { ...a.pos }, radius: w.look.rockBlast });
+        this.emit({ type: 'crumbleAsteroids', rocks: hit });
+      }
+      if (w.kicked || !target) continue;
+      const d = from(w, target);
+      if (d.len > w.r) continue;
+      w.kicked = true;
+      target.vel.x += d.x / d.len * w.look.kick;
+      target.vel.y += d.y / d.len * w.look.kick;
+    }
+    this._waves = this._waves.filter(w => w.r < Math.hypot(bounds.width, bounds.height));
+  }
+
+  _drawWaves(ctx, bounds) {
+    const end = Math.hypot(bounds.width, bounds.height);
+    ctx.save();
+    for (const { x, y, r, look } of this._waves) {
+      ctx.strokeStyle = look.color;
+      for (const [back, width, alpha] of [[0, look.width, 0.9], [look.width * 2.5, look.width * 2, 0.25]]) {
+        if (r < back) continue;
+        ctx.globalAlpha = alpha * (1 - r / end);
+        ctx.lineWidth = width;
+        ctx.beginPath(); ctx.arc(x, y, r - back, 0, TAU); ctx.stroke();
+      }
+    }
+    ctx.restore();
   }
 
   _startWarp(bounds, ctx) {
@@ -238,7 +287,7 @@ class Engine extends withBossSwap(withHole(Boss)) {
       this._launchThief(this._farPoint(bounds));
       if (!this.pieces.some(p => p.size !== 'small')) this.pieces.push(piece('large', this._lead(ctx.target).pos));
     }
-    if (!this.pieces.length && (this._reform -= dt) <= 0) {
+    if (!this.pieces.length && (this._reformT -= dt) <= 0) {
       this.pieces = [piece('large', this._farPoint(bounds))];
       this.emit({ type: 'sfx', name: 'warpIn' });
     }
@@ -350,7 +399,7 @@ class Engine extends withBossSwap(withHole(Boss)) {
       this._say('split');
     }
     if (this.pieces.length) return;
-    this._reform = TRUTH.rock.reformTime;
+    this._reformT = TRUTH.rock.reformTime;
     this.emit({ type: 'blast', at: { ...p.pos }, radius: TRUTH.rock.lossBlast });
     this.emit({ type: 'shake', px: TRUTH.crackShake });
     this.emit({ type: 'loseLife' }); // the last piece: that was the player
@@ -662,6 +711,7 @@ class Engine extends withBossSwap(withHole(Boss)) {
       drawPolygon(ctx, r.points, { x: r.x + r.vx * r.age, y: r.y + r.vy * r.age, angle: r.spin * r.age });
     }
     ctx.globalAlpha = 1;
+    this._drawWaves(ctx, bounds);
     if (this.state === 'fold') this._drawPiece(ctx, bounds, { ...piecePreview(this), scale: ease(this._t / TRUTH.foldTime) });
     if (this.state === 'rock') {
       for (const p of this.pieces) this._drawPiece(ctx, bounds, p);

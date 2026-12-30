@@ -124,7 +124,7 @@ Its bullets and hull kill the ship. **Bosses block level completion** until the 
 | `shotInterval`   | number | 1.5             | Seconds between shots (placeholder behaviour)       |
 | `minSpawnTime`   | number | 4               | Earliest it warps in (seconds)                      |
 | `maxSpawnTime`   | number | 6               | Latest it warps in (seconds)                        |
-| `last`           | boolean | false          | It waits until the rest of the level is cleared, and only then do its spawn times start |
+| `last`           | boolean | false          | It waits until only rocks are left, and only then do its spawn times start |
 | `shield`         | number \| string \| object | none | Shield (see **Shields** below)        |
 | `minCoins` … `maxDilithium` | number | 0    | Loot burst on death                                 |
 
@@ -235,10 +235,11 @@ Its bullets and hull kill the ship. **Bosses block level completion** until the 
 - **Music:** the player's own theme, mirrored, stuttered, and in the end played right: `bossOriginal` to `bossOriginalEnd` (SONGS.md).
 
 **The Truth Engine** (`name: 'truth'`, L50; `src/entities/bosses/truth.js` and its `truth-*.js` files, tunables in `TRUTH` and `TRUTH_FINALE`): it bends reality. The entry's `speed` and `shotInterval` are ignored, and `hp` is only for round 1: after that it's sized from the damage the player did.
+- **The entrance:** it settles in the middle and sends out a blast wave that breaks every rock on the field (`TRUTH.wave`). The wave doesn't hurt the ship.
 - **The loop:** a warp changes the rules. Breaking it three times (two for some) shatters the screen and opens a 12 s free-for-all on the Engine, with the player's flights from earlier rounds replayed beside them. Then it heals and warps again.
 - **The warps** (`warps` sets the order; default `TRUTH.warps`): `rock` (you're an asteroid, and it flies your ship), `still` (time only moves when you do), `hole` (you're a black hole).
 - **The false victory:** from round 3 it can be killed. It comes back, and you're the boss, against your own recorded flights.
-- **The finale:** nothing can kill the ship. The bosses reform one by one, the Queen turns on it, the captains arrive, and the last shot and the recording are the player's.
+- **The finale:** nothing can kill the ship. It comes apart and reforms itself, 1.8 times the size, then reforms the bosses one by one. The Queen turns on it. Dr. Penn sends a Mulligan, which turns time back for the Original (dead since L40), then for Chen, Lopez and 300 captains, and burns out. Once the shell is off the Queen lets go, and her eye watches the rest. During the bargaining the cannon is held (`holdsFire`) until the last shot counts. That shot and the recording are the player's.
 - **`start`:** `'boss'` or `'finale'` skips to that part, for testing.
 - **Music:** `bossTruth` and its versions, one for each warp (SONGS.md).
 
@@ -479,5 +480,5 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 **Notes:**
 - L45 is the Act V mid-boss: the Architect, fought from inside his ship (`DREADNOUGHT` in config, `src/hull.js`). In through the bow; shoot the hangar's two locks; trams, presses and laser gates; clear the barracks; shoot the reactor's four couplings, then its core (the hp above), which blows a hole in the wall that sucks the ship over to it; then outrun the fire down a new way out. Walls kill, or cost the bubble a hit. A lost ship comes back at the last checkpoint. The core has 100 hp for a gun with a few upgrades; Level 0's has 50, which is what the fight was tuned at with the starting gun.
-- L50 is the finale: a last wave of everything, and when it's cleared the Truth Engine warps in alone (`last: true`).
+- L50 is the finale: a last wave of everything. Once only rocks are left the Truth Engine warps in (`last: true`) and clears them itself.
 - After L50 comes the ending (`src/ending.js`, `ENDING` in config): the ship docks with `ENDGAME_TEXT` in the story window, then the title card and THE END, then the title screen. No level follows L50 in play.

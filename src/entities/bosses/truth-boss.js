@@ -227,6 +227,7 @@ export const withBossSwap = (Base) => class extends Base {
     this._shots2  = [];
     this._beats   = 0;
     this._from    = { ...this.pos };
+    this._size    = this.radius; // before it regrows
     this.title    = this._title ?? this.title;
     this.hp       = this.maxHp;
     this._go('alone');
@@ -243,9 +244,10 @@ export const withBossSwap = (Base) => class extends Base {
       target.drawScale = k;
       if (k >= 1) { target.drawScale = 1; this._returned = true; this.emit({ type: 'protectShip', time: TRUTH.open.grace }); }
     }
+    this._regrow();
     // Then truth-finale.js takes over.
     const [silence, ...toy] = F.gloat;
-    this._run([[silence, () => this._bossSay('silence')], ...toy.slice(0, F.lines.toy.length).map((at, i) => [at, () => this._speak(F.lines.toy[i])]), [F.reformAt, () => this._startReform(bounds)]]);
+    this._run([[silence, () => this._bossSay('silence')], ...toy.slice(0, F.lines.toy.length).map((at, i) => [at, () => this._speak(F.lines.toy[i])]), ...this._regrowBeats(), [F.reformAt, () => this._startReform(bounds)]].sort((a, b) => a[0] - b[0]));
   }
 
   // --- drawing ---

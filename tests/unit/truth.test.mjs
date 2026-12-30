@@ -284,7 +284,13 @@ function finale() {
 
 test('Truth Engine finale: every boss comes back, and one killed too soon comes back again', () => {
   const w = finale(), { boss } = w;
+  w.until('alone');
+  boss._gone = 4; // lost in the fight
+  w.step(F.regrow.at + F.regrow.burst + F.regrow.hang / 2);
+  assert.ok(boss._adrift(0) > 1, 'it comes apart');
   w.until('reform');
+  assert.ok(Math.abs(boss.radius - 75 * F.regrow.size) < 1e-6, 'and is bigger once it has reformed');
+  assert.equal(boss._pieces, 16);
   assert.equal(boss.sparesShip, true);
   assert.equal(boss.gripping, false);
   const [first, second] = boss.foes;
@@ -317,6 +323,7 @@ test('Truth Engine finale: the captains win with no help, the Architect last, an
   w.step(F.fleet.originalAt + 0.1);
   assert.deepEqual(boss.fleet.map(s => s.style), ['original'], 'he is first');
   assert.ok(boss._claw.held);
+  assert.equal(boss._mull.m.state, 'hunt', 'the Mulligan brought him back');
   for (let i = 0; i < 150 * 60 && boss.state === 'battle'; i++) {
     w.step(1 / 60);
     const a = boss.foes.find(f => f.kind === 'architect');
@@ -325,7 +332,12 @@ test('Truth Engine finale: the captains win with no help, the Architect last, an
   assert.equal(boss.state, 'heart');
   assert.equal(boss.fleet.length, 3 + F.fleet.waves.reduce((n, v) => n + v.count, 0));
   assert.equal(boss._torn.length, boss._pieces);
+  assert.equal(boss._mull.m.state, 'spent');
   w.until('plead');
+  const q = boss._queen, e = q.body.eye;
+  assert.equal(boss._claw, null);
+  w.step(3);
+  assert.ok(e.up === 1 && Math.cos(e.look - Math.atan2(boss.pos.y - q.y, boss.pos.x - q.x)) > 0.99, 'the Queen watches it');
   assert.ok(boss.hp > 0);
   assert.equal(w.events.filter(e => e.type === 'loseLife').length, 0);
 });
@@ -338,11 +350,13 @@ test('Truth Engine finale: the last shot is a fresh one, and the recording ends 
   w.firing = true;
   w.until('plead');
   w.step(F.plead.armAt + 2);
+  assert.equal(boss.holdsFire, true);
   w.shoot(boss.pos);
   w.step(1 / 60);
   assert.equal(boss.state, 'plead', 'a held trigger does not count');
   w.firing = false;
   w.step(1 / 60);
+  assert.equal(boss.holdsFire, false);
   const shot = w.shoot({ x: boss.pos.x, y: boss.pos.y + 200 });
   w.step(1 / 60);
   assert.ok(boss.timeFlow(1 / 60, {}, w.ship) <= F.plead.slow);
@@ -362,4 +376,40 @@ test('Truth Engine finale: the last shot is a fresh one, and the recording ends 
   w.step(F.recording.endAt);
   assert.ok(boss.finished && boss.peaceful);
   assert.equal(w.events.filter(e => e.type === 'loot').length, 1);
+});
+
+test('Truth Engine: its entrance breaks every rock, and not the ship', () => {
+  const boss = new TruthEngine(600, 300, { name: 'truth', hp: 72, size: 75, spawn: {} });
+  boss.warpTimer = 0;
+  const ship = { pos: { x: 200, y: 700 }, vel: { x: 0, y: 0 }, angle: 0 };
+  let asteroids = [[620, 460], [10, 10], [1190, 890]].map(([x, y]) => ({ pos: { x, y }, radius: 30 }));
+  const seen = [];
+  for (let i = 0; i < 1200 && boss.state === 'arrive'; i++) {
+    boss.update(1 / 60, bounds, { target: ship, asteroids, controls: {}, bullets: [], enemyBullets: [] });
+    for (const ev of boss.takeEvents()) {
+      if (ev.type === 'crumbleAsteroids') asteroids = asteroids.filter(a => !ev.rocks.includes(a));
+      seen.push(ev.type);
+    }
+  }
+  assert.equal(asteroids.length, 0);
+  assert.deepEqual(ship.vel, { x: 0, y: 0 });
+  assert.ok(!seen.includes('loseLife'));
+});
+
+test('Truth Engine: the whole fight, with every rock lost once, still reaches the finale', () => {
+  const w = world(), { boss } = w;
+  w.until('rock');
+  while (boss.pieces.length) boss._split(boss.pieces[0], { vel: { x: 1, y: 0 } });
+  w.step(TRUTH.rock.reformTime + 0.1);
+  for (let n = 1; n < TRUTH.rounds; n++) { w.breakOut(); w.step(3); w.until('rip'); }
+  w.breakOut();
+  boss.hit(1000);
+  w.until('boss');
+  while (boss.state === 'boss') { boss.hit(1, { force: true }); w.step(1 / 60); }
+  w.until('reform');
+  // A field with a method's name hides the method, and each state is run by the method named after it.
+  const methods = new Set();
+  for (let p = Object.getPrototypeOf(boss); p !== Object.prototype; p = Object.getPrototypeOf(p)) Object.getOwnPropertyNames(p).forEach(k => methods.add(k));
+  assert.deepEqual(Object.keys(boss).filter(k => methods.has(k)), []);
+  w.until('battle');
 });

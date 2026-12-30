@@ -176,11 +176,11 @@ The Mirror, the two heals, the hunt, the turn and the ending are built (LEVELS.m
 - **Free-for-all, to solve:** the Engine must fly the same path each time or the replays miss (it must still move). Dying in one means that past self dies there too. Mark the lowest point of its health bar each round, so a refill still shows progress. Fix the number of rounds, and size its health from the first one, so weak shooting or few upgrades can't stall the fight.
 - **Ending:** false victory. It reforms and erases the past selves, since it made those realities. The Queen tears the holes open, and every captain lost in a century of printing comes through: those really happened, so it can't unwrite them. The Original first, returning his L40 line ("Cover me, Captain"). The player stays in control and fires the last shot.
 - **The finale, built 2026-12-28, not yet judged** (`truth-finale.js`; Level 0 starts there). Chaos and fun: the payoff, and the player can't die in it.
-  1. Alone. The Engine says it has been toying with you: it has done this for eons, all you kill it can reform, and after you another will come and the cycle will go on.
+  1. Alone. It comes apart and reforms itself, bigger. The Engine says it has been toying with you: it has done this for eons, all you kill it can reform, and after you another will come and the cycle will go on.
   2. It reforms the bosses you killed one at a time (Wrangler, Hollow, Tug, Officer, Inquisitor, Maxim), each to its own theme and with a line from the Engine. Each attacks while the next forms. The Architect comes late in the battle.
   3. The Queen is last, but you never killed her, so she isn't its copy. Told to attack, she only watches; then she looks at the Engine, and tears its shell open. It gives her orders in your voice; she ignores them.
-  4. The Original comes out first ("Covering you, Captain."), then Chen, Lopez and more and more captains, with Dobbs reading names until he can't keep up. They take the bosses apart, and you can help. The Engine can't erase them: they really happened.
-  5. The last boss falls, the shell comes off, and every ship turns on the heart.
+  4. Dr. Penn sends a Mulligan. The Engine can only make copies; the Mulligan gives people another go. It turns time back for the Original first (he died at L40: "Covering you, Captain."), then Chen, Lopez and more and more captains, with Dobbs reading names until he can't keep up, and then it burns out. They take the bosses apart, and you can help. The Engine can't erase them: they really happened.
+  5. The last boss falls, the shell comes off, and every ship turns on the heart. The Queen lets go, and her eye watches.
   6. Everyone stops. It bargains, faster and faster. The last shot is the player's, and cuts it off mid-word.
   7. One small thing is left in the wreck. Fly over it: it's a recording, and it plays the game's first line (`INTRO_TEXT`) in the player's own voice.
   - **Decided:** ships lost in the player's own campaign aren't counted. The heart is the Engine's own; the player rescues themself rather than shooting themself.
@@ -257,6 +257,11 @@ It's different from `civilian`, which is an escort that attaches to the ship. A 
 ---
 
 ## Feel and pace (from the "game feels slow / not modern" review)
+
+### Ending a level when only rocks are left (Rob, 2026-12-28)
+Levels get tedious once every enemy is dead and only rocks remain. Find a way to trigger the exit wormhole early then.
+- The check is built for L50's boss: `Game._callLast()` knows when only rocks are left (nothing hostile alive, arriving or pending). The Truth Engine's wave (`_sendWave`) could be reused to clear them.
+- To decide: whether it's automatic after a while or the player's choice (a key, or an exit that opens while the rocks stay), and what happens to the coins still in the rocks.
 Hold-to-fire, faster thrust and the coin magnet shipped in v0.18. The juice pass (rock-break shake, hit-stop, fire pitch jitter, coin-chain chime, fuller rock bangs, rock dust and shatter) shipped in v0.41. The rest:
 - **Juice follow-ups:** playtest and retune the `JUICE` / `ROCK_BREAK` numbers (shake amounts, the 35/50 ms hit-stop, the chain window). Maybe also add shake and hit-stop to hostile kills, which currently only get the explosion.
 - **Dead-time fix:** spawn the exit wormhole near the ship. (Collecting leftover coins at level end is the WORMHOLE MAGNET upgrade, v0.37.)
