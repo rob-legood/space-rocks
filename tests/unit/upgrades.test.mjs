@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { SHOP, HEAT } from '../../src/config.js';
 import { ROOM_PROPS } from '../../src/station-scene.js';
+import { LEVELS } from '../../src/levels.js';
+import { ASTEROID } from '../../src/config.js';
 
 const UPGRADES = JSON.parse(readFileSync(new URL('../../src/upgrades.json', import.meta.url), 'utf8'));
 
@@ -46,6 +48,15 @@ test('upgrade doors: opening a door with a locked value improves it, in the dire
     assert.ok(door.unlockCost > 0 && !door.type, `${door.id}: only a tiered door that is bought open can have a locked value`);
     const up = Math.sign(door.levels[1] - door.levels[0]);
     assert.equal(Math.sign(door.levels[0] - door.locked), up, `${door.id}: opening it should be an upgrade`);
+  }
+});
+
+test('WORMHOLE EARPLUGS: every level after they go on sale has something besides rocks to jam the exit', () => {
+  // Otherwise the exit would open as the level starts.
+  const jams = ['enemy', 'stealth', 'bomber', 'drone', 'doppel', 'mulligan', 'boss', 'mine', 'comet', 'beacon'];
+  const door = UPGRADES.doors.find(d => d.id === 'earplugs');
+  for (const level of LEVELS.slice(door.unlockLevel)) {
+    assert.ok(level.spawn.some(s => jams.includes(s.type) && !ASTEROID.sizes[s.type]), `${level.title} has only rocks`);
   }
 });
 

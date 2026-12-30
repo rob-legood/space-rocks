@@ -389,6 +389,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
     this._broodDeny          = 0;  // s the icon shows it can't be, yet
     this._exitAt             = null; // where a freed boss left: the exit opens there
     this._exitMusic          = null; // ... and the tune it left playing, if not the victory one
+    this._exitWormhole       = null; // the way out: open once the level is clear, or early (_checkExit)
     this._bossBar            = null; // HP bar state (see _updateBossBar)
     this._bossMessage        = null; // { text, prefix, timer } boss taunt banner
     this._pendingEnemySpawns = [];
@@ -458,7 +459,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
     this._exitFrom      = { x: 0, y: 0 }; // ship position when it touched the exit wormhole
     this._exitDelta     = { x: 0, y: 0 }; // wrapped offset from there to the wormhole centre
     this._entryWormhole = null;
-    this._exitWormhole  = null;
+    this._earlyExitTold = false; // Dobbs has explained the WORMHOLE EARPLUGS' early exit this run
     this._stationPhase     = 'docking';
     this._stationTimer     = 0;
     this._storyOpen        = false; // story window up (it opens on arrival, over the docking animation)
@@ -504,7 +505,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
   // True while the WORMHOLE MAGNET (bought at the station) is drawing every pickup into the
   // open exit wormhole, which banks them. It starts once the wormhole has finished opening.
   _wormholeMagnetOn() {
-    return this._state === 'levelcomplete' && !!this._exitWormhole &&
+    return this._exitOpen() &&
       this._exitWormhole.age >= WORMHOLE.magnetDelay && this._getUpgradeValue('wormholeMagnet');
   }
 
@@ -779,17 +780,49 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
     this.ship.radius = SHIP.size * 0.7;
     this._warpPhase           = 'none';
     this._warpTimer           = 0;
-    this._exitWormhole        = null;
     this.asteroids            = this._spawnInitialAsteroids(this._level);
     this._startStation(storytext);
   }
 
+  // True when nothing stands between the player and the exit but rocks (or nothing at all):
+  // everything else is dead, and only rocks are still to arrive. Anything that isn't a rock
+  // jams the exit. `waits(p)` picks out pending spawns that are themselves waiting for this.
+  _onlyRocksLeft(waits) {
+    const rock = (type) => type === 'shielded' || type in ASTEROID.sizes;
+    return !this._hostileCount() && !this._missiles.length && !this._mines.length && !this._comets.length && !this._beacons.length &&
+      this._pendingEnemySpawns.every(p => waits(p) || rock(p.type)) &&
+      this._arrivals.every(a => a.landed || a.kind === 'rift');
+  }
+
+  // Opens the exit when the level is clear or, with the WORMHOLE EARPLUGS, once only rocks
+  // are left. The level is still being played then: rocks, black holes and clouds stay as
+  // dangerous as ever until the player leaves or breaks the last rock.
+  _checkExit() {
+    if (this._state !== 'playing' || !this._onlyRocksLeft(p => p.lure)) return;
+    const clear = this.asteroids.every(a => a.optional) &&
+      this._pendingEnemySpawns.every(p => p.lure) && this._arrivals.every(a => a.landed);
+    if (!this._exitWormhole) {
+      if (!clear && !this._getUpgradeValue('earplugs')) return;
+      if (this._springTrap()) return;
+      this._exitWormhole = this._spawnExitWormhole();
+      playMusic(this._exitMusic ?? 'victory');
+      if (!clear && !this._earlyExitTold && !this._bossMessage) {
+        this._earlyExitTold = true;
+        this._bossMessage = { prefix: WORMHOLE.earlyPrefix, text: WORMHOLE.earlyMessage, timer: BOSS.banner.messageDuration };
+      }
+    }
+    if (clear) this._state = 'levelcomplete';
+  }
+
+  // The player can fly into the exit wormhole now.
+  _exitOpen() {
+    return !!this._exitWormhole && (this._state === 'playing' || this._state === 'levelcomplete');
+  }
+
   // Only rocks are left, and a boss with `last` was waiting for that: it now warps in like any other.
   _callLast() {
-    const rock = (type) => type === 'shielded' || type in ASTEROID.sizes;
     if (this._state !== 'playing' || !this._pendingEnemySpawns.some(p => p.last)) return;
-    if (this._hostileCount() || this._missiles.length || this._mines.length || this._comets.length || this._beacons.length ||
-        !this._pendingEnemySpawns.every(p => p.last || rock(p.type)) || !this._arrivals.every(a => a.landed || rock(a.entry.type))) return;
+    if (!this._onlyRocksLeft(p => p.last)) return;
     this._pendingEnemySpawns = this._pendingEnemySpawns.map(p => {
       if (!p.last) return p;
       const { minSpawnTime: min = BOSS.minSpawnTime, maxSpawnTime: max = BOSS.maxSpawnTime } = p;
@@ -797,28 +830,32 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
     });
   }
 
-  // The field is clear, but a boss with `lure` was waiting for that: it turns up where the exit
-  // would, looking like it, and the level goes on.
+  // The exit is about to open, but a boss with `lure` was waiting for that: it turns up where
+  // the exit would, looking like it, and the level goes on.
   _springTrap() {
-    const trap = this._pendingEnemySpawns.shift(); // only these are left by now
+    const trap = this._pendingEnemySpawns.find(p => p.lure);
     if (!trap) return false;
+    this._pendingEnemySpawns = this._pendingEnemySpawns.filter(p => p !== trap);
     const { x, y } = this._spawnExitWormhole().pos;
     this._spawnHostile('boss', x, y, trap);
     return true;
   }
 
+  // A short flight from the ship, and clear of any black hole.
   _spawnExitWormhole() {
-    const tooClose = (x, y) => {
-      const d = this._wrappedDelta(this.ship.pos, { x, y });
-      return Math.hypot(d.x, d.y) < WORMHOLE.safeDistance;
+    const distance = (from, to) => {
+      const d = this._wrappedDelta(from, to);
+      return Math.hypot(d.x, d.y);
     };
-    if (this._exitAt && !tooClose(this._exitAt.x, this._exitAt.y)) return new Wormhole(this._exitAt.x, this._exitAt.y);
-    let x, y;
+    const tooClose = (at) => distance(this.ship.pos, at) < WORMHOLE.safeDistance;
+    if (this._exitAt && !tooClose(this._exitAt)) return new Wormhole(this._exitAt.x, this._exitAt.y);
+    let at, tries = 0, good;
     do {
-      x = Math.random() * this.bounds.width;
-      y = Math.random() * this.bounds.height;
-    } while (tooClose(x, y));
-    return new Wormhole(x, y);
+      at = { x: Math.random() * this.bounds.width, y: Math.random() * this.bounds.height };
+      good = distance(this.ship.pos, at) <= WORMHOLE.nearDistance &&
+        this._blackholes.every(bh => distance(bh.pos, at) >= WORMHOLE.holeClearance);
+    } while (tooClose(at) || (!good && ++tries < WORMHOLE.placeTries));
+    return new Wormhole(at.x, at.y);
   }
 
   _updateEntering(dt) {
@@ -890,6 +927,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
     this.input.consumeDown();
     this._exitTimer += dt;
     this._exitWormhole.update(dt);
+    for (const a of this.asteroids) a.update(dt, this.bounds); // left behind by an early exit
     const t    = Math.min(this._exitTimer / WORMHOLE.exitDuration, 1);
     const pull = 1 - Math.pow(1 - t, WORMHOLE.exitPullPower);
     this.ship.pos.x = this._exitFrom.x + this._exitDelta.x * pull;
@@ -913,10 +951,20 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
     ctx.lineCap     = 'round';
     ctx.lineJoin    = 'round';
 
+    const t = Math.min(this._exitTimer / WORMHOLE.exitDuration, 1);
+
+    // Rocks left behind by an early exit fade as the ship goes.
+    if (this.asteroids.length) {
+      ctx.save();
+      ctx.globalAlpha = 1 - t;
+      for (const a of this.asteroids) a.draw(ctx, this.bounds);
+      this._drawShields(ctx, this.asteroids.filter(a => a.shield));
+      ctx.restore();
+    }
+
     // Wormhole first so the ship renders on top and visibly shrinks into it.
     this._exitWormhole.draw(ctx, 1);
 
-    const t = Math.min(this._exitTimer / WORMHOLE.exitDuration, 1);
     const shipScale = 1 - t;
     if (shipScale > 0.01) {
       const { x, y } = this.ship.pos;
@@ -3114,30 +3162,12 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
 
     this._callLast();
 
-    // Level complete: all required asteroids, enemies, drones, stealth, bombers, doppels, Mulligans, bosses (death sequence finished), mines and comets cleared, and every beacon sprung and its wave beaten.
-    if (this._state === 'playing' &&
-        this.asteroids.filter(a => !a.optional).length === 0 &&
-        this._enemies.length === 0 &&
-        this._pendingEnemySpawns.every(p => p.lure) &&
-        this._arrivals.every(a => a.landed) &&
-        this._drones.length === 0 &&
-        this._stealth.length === 0 &&
-        this._bombers.length === 0 &&
-        this._doppels.length === 0 &&
-        this._mulligans.length === 0 &&
-        this._bosses.length === 0 &&
-        this._missiles.length === 0 &&
-        this._mines.length === 0 &&
-        this._comets.length === 0 &&
-        this._beacons.length === 0 &&
-        !this._springTrap()) {
-      this._state = 'levelcomplete';
-      this._exitWormhole = this._spawnExitWormhole();
-      playMusic(this._exitMusic ?? 'victory');
-    }
+    // Level complete: every required rock, hostile, boss, missile, mine, comet and beacon is gone.
+    // With the WORMHOLE EARPLUGS the exit opens before that, once only rocks are left.
+    this._checkExit();
 
     // Exit wormhole: player navigates to it to trigger the exit animation.
-    if (this._state === 'levelcomplete' && this._exitWormhole) {
+    if (this._exitOpen()) {
       this._exitWormhole.update(dt);
       if (!this.ship.dead && circlesOverlap(this.ship, this._exitWormhole, this.bounds)) {
         this.ship.vel = { x: 0, y: 0 };
@@ -3557,7 +3587,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
       });
     }
 
-    if (this._state === 'levelcomplete' && this._exitWormhole) {
+    if (this._exitOpen()) {
       this._exitWormhole.draw(ctx, 1);
     }
 

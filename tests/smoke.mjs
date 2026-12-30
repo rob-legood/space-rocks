@@ -217,6 +217,78 @@ try {
     else console.log('ok    queen: false exit, swallowed coins, the bite, the holes, the real exit');
   }
 
+  // --- 1e''. WORMHOLE EARPLUGS: the exit opens once only rocks are left ----------------
+  {
+    const result = await page.evaluate(() => {
+      const g = window.__game;
+      const real = Object.getPrototypeOf(g)._getUpgradeValue;
+      const own = (...ids) => { g._getUpgradeValue = (id) => ids.includes(id) ? true : real.call(g, id); };
+      const run = (n) => { for (let i = 0; i < n; i++) { g._invulnTimer = 1e9; g.update(1 / 60); g.render(); } };
+      const park = () => { g.ship.pos = { x: g._exitWormhole.pos.x + g.bounds.width / 2, y: g._exitWormhole.pos.y }; g.ship.vel = { x: 0, y: 0 }; };
+      const start = (level) => {
+        g._resetGame(level);
+        g._state = 'playing';
+        g._blackholes = [];
+        for (const a of g.asteroids) a.vel = { x: 0, y: 0 };
+      };
+      try {
+        // Without them, rocks keep the exit shut.
+        start(14);
+        g._pendingEnemySpawns = [];
+        own();
+        run(5);
+        if (g._exitWormhole) return 'the exit opened early without the earplugs';
+        // A ship still to come, a mine or a comet jams it; a rock still to come doesn't.
+        own('earplugs');
+        g._pendingEnemySpawns = [{ type: 'enemy', timer: 1e9 }];
+        run(2);
+        if (g._exitWormhole) return 'the exit opened with a ship still to come';
+        g._pendingEnemySpawns = [];
+        for (const [list, type] of [['_mines', 'mine'], ['_comets', 'comet']]) {
+          g._placeEntry({ type }, 5, 5);
+          g._checkExit();
+          if (g._exitWormhole) return `the exit opened with a ${type} left`;
+          g[list] = [];
+        }
+        g._pendingEnemySpawns = [{ type: 'large', timer: 1e9 }];
+        run(1);
+        const hole = g._exitWormhole;
+        if (!hole || g._state !== 'playing') return `no early exit (state '${g._state}')`;
+        if (!g._bossMessage) return 'Dobbs did not explain the first early exit';
+        const d = g._wrappedDelta(g.ship.pos, hole.pos);
+        if (Math.hypot(d.x, d.y) > 265) return 'the exit is not near the ship';
+        // Mine the rest: the same exit stays, and the level is clear.
+        park();
+        g._pendingEnemySpawns = [];
+        g.asteroids = [];
+        run(1);
+        if (g._state !== 'levelcomplete' || g._exitWormhole !== hole) return 'clearing the rocks changed the exit';
+        // Leave the rocks behind.
+        start(14);
+        g._pendingEnemySpawns = [];
+        run(1);
+        if (!g.asteroids.length) return 'no rocks to leave behind';
+        g.ship.pos = { ...g._exitWormhole.pos };
+        run(1);
+        if (g._state !== 'exiting') return `state '${g._state}' in the early exit`;
+        run(60);
+        if (g._state !== 'station' || g._level !== 15 || g._exitWormhole) return `state '${g._state}', level ${g._level} after leaving`;
+        // The Queen passes herself off as an early exit too, and doesn't lose a rock on its way.
+        start(35);
+        g._drones = [];
+        g._arrivals = [];
+        g._pendingEnemySpawns = [{ type: 'large', timer: 1e9 }, ...g._pendingEnemySpawns.filter(p => p.lure)];
+        run(1);
+        if (!g._bosses[0]?.lurking || g._exitWormhole || g._bossMessage) return 'the Queen did not take the early exit\'s place';
+        if (g._pendingEnemySpawns.length !== 1) return 'the trap took a rock with it';
+        return null;
+      } catch (e) { return e.stack; } finally { delete g._getUpgradeValue; }
+    });
+    const async = errors.splice(0);
+    if (result || async.length) failures.push(`earplugs: ${result ?? async.join('\n')}`);
+    else console.log('ok    earplugs: jammed by ships, mines and comets; opens on rocks alone; rocks can be left behind');
+  }
+
   // --- 1e. Boss lifecycle (L5): arrival → armour → phases → death sequence → loot → level complete
   {
     const result = await page.evaluate(() => {

@@ -207,7 +207,7 @@ Its bullets and hull kill the ship. **Bosses block level completion** until the 
 - **Music:** one march told five ways, from `bossMaxim` to `bossMaximMutiny` (SONGS.md). Orders come on the half-bar and the first volley of each lands on a beat.
 
 **The Queen** (`name: 'queen'`, L35; `src/entities/bosses/queen.js`, tunables in `QUEEN`): she lives behind space and reaches in through holes. She isn't killed but freed. The end of the fight is in `src/entities/bosses/queen-leash.js`. The entry's `size`, `speed` and `shotInterval` are ignored.
-- **`lure: true`:** she has no spawn time. She waits until the rest of the level is cleared, then opens as a copy of the exit wormhole, with the level-clear music, no banner and no HP bar. One tell: it turns the wrong way. With the WORMHOLE MAGNET it swallows the loose pickups, and she gives them back when she's beaten. Without `lure` she warps in like any boss and goes straight to the holes.
+- **`lure: true`:** she has no spawn time. She waits until the exit would open (the rest of the level is cleared or, with the WORMHOLE EARPLUGS, only rocks are left), then opens as a copy of the exit wormhole, with the level-clear music, no banner and no HP bar. One tell: it turns the wrong way. With the WORMHOLE MAGNET it swallows the loose pickups, and she gives them back when she's beaten. Without `lure` she warps in like any boss and goes straight to the holes.
 - **The bite:** within 85 px it grows teeth and bites, but the ship is thrown clear, invulnerable for 2.5 s. If the player hangs back for 10 s, it drifts toward them. Then the arena grows.
 - **The holes:** four, in two pairs told apart by colour and by beads or barbs on the rim. A pair is the two ends of one tunnel. An empty pair carries shots, rocks, drones and the ship across, keeping their course; arrows run down it, and near one a dotted line shows where it comes out.
 - **Only teeth kill.** The ship bounces off anything else of hers.
@@ -392,7 +392,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 | 11    | Suspiciously Quiet      | 3 large (1 rifts in at 15–20 s) · 3 medium · 5 small · 3 cargo · 1 mulligan (warps in 4–6 s) |
 | 12    | Red Light, Red Right    | 3 large · 2 dangerous (1 rifts in at 10–15 s) · 2 cargo |
 | 13    | Crossfire               | 3 large · 1 fragile · 4 enemies (hp 1, spawns 5–12 s) · 1 blackhole                    |
-| 14    | Static Cling            | 2 large (1 rifts in at 8–12 s) · 2 dangerous · 1 fragile · 1 blackhole · 1 cargo |
+| 14    | Static Cling            | 2 large (1 rifts in at 8–12 s) · 2 dangerous · 1 fragile · 3 enemies (hp 1, spawns 6–14 s) · 1 blackhole · 1 cargo |
 | 15    | The Tug                 | 2 large · 2 fragile · **Tug** (hp 35, size 90, spawns 4–8 s) · 1 blackhole (towed by the Tug) |
 | 16    | A Merchant Arrives      | 1 civilian · 2 large · 2 enemies (hp 1, spawns 6–12 s) · 1 cargo |
 | 17    | Escort Service          | 2 civilian · 2 large (1 rifts in at 12–18 s) · 1 fragile · 3 enemies (hp 1, spawns 5–10 s) · 2 cargo |
@@ -404,6 +404,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 - L11 introduces the Mulligan, with small and medium rocks for it to regrow. L12's story text has Dr. Penn study its wreck, which introduces the DO-OVER door (UPGRADE.md).
 - L12 introduces dangerous asteroids (red; 1 shot → 12 tiny fast shards, `dyingDuration` countdown).
 - L13 introduces the blackhole environmental hazard (DONE — gravity well; pulls ship toward center, instant kill at event horizon; no effect on an invulnerable ship; indestructible). L14 has another; the story reveals at L15 where they come from.
+- L14's story text introduces nopium, the element in the rocks that keeps the exit shut, and the WORMHOLE EARPLUGS door (UPGRADE.md). **From L14 on every level needs something besides rocks and hazards** to jam the exit (a unit test checks). The story explains the jammers: ships are made of digested rock (L14), mines are solid nopium (L28), comets scream it (L32). L31 reveals who put it in the rocks: Space Command.
 - L15 introduces the boss The Tug, which tows a black hole, cuts it loose at 66% and takes it down with it when it dies.
 - `plasmacloud` (DONE) — drifting, shape-shifting, indestructible cloud. Optional per-spawn `size` (px radius) and `speed` (px/s drift). Inside it the ship cannot fire; after 1 s a warning flashes, and 3 s of continuous exposure destroys the ship (timers in `PLASMACLOUD` config).
 - L16–L17 introduce civilian ships. L16's story text also introduces the WORMHOLE MAGNET upgrade (UPGRADE.md), unlocked after L15.
@@ -445,7 +446,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 | 33    | Weird Tech                         | 2 large · 2 shielded (1 rifts in at 10–16 s) · 6 drone                                   |
 | 34    | The Whisper Network                | 2 large · 3 plasmacloud · 6 drone                                                        |
 | 35    | Almost Out                         | 4 drone · 2 shielded · **boss** (hp 150, `lure`: appears as the exit once the rest is cleared) |
-| 36    | The Recording                      | 3 large (1 rifts in at 12–18 s) · 3 salvage                                              |
+| 36    | The Recording                      | 3 large (1 rifts in at 12–18 s) · 3 salvage · 2 stealth (warp in at 8–14 s)              |
 | 37    | Lookalike                          | 2 large · 1 doppel                                                                       |
 | 38    | Stockpile                          | 2 large · 2 doppel · 4 drone                                                             |
 | 39    | The Door                           | 2 large · 2 shielded (1 rifts in at 8–14 s) · 1 doppel · 2 plasmacloud                  |

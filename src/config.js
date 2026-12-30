@@ -21,6 +21,13 @@ export const WORMHOLE = {
   exitPullPower:   2,    // ease-out exponent for the ship's slide into the wormhole centre (1 = linear)
   rotSpeed:        2.2,  // rad/s — ring rotation rate
   safeDistance:    100,  // min px from ship when exit wormhole spawns
+  nearDistance:    260,  // ... and max px, so leaving is never a trek
+  holeClearance:   180,  // min px from a black hole, which still pulls while an early exit is open
+  placeTries:      300,  // random spots tried before giving up on nearDistance and holeClearance
+  // WORMHOLE EARPLUGS upgrade (single purchase): the exit opens once only rocks are left.
+  // Ensign Dobbs explains it the first time in a run.
+  earlyPrefix:     'ENSIGN DOBBS',
+  earlyMessage:    'Only rocks left, and the wormhole can\'t hear them. The exit is open. Stay and mine, or go home.',
   // WORMHOLE MAGNET upgrade (single purchase): once the level is clear, every coin,
   // platinum and dilithium on the field is drawn into the exit wormhole and banked.
   magnetDelay:     0.6,  // s after the wormhole appears before the pull starts

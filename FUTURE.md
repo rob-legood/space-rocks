@@ -258,13 +258,9 @@ It's different from `civilian`, which is an escort that attaches to the ship. A 
 
 ## Feel and pace (from the "game feels slow / not modern" review)
 
-### Ending a level when only rocks are left (Rob, 2026-12-28)
-Levels get tedious once every enemy is dead and only rocks remain. Find a way to trigger the exit wormhole early then.
-- The check is built for L50's boss: `Game._callLast()` knows when only rocks are left (nothing hostile alive, arriving or pending). The Truth Engine's wave (`_sendWave`) could be reused to clear them.
-- To decide: whether it's automatic after a while or the player's choice (a key, or an exit that opens while the rocks stay), and what happens to the coins still in the rocks.
 Hold-to-fire, faster thrust and the coin magnet shipped in v0.18. The juice pass (rock-break shake, hit-stop, fire pitch jitter, coin-chain chime, fuller rock bangs, rock dust and shatter) shipped in v0.41. The rest:
 - **Juice follow-ups:** playtest and retune the `JUICE` / `ROCK_BREAK` numbers (shake amounts, the 35/50 ms hit-stop, the chain window). Maybe also add shake and hit-stop to hostile kills, which currently only get the explosion.
-- **Dead-time fix:** spawn the exit wormhole near the ship. (Collecting leftover coins at level end is the WORMHOLE MAGNET upgrade, v0.37.)
+- **WORMHOLE EARPLUGS follow-ups:** playtest the price (§60), L14's three added enemies and L36's two stealths, and `WORMHOLE.nearDistance` (260 px). The exit can be hit by accident while mining near it; if that annoys, open it further out.
 - **Early-level density:** once the faster fire rate has had some play, check whether L1–4 (1–4 large rocks) still feel empty. Consider large + a few smalls, or bringing drones in sooner.
 - **Weapon heat follow-ups:** playtest the limits, cooling rates and prices (UPGRADE.md), above all with the fastest FIRE DELAY and in the boss fights, which were tuned before the cannon could overheat.
 

@@ -397,6 +397,7 @@ export const LEVELS = [
       { type: 'large', count: 1, minSpawnTime: 8, maxSpawnTime: 12 }, // rifts in
       { type: 'dangerous', count: 2 },
       { type: 'fragile', count: 1 },
+      { type: 'enemy', count: 3, speed: 70, shotInterval: 1.0, minSpawnTime: 6, maxSpawnTime: 14, hp: 1 }, // they jam the exit
       { type: 'blackhole', count: 1 },
       { type: 'cargo', count: 1 },
     ],
@@ -404,6 +405,12 @@ export const LEVELS = [
       Comms are full-on broken now. Static. Half-words. A burst that sounded like someone laughing.
 
       And another black hole. Same size as the last one. Dr. Penn says they're being dragged in from somewhere, and the interference is coming from the same place, "like a mosquito made of math." I asked what that meant. She just stared at me. For three minutes. While eating an apple.
+
+      In better news, we know why the exit wormhole never opens until you've broken every last rock. I'd assumed it was a union thing. It isn't. Dr. Penn put a rock in the blender and found a new element. It says no. That's all it does. She asked it nine questions. She's calling it NOPIUM.
+
+      Every rock out there is packed with it, all quietly muttering "no," and wormholes are apparently very sensitive. They won't open while anyone is being negative. So she's made one a pair of EARPLUGS. New door, upgrade bay. Fit them, and the exit opens as soon as there's nothing left out there but rocks.
+
+      Ships are another matter. Remember what the Hollow ate, and what came out? The little ships are MADE of rock. A rock mutters no. A ship shouts it, and there's a pilot inside agreeing. No earplug is that good. Anything that's trying to kill you on purpose still has to go first. Three of them are hiding in the static today.
 
       I can still hear you, mostly. You can still hear me, allegedly. We'll make do.
     `,
@@ -694,6 +701,8 @@ export const LEVELS = [
       Fed it WHAT, you ask. That's the part she didn't want to say out loud.
 
       We're heading into a sector Command deleted from the maps. Literally deleted. There used to be a star system here. There is now an absence where a star system was. The path is mined. Not "watch out for mines," more like, "the mines have a homeowners association." Thread carefully.
+
+      Dr. Penn scanned one. It's solid nopium with a fuse in it. The exit won't open while there's a single one left, earplugs or not. She says a mine is the purest form of "no" there is.
     `,
   },
 
@@ -752,6 +761,8 @@ export const LEVELS = [
 
       The more we lost, the more it slept. Until it stopped sleeping.
 
+      There's an invoice in there, too. Nopium, four million tons, "for application to rocks." It was never natural, Captain. Command put it there, so the exit would stay shut until the job was finished. Or the captain was.
+
       We're going past the rim. Out where the maps say "here be a polite request to please not."
     `,
   },
@@ -764,7 +775,7 @@ export const LEVELS = [
       { type: 'drone', count: 8 },
     ],
     storytext: story`
-      Were those COMETS? Those were comets. Nobody ordered comets. Real fast. Real cold. They don't come from anywhere — they just appear in our scope and then they're past us. I've asked Dr. Penn three times if she saw them too. The edge of space is acting weird. Or we're acting weird. Hard to tell.
+      Were those COMETS? Those were comets. Nobody ordered comets. Real fast. Real cold. They don't come from anywhere — they just appear in our scope and then they're past us. I've asked Dr. Penn three times if she saw them too. The edge of space is acting weird. Or we're acting weird. Hard to tell. She did catch a bit of the tail in a jar. It's nopium, and it isn't muttering. It's screaming. That's why the exit wouldn't open until they were gone.
 
       Now: remember the little things the Hollow spat out? There are hundreds of them out here. They don't respond to hails. They don't broadcast a transponder. They don't make sense.
 
@@ -836,6 +847,7 @@ export const LEVELS = [
     spawn: [
       { type: 'large', count: 2 },
       { type: 'large', count: 1, minSpawnTime: 12, maxSpawnTime: 18 }, // rifts in
+      { type: 'stealth', count: 2, minSpawnTime: 8, maxSpawnTime: 14 }, // after the transmitter; they jam the exit
       { type: 'salvage', count: 3, message: 'Recording 4,112 of 9,880: "Seal the tunnel behind them. Nobody needs to know." Speaker: you. Date: before you were born.' },
     ],
     storytext: story`
@@ -848,6 +860,8 @@ export const LEVELS = [
       Remember that Wrangler log with the 97% voice match? The other 3% was static.
 
       Dr. Penn has a theory. She says you're not going to like it. The cat agrees. The theory has the word "clone" in it, and not in a fun science-fair way.
+
+      Command wants its transmitter back, by the way. It hasn't asked. It's sent two cloaked ships to not ask. You won't see them, but the exit will know they're there. Nothing says no like a marshal.
 
       One more thing. There's a new door on the station. We didn't build it. It's warm in there, something is chirping, and the cat has moved in.
     `,

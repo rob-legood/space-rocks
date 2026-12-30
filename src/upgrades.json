@@ -89,6 +89,17 @@
       "unlockCost": 75
     },
     {
+      "id": "earplugs",
+      "slot": 14,
+      "name": "WORMHOLE EARPLUGS",
+      "intro": "Rocks are full of NOPIUM, an element that says no, and wormholes take it personally. Now they can't hear it. Once there's nothing out there but rocks, you get an EARLY EXIT. Stay and mine, or go home. Ships say no much louder, so they still have to go. The wormhole picked the colour.",
+      "prop": "earplugs",
+      "stat": "EARLY EXIT",
+      "type": "single",
+      "unlockLevel": 13,
+      "unlockCost": 60
+    },
+    {
       "id": "doOver",
       "slot": 3,
       "name": "DO-OVER",

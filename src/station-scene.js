@@ -626,6 +626,33 @@ export const ROOM_PROPS = {
     },
   },
 
+  earplugs: {
+    left(ctx, t) { // a small wormhole, wearing them
+      for (const [r, speed] of [[7.5, 1.6], [4.5, -2.2]]) {
+        for (let i = 0; i < 3; i++) {
+          const a = t * speed + (i / 3) * TAU;
+          ctx.beginPath();
+          ctx.arc(0, 0, r, a, a + 1.5);
+          ctx.stroke();
+        }
+      }
+      for (const side of [-1, 1]) {
+        ctx.fillRect(side * 11 - 3, -2, 6, 4);
+        line(ctx, [side * 14.5, -3.5], [side * 14.5, 3.5]);
+      }
+    },
+    right(ctx, t) { // a rock, saying no
+      line(ctx, [-13, 2], [-10, -3], [-4, -4], [0, 0], [-1, 6], [-7, 9], [-12, 7], [-13, 2]);
+      const say = Math.sin(t * 2.5) > -0.4;
+      if (!say) return;
+      line(ctx, [3, -3], [3, -9], [7, -3], [7, -9]);
+      ctx.beginPath();
+      ctx.arc(12, -6, 3, 0, TAU);
+      ctx.stroke();
+      line(ctx, [1, -0.5], [3.5, -1.2]);
+    },
+  },
+
   hourglass: {
     left(ctx, t) {
       line(ctx, [-7, -9], [7, -9]);

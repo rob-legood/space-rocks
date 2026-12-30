@@ -125,7 +125,7 @@ A-major rising triad fanfare — A → C# → E → A (octave) — gives the cla
 | Loop       | 16 steps × 0.21 s ≈ 3.36 s                   |
 | Bass       | Square wave, A2 / E2 alternating              |
 | Melody     | Triangle wave, A major: A3 Cs4 E4 A4 descend |
-| Trigger    | `_state = 'levelcomplete'` (both normal and dev shortcut) |
+| Trigger    | The exit wormhole opens: level clear, only rocks left with the WORMHOLE EARPLUGS, or the dev shortcut |
 
 ---
 
