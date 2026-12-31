@@ -204,6 +204,8 @@ try {
         if (g._state !== 'playing' || !boss?.lurking) return `no false exit (state '${g._state}')`;
         boss.actT = -1e9; // don't drift
         g.ship.pos = { x: (boss.pos.x + g.bounds.width / 2) % g.bounds.width, y: boss.pos.y };
+        // On her side of the field, so the ship is never in their way.
+        for (const c of g._coins) c.pos = { x: boss.pos.x, y: (boss.pos.y + 200) % g.bounds.height };
         run(400);
         if (g._bossBar || g._bossMessage || g._arena) return 'something gave the false exit away';
         if (g._combatMusic() !== 'victory') return `false exit music '${g._combatMusic()}'`;
