@@ -82,4 +82,5 @@ tests/             unit/*.test.mjs (node:test), smoke.mjs, harness.mjs (Playwrig
 - `SONGS.md`: the music system and every track. Update it when tracks change.
 - `DEVTOOLS.md`: the Shift+0 dev sandbox and the dev-mode cheat keys (F2, then Shift+H lists them all on screen). When you add a dev key, add it here and to that pop-up list, `DEV_HELP.keys` in `src/config.js` (a unit test fails if it's missing there).
 - `STORY.md`: open review notes on the campaign story text. Remove notes as they're fixed or rejected.
-- `FUTURE.md`: the backlog. Remove items as they're implemented.
+- `FUTURE.md`: the backlog, unbuilt ideas only. When an item ships, move it to `FUTURE-COMPLETE.md` in the same commit, with its version. If only part shipped, move that part and leave the rest.
+- `FUTURE-COMPLETE.md`: what shipped from the backlog, with the decisions behind it. Its header has the steps for moving an item. No need to read it unless you want that history.

@@ -32,7 +32,7 @@ Follow the pattern of the closest existing entity. Good references are `src/enti
    - if it should keep animating behind GAME OVER, add it to `_updateGameOver` / `_renderGameOver`
 4. **Audio (optional):** add a `play<Name>…()` function to `src/audio.js` (procedural Web Audio, same style as its neighbours).
 5. **Levels:** in the `src/levels.js` header comment, mark the type `- DONE!` so `check:levels` treats it as built.
-6. **Docs:** add a spawn-options table and notes to `LEVELS.md`. Remove the item from `FUTURE.md` if it's listed there.
+6. **Docs:** add a spawn-options table and notes to `LEVELS.md`. If it's listed in `FUTURE.md`, move it to `FUTURE-COMPLETE.md` (steps in that file's header).
 7. **Dev sandbox:** to try it in isolation, add it to `LEVEL_ZERO.spawn`. The user launches that with Shift+0 on the title screen. Tell them it's there; don't remove their existing sandbox entries without asking.
 
 ## Verify

@@ -1,7 +1,9 @@
 # FUTURE.md
 
-The backlog: ideas worth building, roughly grouped. When something ships, delete it from here.
-When a brainstorm produces ideas that don't get built straight away, add them here so they aren't lost.
+The backlog: ideas that are not built yet, roughly grouped.
+- **When something ships,** move it to [FUTURE-COMPLETE.md](FUTURE-COMPLETE.md) in the same commit, with its version. If only part of it shipped, move that part and leave the rest here. That file's header has the steps.
+- **When a brainstorm produces ideas that don't get built straight away,** add them here so they aren't lost.
+- Ideas that were rejected or set aside stay here, marked as such, so they aren't proposed again.
 
 ---
 
@@ -16,9 +18,6 @@ Banner text (boss taunts, Dobbs, Vex) is very hard to read during combat (L30 pl
 
 ### PAY IT BACKWARD: playtest and retune
 What it sends (§40 to §300) and its prices (§75 to §325) are first guesses. So is L21 with two Mulligans at three charges each.
-
-### Naming cleanup: outside the repo
-The in-repo renames are done ("Asteroids" → Space Rocks in v0.31.3, "the Federation" → Space Command in v0.31.4). Still check the Cloudflare Pages project name and the GitHub repo description for "Asteroids" (a prerequisite for *Road to Steam*, below).
 
 ### Beacon loot crate
 The beacon (v0.21) pays a draining jackpot. A second reward idea to layer on:
@@ -38,38 +37,33 @@ The beacon (v0.21) pays a draining jackpot. A second reward idea to layer on:
 
 ## Bosses
 
-Every fifth level is a boss fight, named in the level title, and the story builds each one up in the level before and pays it off in the level after. The shared boss framework is built (v0.30: `boss` spawn type, HP bar, phases with taunts, music hook, death sequence, sub-parts; see LEVELS.md and docs/ARCHITECTURE.md). Each boss level has a `boss` entry, but only L5's (the Wrangler, v0.31), L10's (the Hollow, v0.38), L15's (the Tug), L20's (the Acquisitions Officer), L25's (the Inquisitor), L30's (Admiral Maxim), L35's (the Queen) and L40's (the Original) have their own behaviour: the rest use the base `Boss` placeholder behaviour until their class is written and registered in `src/entities/bosses/index.js`. The ideas below come from each boss's story text; the quotes are lines from `levels.js`.
+Every fifth level is a boss fight, and all ten bosses are built (LEVELS.md, docs/ARCHITECTURE.md; what shipped is in FUTURE-COMPLETE.md). What's left is retuning and extra ideas. The numbers listed under "Playtest and retune" are first guesses.
 
 ### Boss framework follow-ups
 - **Per-boss death flavours** (listed under each boss below): the shared sequence is chained blasts → explosion → slow-mo → loot. A boss's `onDeath()` hook and its `blast` events are where its own flavour goes (the Queen isn't killed at all: `peaceful`).
-- **Arrival taunts** for the bosses other than the Wrangler, the Hollow, the Tug, the Officer, the Inquisitor and Maxim: each roster entry can take `arrival`, `defeat` and phase taunts. They show "Hostile signature inbound." until they're written.
 
-### L5 The Wrangler (shipped in v0.31)
-Tethers, the brim crack and shed, the whip, Stampede and Frenzy are built (LEVELS.md). Follow-ups:
+### L5 The Wrangler
 - **Playtest and retune:** hp 50, tether pull (`accel` 28, `maxSpeed` 65), whip range and throw speed, and the phase cooldowns are first guesses.
 - **Decided against for L5** (to keep the first boss's ability count low): a large-rock flail (the whip throws only small rocks), and a shield while tethers hold. Both are candidate modifiers for random boss encounters in Endless Mode.
 
-### L10 The Hollow (shipped in v0.38)
-The rock-eating mining vessel is built: distraction, swallowing whole, the maw weak spot, gag, the purple burst, the charge, the 50% vent with its jammed maw, suction and belching, the meal-loot spill, and both music tracks (LEVELS.md, SONGS.md). Follow-ups:
+### L10 The Hollow
 - **Phase 2 feels odd and needs more playtesting** before deciding how to fix it. It's the 2 s warning, then the vent, the jammed maw, suction and belching. Play it a few more times first, then decide what to change.
 - **Playtest and retune:** hp 40, `distractRadius` 150, the heal per meal, `gagDamage` 3, the charge range and speed, the suction strength, and the phase 2 belch rate and size mix are first guesses. Watch that the belched rocks don't clutter the field: every one has to be cleared to finish the level.
 - **Death flavour:** the hull doesn't visibly split yet; it uses the shared blasts and spills its loot as it starts dying. A split into two drifting halves would match the design.
 - **Hit feedback:** a hit on its shut hull clinks like a shield. A distinct metal clang, and sparks on the armour, would teach "shut means armoured" faster.
 
-### L15 The Tug (shipped)
-The gravity structure is built: the breathing PULL/VENT/PUSH field, the orbiting ring it throws, bullet bending, the towed black hole cut loose at 66%, radiator fins, the 33% runaway, trawling for rocks, the collapse that crushes the ring and the hole, and the broken-transmission taunts (LEVELS.md). Follow-ups:
+### L15 The Tug
 - **Playtest and retune:** hp 35, size 90, the cycle lengths (5 / 1.5 / 2 s, ×0.7 after 66%), the field forces (ship pull 95, push 140, bullet bend 260), the ring radius and throw speed, the cable length (280) and the freed hole's drift, fin hp 4, the runaway ramp, and the trawl floor/budget (3 / 8) are first guesses. Watch that L15's 4 starting rocks give it enough of a ring, and that the free hole doesn't park somewhere unfair.
-- **Push and pull, the next steps if they still feel weak:** the flatter falloff, the PUSH kick, colours by mode, dust streaks and the 0.8 s warning are built (2026-12-20). Not yet tried:
+- **Push and pull, the next steps if they still feel weak:**
   - Stronger numbers: pull ~150, push ~260 (beats thrust, but only for 2 s); bullet bend ~450 so curving shots are obvious.
   - Visuals: brighter (alpha ~0.4), thicker rings; a shockwave ring and small screen shake as PUSH fires; a solid line marking the field's edge; a faint line from the ship to the core while it's being pulled.
 - **No guns yet** (decided for the first pass). If it's too easy, try slow "grav mines" that become short-lived mini-wells.
 - **Jammed HUD:** L14's interference could make the score and § digits flicker to static while it lives. Only the taunts are jammed so far.
 - **Death flavour:** the collapse crushes the ring and the hole into the core, but the hull itself uses the shared blasts. An inward-collapsing hull (rings shrinking to a point) would sell "the field collapsed".
 
-### L20 The Acquisitions Officer (shipped)
-The CEO's yacht is built: the takeover beam that drains the bank, the vault and its paid security, the deck guns, coin leaks, the 66% spreads, the 33% liquidation, the payback with interest, and the arrival, lock, vault and defeat taunts ("I have a non-compete with God.") (LEVELS.md). Follow-ups:
+### L20 The Acquisitions Officer
 - **Playtest and retune:** hp 50, size 115, the standoff (230 px), the beam (range 320, pull 150, 5 §/s for 3.5 s, cooldown 6 / 3.5 s), the vault (start §30, 14 hp, 2 § per hit), the contractor prices and cap (§10 enemy, §25 bomber, 3 live), the gun cadence and the 35% leak chance are first guesses. Watch whether the drain stings enough to make the beam worth dodging, and whether a player with an empty bank shrugs it off.
-- **Debt and collections, check after playtesting** (built: a lock on an empty bank books debt, the bank goes negative, collections can't be outflown, debt is paid back exactly at death). Watch for:
+- **Debt and collections, check after playtesting.** Watch for:
   - **Abuse:** with no interest on debt there's nothing to farm from it, but stalling still earns coins from rocks, leaks and contractors. If stalling pays, add an **enrage timer** (e.g. after N minutes the yacht stops buying and goes all-out).
   - **Debt after the fight:** if the payback coins expire uncollected, the player reaches the station in debt. Decide whether that's fine, or whether the debt should clear when the yacht dies.
   - **Contractors when broke:** debt doesn't fill the vault, so a broke player still faces only the §30 starting budget's contractors. A small steady vault income (capped, so the vault spill can't be farmed) would fix that.
@@ -78,8 +72,7 @@ The CEO's yacht is built: the takeover beam that drains the bank, the vault and 
 - **Contractors after the kill:** live contractors stay and have to be cleared. They could instead warp out ("contract terminated") when the yacht dies.
 - **Death flavour:** the hull uses the shared blasts. The yacht could break in two at the superstructure, with the vault tumbling free and bursting.
 
-### L25 The Inquisitor (built, second version)
-Swallowed by the cathedral, the gargoyles, the swallowed rocks as ammo, the ejection and the rebuild race are built (LEVELS.md). The first version was far too hard and is kept as a spare (below). Follow-ups:
+### L25 The Inquisitor
 - **Playtest and retune:** gargoyle hp (5), rock and purple damage, the hymn's density, the door interval, piece hp, the flyers (how many, how fast they carry, how often they dive) and the bell and rose window's timers are first guesses. Watch whether the rebuild feels like a race: she should win some pieces, and the bell should toll in most fights. The second half is busy; that's kept on purpose until the balance pass, when the ship will likely have more abilities. If it's still too much then, start with two flyers awake at the burst instead of three (`flyer.start`) and hold off the first dive for a few seconds.
 - **Swallowed twice:** a full rebuild could swallow the ship again. Decided against for L25 (it loses progress); a candidate for Endless Mode.
 
@@ -97,21 +90,18 @@ Built or designed, and not used in the campaign. For later bosses, or as Endless
 - **Edicts** (not built): the boss proclaims a rhyming rule for a few seconds ("Thou shalt not thrust. In stillness, trust."). Obeying is safe but it stays armoured; breaking it opens the weak spot and brings down judgment.
 - **The searchlight** (not built): a sweeping beam that marks you for every gun. Rocks cast shadows, so they're cover you'd rather not destroy.
 - **The closing cell** (not built): the walls move in at each phase.
-- **The Dreadnought** (not built; liked, but saved for something other than L30): a ship too long for the screen. You fly along it and strip it deck by deck: turrets, hangar, bridge. A candidate for L45's Architect, whose vessel is "the size of a city".
 
-### L30 Admiral Maxim (built)
-Friendly fire is built: the speech, the three orders, hull breaches, Vex's beacons, the last stand, the mutiny and the escape pod (LEVELS.md). Follow-ups:
-- **Playtest and retune:** the first playtest found lining him up too hard, shooting the escorts too safe and PROTECT ME (since cut) confusing. Now the escorts park and track the ship, friendly fire breaches the hull, and the escorts are tougher. The second asked for Vex's codes more often, so they are now beacons through the whole fight, each a short hijack. The third found beacons too strong and the last stand flat: beacons are now spaced out, and Vex's last one brings the fleet back to finish him. In scripted runs a player who uses both wins in about 90-140 s, with 2-4 beacons and 2-4 orders turned on him; shooting escorts takes 225-240 s.
+### L30 Admiral Maxim
+- **Playtest and retune:** check the beacon spacing and the last stand first, since both changed after the third playtest. In scripted runs a player who uses both the beacons and the orders wins in about 90-140 s, with 2-4 beacons and 2-4 orders turned on him; shooting escorts takes 225-240 s.
 - **Garbled orders** (held back as one idea too many): shoot the signal mast mid-order and the fleet carries out the wrong one ("BROAD... SLIDE?").
 - **"Chain of Command"** (not built): the flagship can't be hurt while its officers' ships live. Each officer owns one order, so killing one removes that order from the fight.
 - **"The Speech" as an attack** (not built): sentences leave the ship as solid lines of vector letters that you dodge or shoot gaps in. Watch the overlap with L50's typed story text.
 - **Death flavour:** the hull uses the shared blasts. It could break its back amidships.
 
-### L35 The Queen: The False Exit (built)
-The false exit, the holes, the claw, the brood, the leash and the freed ending are built, and L35, L36 and L38's story text is rewritten (LEVELS.md). L35's title and text no longer give the trap away. Follow-ups:
+### L35 The Queen: The False Exit
 - **Playtest and retune:** hp 150, the 7 s dwell, the claw's 2.8 s, the brood cap, bolt hp 16, the children's bite and the gap between orders are first guesses. Watch whether the last act drags, and whether the player sees that the bolts are the target.
 
-**THE NURSERY** is built (UPGRADE.md). Follow-ups:
+**THE NURSERY** (UPGRADE.md):
 - **More than one child** was built and cut: even two felt overpowered. It's one, close to the ship, and upgrades only shorten the recharge.
 - **Freeing leashed drones** went with it (a top upgrade that let children bite through a hostile drone's leash, so it joined the player for the level). It could come back as something rarer.
 - **Coins:** the child could carry pickups back to the ship. Not built; the magnets already do that job.
@@ -124,8 +114,7 @@ The false exit, the holes, the claw, the brood, the leash and the freed ending a
 - **The Lullaby:** a sleeping boss that noise wakes and food puts back under.
 - **The Hand:** fingers close in from the edges; break gaps before the fist shuts.
 
-### L40 Yourself: the Original (built)
-The Mirror, the two heals, the hunt, the turn and the ending are built (LEVELS.md). Follow-ups:
+### L40 Yourself: the Original
 - **Playtest and retune:** the fight was tuned by hand in the sandbox up to the heals ("difficult, but not impossible", hp 120). hp 160 a life in L40, the hunt, the three rams and the 11.5 s of quiet are first guesses.
 - **Doppels felt deadly** in the first full playtest; left alone, since upgrades still to come may help.
 - **Coins during his speech** last 15 s, so players may chase them while he talks. They could wait until he's gone.
@@ -142,11 +131,7 @@ The Mirror, the two heals, the hunt, the turn and the ending are built (LEVELS.m
 - **The Last Duel:** one ship each, one hit each.
 - **Clones carry the heal** to him and can be shot down on the way. Rejected: the printer does the healing.
 
-### L45 The Architect: the builder (built)
-"The Architect built them. Command just inherited the keys." "It designed the captain catapult." He is in L45 (LEVELS.md).
-- **Decided 2026-12-26: fought from the inside.** The ship is too big to kill. The player flies in through the bow, fights through it to a weak point deep inside, and destroying that blows up the rest. The route: hangar and two locks → tram tunnel → press shaft → laser spine → barracks (two waves of guards) → reactor (four couplings, then the core) → a race against the fire down a new way out.
-- **After the first playtest (2026-12-26):** too easy, too roomy, too small, and it gave its size away. Now the crew fly guard ships that shoot back, walls kill (a shield takes it and bounces), solid structure hides the stars from every room, the arrival shows only the bow, and the pull-out at the end first shows only a stretch of the ship.
-- **After the second playtest:** much tougher, and liked. The first version's big reveal is back, at the end only: the camera goes on out from that stretch until the whole ship is in view, then it blows.
+### L45 The Architect: the builder
 - **Play it in L45 with real upgrades.** It was tuned in Level 0 with the starting ship. Only the core's hp went up (50 → 100); the locks, couplings, turrets and guards are as they were, so a fast gun, the bubble and the Queen's child make the way in easier.
 - **Retune after the second playtest:** guard hp, fire rate and squad sizes, the fire's speed (205 px/s) and the blasts ahead of it are first guesses. Guards chase you out of their room; if that snowballs, have them give up at the door.
 - **Trams and presses could kill guards** you lure into them.
@@ -157,68 +142,30 @@ The Mirror, the two heals, the hunt, the turn and the ending are built (LEVELS.m
 - **Rejected:** lit windows with people in them, as targets or as rescues. Fighting the hull from outside as it slides past.
 
 ### L50 The Truth Engine: the final boss
-- **The Queen returns** (decided 2026-12-23): freed at L35, she comes back to help. How is open. Ideas: she arrives at the lowest point, when the Engine has taken something away (controls, guns); a hole opens and a claw drags part of the Engine off it; her holes give the player shots at its back; the Engine tries the leash voice on her and it no longer works. It should pay off for players who never bought THE NURSERY too.
-"The thing that wrote your story for a hundred years. It's the thing that decided who you were." Defended by everything that's left, "including the last few of you."
-- **Chapters:** each phase it rewrites a rule of the game, announced as story text being typed over Ensign Dobbs's voice. Examples: controls flip, your bullets turn hostile-coloured and hurt you, gravity changes direction, or the HUD lies.
-- **A recap:** it replays a signature attack from each earlier boss in turn (tethers, the gravity well, the audit beam, the speech shield, eggs …), a story-driven boss rush.
-- **Rewind:** it rewinds you a few seconds (as the doppel echo does), "deciding" your past.
-- **Finale:** its last weak point is its text cursor, typing your story. Shooting the cursor ends it, and the ENDGAME text takes over.
+- **Playtest in L50:** the finale, the ending (`src/ending.js`) and the Engine's music have been in L50 since 2026-12-28 and are not yet judged there. The finale should be chaos and fun: the payoff, and the player can't die in it.
+- **The heart** could look more like the player's ship each round.
+- **Alternatives for showing why it's vulnerable:** it stitches up a hole torn in the screen, or shards of the screen are stuck in it.
 
-**Leading idea, 2026-12-27: it bends reality (Rob's structure).** The typing prototype below was played and rejected: shooting words was underwhelming, two at once was boring, and a stationary target does nothing.
-- **The loop:** a warp changes a rule of the game. Meet its condition and reality breaks, which opens a free-for-all on the Engine (lots of health). Every earlier free-for-all replays alongside, so past selves pile up: 1 ship, then 2, 3, 4. Then reality rips, it's back to full, and the next warp starts.
-- **Law:** every rule it changes applies to it too.
-- **Warps and conditions** (three successes each; each one cracks the screen, the third shatters it):
-  - *You're the Rock:* you steer an asteroid and its pieces, and it flies your ship and shoots you. Crush the ship.
-  - *Time Is Yours:* time only moves when you do. Cross a storm of hanging shots to reach its anchors.
-  - *Down:* the arena gets a "down" and tips like a box. Drop rocks on it.
-  - *Wrong Size:* tiny, then enormous. Break it from inside, then ram it.
-  - *Backwards:* old shots fly back to your gun. Stand so they pass through it.
-- **Free-for-all, to solve:** the Engine must fly the same path each time or the replays miss (it must still move). Dying in one means that past self dies there too. Mark the lowest point of its health bar each round, so a refill still shows progress. Fix the number of rounds, and size its health from the first one, so weak shooting or few upgrades can't stall the fight.
-- **Ending:** false victory. It reforms and erases the past selves, since it made those realities. The Queen tears the holes open, and every captain lost in a century of printing comes through: those really happened, so it can't unwrite them. The Original first, returning his L40 line ("Cover me, Captain"). The player stays in control and fires the last shot.
-- **The finale, built 2026-12-28, not yet judged** (`truth-finale.js`; Level 0 starts there). Chaos and fun: the payoff, and the player can't die in it.
-  1. Alone. It comes apart and reforms itself, bigger. The Engine says it has been toying with you: it has done this for eons, all you kill it can reform, and after you another will come and the cycle will go on.
-  2. It reforms the bosses you killed one at a time (Wrangler, Hollow, Tug, Officer, Inquisitor, Maxim), each to its own theme and with a line from the Engine. Each attacks while the next forms. The Architect comes late in the battle.
-  3. The Queen is last, but you never killed her, so she isn't its copy. Told to attack, she only watches; then she looks at the Engine, and tears its shell open. It gives her orders in your voice; she ignores them.
-  4. Dr. Penn sends a Mulligan. The Engine can only make copies; the Mulligan gives people another go. It turns time back for the Original first (he died at L40: "Covering you, Captain."), then Chen, Lopez and more and more captains, with Dobbs reading names until he can't keep up, and then it burns out. They take the bosses apart, and you can help. The Engine can't erase them: they really happened.
-  5. The last boss falls, the shell comes off, and every ship turns on the heart. The Queen lets go, and her eye watches.
-  6. Everyone stops. It bargains, faster and faster. The last shot is the player's, and cuts it off mid-word.
-  7. One small thing is left in the wreck. Fly over it: it's a recording, and it plays the game's first line (`INTRO_TEXT`) in the player's own voice.
-  - **Decided:** ships lost in the player's own campaign aren't counted. The heart is the Engine's own; the player rescues themself rather than shooting themself.
-  - **In L50 since 2026-12-28, not yet judged there:** the fight after the opening wave, the ending (`src/ending.js`) and the Engine's music.
-- **Look:** a turning 3D wireframe that folds through itself, in a game where all else is flat.
-- **Built** (L50, and Level 0 for testing, `src/entities/bosses/truth.js`): You're the Rock, then the free-for-all with stacking selves, Time Is Yours, and You're the Black Hole, one a round, then the false victory and You're the Boss. Then the finale above. Losing the last piece of rock costs a life.
-- **Verdict, 2026-12-27:** "serious legs". The rock warp is fun; more warps wanted.
-- **More warps, not built:**
-  - *Inside Out:* space is solid and the rocks are holes in it. The ship can only be inside a rock, and crosses when two drift into each other. Crack: lure the Engine, which hunts through the same holes, into one as it closes. **Set aside 2026-12-27:** too hard to navigate with a ship that drifts and can't stop.
-  - *Both of You:* two realities side by side, one ship in each, one set of controls. Crack: get both ships to their tears at once.
-  - *You're the Bullet:* fired from the ship, steering for a few seconds through a maze of rocks. Crack: hit it.
-  - *You're the Boss* is built (2026-12-28). The past selves keep the player's routes and firing moments but aim at the player, since exact replays would miss. In simulated runs it takes about half a minute and may cost a life. Verdict: working well.
-- **You're the Black Hole, built 2026-12-28:** in simulated runs, lining rocks up takes about 13 s, circling and hoping about 57 s, and holding the pull down loses about three lives. Verdict: works; it takes a soft touch, and pulling too hard gets you into real trouble (keep that).
-- **Verdict on Time Is Yours, 2026-12-27:** unique, and it works. With enough warps, not every one has to be perfect.
-- **Showing why it's vulnerable in the free-for-all (built, except the heart turning into the player's ship and the alternatives):** the Engine *is* the reality, so breaking one breaks it.
-  - *The open shell:* its outer cube bursts with the screen, and a heart shows inside. The pieces drift back and lock on one by one, so they are also the clock: the last one shuts it. More of it is missing each round.
-  - *The heart* is the first recording of the Captain (L50's story), drawn as a voice's waveform that jumps when hit. It can look more like the player's ship each round.
-  - *It catches its own rule:* after the rock warp, hits knock rubble off it; after the time warp, it stutters and leaves after-images (looks only: its path has to stay the same for the replays).
-  - *Alternatives:* it stitches up a hole torn in the screen, or shards of the screen are stuck in it.
-- **Possible order:** Rock, Time Is Yours, a third to pick (Black Hole?), false victory, You're the Boss, the captains.
+**More warps, not built.** Each changes a rule of the game, and every rule it changes applies to the Engine too. Three successes each; each one cracks the screen, the third shatters it. With enough warps, not every one has to be perfect.
+- *Down:* the arena gets a "down" and tips like a box. Drop rocks on it.
+- *Wrong Size:* tiny, then enormous. Break it from inside, then ram it.
+- *Backwards:* old shots fly back to your gun. Stand so they pass through it.
+- *Inside Out:* space is solid and the rocks are holes in it. The ship can only be inside a rock, and crosses when two drift into each other. Crack: lure the Engine, which hunts through the same holes, into one as it closes. **Set aside 2026-12-27:** too hard to navigate with a ship that drifts and can't stop.
+- *Both of You:* two realities side by side, one ship in each, one set of controls. Crack: get both ships to their tears at once.
+- *You're the Bullet:* fired from the ship, steering for a few seconds through a maze of rocks. Crack: hit it.
+- *Smaller rule changes* (from the first brainstorm): controls flip, your bullets turn hostile-coloured and hurt you, gravity changes direction, or the HUD lies.
+- *Rewind:* it rewinds you a few seconds (as the doppel echo does), "deciding" your past.
+
 - **Other ideas from the same talk:** *The Editor* (a giant mouse pointer that drags selection boxes, deletes, pastes and undoes; lure it into deleting its own health bar). *The Screen Fights Back* (lives, score digits and the health bar attack you). *Wrong Game* (the genre changes every 20 s).
 
-**Earlier brainstorm, 2026-12-27: what it types comes true (prototype played and rejected; the Queen, cat and name ideas may still be useful):**
-- The typing prototype's code is gone (it was never committed).
-- **Core idea, "what it types comes true":** the Engine types short sentences across the arena in big solid letters. At the full stop, the sentence happens. One word is red: shoot it out before the full stop and the sentence changes.
-  - THE ENGINE CAN**NOT** BE HURT (this opens its damage window) · THE CAPTAIN HAS **NO** GUNS · THE CAPTAIN COULD **NOT** TURN LEFT · ROCKS FELL ON THE **CAPTAIN** (Dobbs types ENGINE into the gap) · THE CAPTAIN WAS **REPLACED** (otherwise doppels).
-  - Banner text is hard to read in combat (L30 playtest), so: five or six words at most, always the same place, and "shoot the red word" must work without reading the rest. A late twist could be a red word that's better left alone.
-- **Look:** a spinning type wheel in the middle of the arena, letters round the rim as armour, a blinking cursor as its eye.
-- **Act 1, The Edit (100-70%):** the sentences, one at a time, then two.
+**Left over from the typing brainstorm, 2026-12-27.** The idea itself, "what it types comes true", was prototyped and rejected (FUTURE-COMPLETE.md). These may still be useful:
 - **Act 2, Previously (70-40%):** it retells three earlier fights as lies ("THE WRANGLER WON"), with white outline ghosts of the bosses: the Wrangler's tethers, the Tug's gravity, Maxim's volleys. The answer the player already learned beats each one.
 - **Act 3, Level 1 (40%):** "AND THEN THE CAPTAIN DIED." A fake GAME OVER, then Level 1 with its original text and one rock. The cursor is still blinking at the end of Dobbs's text: shoot it to tear the page. About 15 s, never touches the save, and Dobbs breaks in early ("Captain? We've done this one.") so nobody quits.
-- **Act 4, Everyone (40-10%):** the Queen's holes open in the torn page. The Engine orders her in the Captain's voice and she ignores it. Her claw stops the wheel, and her tunnels give shots at its back.
 - **Act 5, The Cursor (the last 10%):** everything goes but the ship and the cursor, typing THE CAPTAIN DIED a letter at a time. Each hit is a backspace. Then one last shot.
 - **The cat can't be written:** THERE WAS NO CAT fails, and the cat walks across the sentence and ruins it. It already "remembers everything" (REWIND_TEXTS).
 - **The name:** the cursor is left over, and it's yours: the player enters a name, arcade-initials style, and ENDGAME_TEXT uses it. If kept between runs, add it to RESET CAMPAIGN.
 - **Spawn list:** let the drones, bombers and doppels arrive as things it types.
-- **Alternatives:** *The Boss Rush* (Act 2 as the whole fight) and *The Rewind* (it rewinds the arena on a loop, and your past selves fight beside you).
-- **Build order:** one sentence with a red word in `LEVEL_ZERO` first. If that isn't fun, the rest doesn't matter.
+- **Alternative:** *The Boss Rush* (Act 2 as the whole fight).
 
 ---
 
@@ -232,13 +179,13 @@ It's different from `civilian`, which is an escort that attaches to the ship. A 
 ### Remaining planned spawn types
 `mothership`: boss-class, periodically spawns drones. No level uses it any more (the Queen and the Architect's ship took its place), so it's only an idea for ENDLESS or a new level.
 
-### Delayed-arrival follow-ups (the rift and the shared warp flare shipped)
+### Delayed-arrival follow-ups
 - **Per-type entrances.** Everything except rocks and bosses uses the shared cyan flare. Some ideas: drones drop out of a swarm streak; a stealth arrives already cloaked, so only a shimmer shows; a mine is towed in by a tiny tug, which leaves; a comet's tail shows up first from off-screen; a black hole starts as a point that pulls in the starfield; a plasma cloud seeps in from a haze; a cargo pod falls out of a passing freighter's warp; a civilian makes a panicked, wobbly warp-in. Add a kind to `_startArrival` / `_renderArrivals`.
-- **More delayed arrivals in levels.** Rift rocks are now spread through about half the non-boss levels (LEVELS.md). Still unused: a late comet, or a beacon that appears only once the field is half clear. The story could also comment on the rifts again after L3, since they now run through the whole campaign.
+- **More delayed arrivals in levels.** Still unused: a late comet, or a beacon that appears only once the field is half clear. The story could also comment on the rifts again after L3, since they now run through the whole campaign.
 - **Arrival triggers other than time,** e.g. `arriveWhen: 'cleared'` (the field is empty, so the player thinks it's over) or `arriveWhen: { remaining: 2 }`.
 - **The sender's signature:** rifts could change colour or shape over the campaign as the being behind them gets closer, or aim rocks at the ship in later acts ("Almost like they were aimed").
 
-### Shield follow-ups (shields on any asteroid or hostile shipped in v0.28)
+### Shield follow-ups
 - **The mothership projects shields** onto nearby entities, with a visible tether; killing it drops them all. `Shield.fromSpec` / `entity.shield = ...` make this an attach/detach.
 - **"Eggs":** L34's story says the shielded rocks were hiding drone eggs. A spawn option such as `contains: { type: 'drone', count: 3 }` could release a wave when the rock breaks.
 - **Drone presets** should lean toward `respawn: 0`: eight regenerating drones would be miserable. Worth a `swarm` preset if drones get shields in levels.
@@ -247,7 +194,7 @@ It's different from `civilian`, which is an escort that attaches to the ship. A 
 - **Endless-mode elites** with a shield modifier.
 - **Enemy and doppel bullets vs shields:** they currently pass through; only player bullets meet a shield.
 
-### Doppel follow-ups (the doppel itself shipped)
+### Doppel follow-ups
 - **L39 spin-off:** once doppels have appeared, drones lead their shots (they "learn from the doppels"). This is a small drone change.
 - Its bullets could break asteroids too, making the field messier.
 - It could steal coins with its own magnet and drop them when killed.
@@ -258,10 +205,9 @@ It's different from `civilian`, which is an escort that attaches to the ship. A 
 
 ## Feel and pace (from the "game feels slow / not modern" review)
 
-Hold-to-fire, faster thrust and the coin magnet shipped in v0.18. The juice pass (rock-break shake, hit-stop, fire pitch jitter, coin-chain chime, fuller rock bangs, rock dust and shatter) shipped in v0.41. The rest:
 - **Juice follow-ups:** playtest and retune the `JUICE` / `ROCK_BREAK` numbers (shake amounts, the 35/50 ms hit-stop, the chain window). Maybe also add shake and hit-stop to hostile kills, which currently only get the explosion.
 - **WORMHOLE EARPLUGS follow-ups:** playtest the price (§40, was §60), L14's three added enemies and L36's two stealths, and `WORMHOLE.nearDistance` (260 px). The exit can be hit by accident while mining near it; if that annoys, open it further out.
-- **Early-level density:** once the faster fire rate has had some play, check whether L1–4 (1–4 large rocks) still feel empty. Consider large + a few smalls, or bringing drones in sooner.
+- **Early-level density:** L4's rocks now arrive one at a time, and there is cargo from L2 on and an enemy ship on L3 and L4. Check whether L1-L4 still feel empty. If so, consider large + a few smalls, or bringing drones in sooner.
 - **Weapon heat follow-ups:** playtest the limits, cooling rates and prices (UPGRADE.md), above all with the fastest FIRE DELAY and in the boss fights, which were tuned before the cannon could overheat.
 
 ---
@@ -278,11 +224,11 @@ Hold-to-fire, faster thrust and the coin magnet shipped in v0.18. The juice pass
   - Archero-style "pick 1 of 3" perks at each level end that last for the current run, on top of the permanent station upgrades
 - Rebalance upgrade prices now that each tier is a smaller step (flagged after v0.18).
 
-### Ship shield follow-ups (THE BUBBLE shipped in v0.64)
+### Ship shield follow-ups (THE BUBBLE)
 - **Prices and hits** (§60 / §60 / §90 for 1 / 2 / 3) are guesses: play L26–L50 with it, then tune.
 - **Earlier, if runs still end in L21–25:** unlock it after L20 instead, salvaged from the Suit's yacht. That needs new text for L21, L26 and L33.
 
-### Station screen follow-ups (the makeover itself shipped)
+### Station screen follow-ups
 - **Dock backdrop that follows the story:** the pane always shows the same blue planet. Change the view behind the station to match where the story is: wreckage after a boss, the Hollow's leftovers, running dark (L26 on), the edge of known space (L32 on), the Truth Engine looming before L50. `drawDockBackdrop` in `src/station-scene.js` is already separate from the station; it needs the level and a per-level (or per-act) table in config.
 - **Reactions:** a crew member cheers, or runs to the room, when you buy something.
 - **Work in progress:** a welder throws sparks at a `??????` door that's about to unlock.
@@ -298,7 +244,7 @@ Hold-to-fire, faster thrust and the coin magnet shipped in v0.18. The juice pass
 ## Controls
 
 ### Controller extras
-Controllers work (v0.79.0; see *Input* in `docs/ARCHITECTURE.md`). Not built:
+Not built:
 - **Rumble** through `vibrationActuator` on hits and boss kills (about 20 lines; best supported in Chrome).
 - **Controllers without the browser's `standard` mapping** are ignored. Supporting them needs a remapping screen.
 - **PlayStation button names** in the prompts (they say A and B on every controller).
@@ -312,7 +258,7 @@ A second mode alongside the campaign. **ENDLESS MODE** is already on the title s
 
 **Waits until the campaign is finished** (decided 2026-12-27).
 
-**How it unlocks:** by opening the DO NOT OPEN. EVER. door (§200, on the station from after L21). The door is built, and `_portalOpened` (`src/portal.js`) already remembers it across runs, so players who have opened it will have the mode when it ships. To do then: enable the title-screen item when `_portalOpened` is set, drop "NOT READY YET" from the door's `intro` and `message` in `upgrades.json`, and make the RESET CAMPAIGN dialog (`SETTINGS.losses.portal`) say whether a reset locks the mode again.
+**How it unlocks:** by opening the DO NOT OPEN. EVER. door, which is built. `_portalOpened` (`src/portal.js`) already remembers it across runs, so players who have opened it will have the mode when it ships. To do then: enable the title-screen item when `_portalOpened` is set, drop "NOT READY YET" from the door's `intro` and `message` in `upgrades.json`, and make the RESET CAMPAIGN dialog (`SETTINGS.losses.portal`) say whether a reset locks the mode again.
 
 - **Run-based:** one life pool, no saves. Death ends the run, and the score and depth reached go on a high-score table.
 - **Procedural sectors:** each sector is generated from the existing spawn types, with difficulty scaling by depth rather than following the 50 story levels.
@@ -366,13 +312,13 @@ Steam ships downloadable builds, not URLs, so the Vite build needs a desktop she
 
 ### 3. Polish PC players (and the review) expect
 - **Resolution:** the canvas is a fixed 800×600. Add fullscreen with scaling or letterboxing for widescreen.
-- **Settings menu:** music and sound-effect volume, fullscreen toggle, ideally key rebinding.
-- **Controller support:** built. A Steam Deck "Verified" badge needs it; check it on a real Deck.
-- **Quit to desktop**, and the dev keys (F2 cheats, Shift+0 sandbox, `?level=N`) stripped from release builds.
+- **More settings:** music and sound-effect volume, fullscreen toggle, ideally key rebinding. The SETTINGS screen exists (`src/settings.js`), but holds only RESET CAMPAIGN.
+- **Steam Deck:** controllers work, which a "Verified" badge needs; check it on a real Deck.
+- **Quit to desktop**, and the dev keys (F2 cheats, Shift+0 sandbox) stripped from release builds.
 - Optional Steam features: achievements (e.g. one per boss) and cloud saves.
 
 ### 4. Legal and policy
-- **Stay clear of the "Asteroids" trademark:** game mechanics can't be copyrighted, but the name is Atari's trademark and they have gone after look-alikes. The title, story, ships and bosses are original, which is good. Keep "Asteroids" out of the game's name and marketing (the repo is clean of it as of v0.31.3; the Cloudflare Pages project name and GitHub repo description still need checking).
+- **Stay clear of the "Asteroids" trademark:** game mechanics can't be copyrighted, but the name is Atari's trademark and they have gone after look-alikes. The title, story, ships and bosses are original, which is good. Keep "Asteroids" out of the game's name and marketing.
 - **AI disclosure:** the content survey asks about AI-generated content. The rules have focused on content players see (art, text, audio) more than on AI-assisted code, but they've changed over time. Read the current wording and answer accurately.
 
 ### 5. A lower-effort first step
@@ -382,5 +328,5 @@ itch.io takes a web build directly, with no fee and no review: a cheap way to fi
 
 ## Housekeeping
 - LEVELS.md says "Enemies do not count toward level completion", but they do: the level-complete check in `game.js` waits for every enemy, pending enemy spawn and hostile.
-- Split `game.js` (~3k lines): state modules, `particles.js`, a spawn registry, named collision passes. Do this on a branch with the tests as a safety net.
-- Remove the now-unused coin-shot effects (`_spawnCoinParticles`, `_spawnPlatinumParticles`, `playCoinDestroy`) once v0.18 pace is settled.
+- Split `game.js` further (~3.6k lines): state modules, a spawn registry, named collision passes. Do this on a branch with the tests as a safety net.
+- Remove the unused `playCoinDestroy` in `src/audio.js`; nothing calls it any more.

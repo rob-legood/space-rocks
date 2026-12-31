@@ -353,7 +353,7 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 ## Current levels
 
-> **Boss behaviours are placeholders.** Every fifth level is a named boss fight: a `boss` entry with the shared HP bar, taunts and death sequence. So far L5's (the Wrangler), L10's (the Hollow), L15's (the Tug), L20's (the Acquisitions Officer), L25's (the Inquisitor), L30's (Admiral Maxim), L35's (the Queen), L40's (the Original) and L45's (the Architect) have their own behaviour. The others use the base `Boss` placeholder behaviour (drift and shoot) until their class is built (FUTURE.md, *Bosses*).
+> **Bosses.** Every fifth level is a named boss fight: a `boss` entry with the shared HP bar, taunts and death sequence. All ten have their own class in `src/entities/bosses/`. Follow-up ideas are in FUTURE.md, *Bosses*.
 
 ### Act I — Last Captain Standing (L1–L10)
 
