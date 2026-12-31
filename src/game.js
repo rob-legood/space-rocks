@@ -728,6 +728,8 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
     if (keepRun) {
       // _advanceLevel clears the field, spawns the level and docks at the station.
       this._level = level - 1;
+      // Doors from the levels skipped are lit on arrival, as with ?level=N. (Level 0 is the sandbox, with them all.)
+      if (this._level > 0) this._revealDoors(false);
       this._advanceLevel();
     } else {
       this._resetGame(level);

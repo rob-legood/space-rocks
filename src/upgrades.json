@@ -85,7 +85,7 @@
       "prop": "gravity",
       "stat": "WORMHOLE MAGNET",
       "type": "single",
-      "unlockLevel": 15,
+      "unlockLevel": 18,
       "unlockCost": 75
     },
     {
@@ -97,7 +97,7 @@
       "stat": "EARLY EXIT",
       "type": "single",
       "unlockLevel": 13,
-      "unlockCost": 60
+      "unlockCost": 40
     },
     {
       "id": "doOver",

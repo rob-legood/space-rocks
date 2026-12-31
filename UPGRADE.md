@@ -161,7 +161,7 @@ An unused rewind carries over from level to level, and a small hourglass under t
 
 ### WORMHOLE EARPLUGS: EARLY EXIT (`earplugs`, `"type": "single"`)
 
-Available after level 13; L14's story text introduces it. It's a locked door; paying §60 to open it installs it, and the door then reads `Installed` / `OWNED`.
+Available after level 13; L14's story text introduces it. It's a locked door; paying §40 to open it installs it, and the door then reads `Installed` / `OWNED`.
 
 Rocks are full of nopium, an element that says no, which keeps the exit wormhole shut. With the earplugs the exit opens as soon as only rocks are left. Anything else jams it: ships, drones, doppels, Mulligans, bosses, missiles, mines, comets and beacons, including any still to arrive. Rocks still to arrive don't.
 
@@ -174,7 +174,7 @@ Code: `_checkExit` / `_onlyRocksLeft` in `game.js`.
 
 ### WORMHOLE MAGNET (`wormholeMagnet`, `"type": "single"`)
 
-Available after level 15: Dr. Penn salvaged the Tug's gravity generator, and L16's story text introduces it. It's a locked door; paying §75 to open it installs it, and the door then reads `Installed` / `OWNED`.
+Available after level 18: Dr. Penn salvaged the gravity generator of L15's Tug, and L19's story text introduces it. It's a locked door; paying §75 to open it installs it, and the door then reads `Installed` / `OWNED`.
 
 Once installed, after a level is clear (or the WORMHOLE EARPLUGS open the exit early) and the exit wormhole has been open for `WORMHOLE.magnetDelay` (0.6 s), every coin, platinum and dilithium on the field is pulled into the wormhole (shortest path across the wrap, at `WORMHOLE.magnetSpeed`, boosted as it closes in) and banked at full value. Pickups being pulled don't expire. While it pulls, it replaces the ship's own magnet; the ship can still grab pickups by flying into them. Code: `_wormholeMagnetOn` / `_pullToward` in `game.js`.
 

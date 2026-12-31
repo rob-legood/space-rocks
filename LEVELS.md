@@ -407,8 +407,8 @@ A scratch level for testing new entities and combinations. Its contents change o
 - L14's story text introduces nopium, the element in the rocks that keeps the exit shut, and the WORMHOLE EARPLUGS door (UPGRADE.md). **From L14 on every level needs something besides rocks and hazards** to jam the exit (a unit test checks). The story explains the jammers: ships are made of digested rock (L14), mines are solid nopium (L28), comets scream it (L32). L31 reveals who put it in the rocks: Space Command.
 - L15 introduces the boss The Tug, which tows a black hole, cuts it loose at 66% and takes it down with it when it dies.
 - `plasmacloud` (DONE) — drifting, shape-shifting, indestructible cloud. Optional per-spawn `size` (px radius) and `speed` (px/s drift). Inside it the ship cannot fire; after 1 s a warning flashes, and 3 s of continuous exposure destroys the ship (timers in `PLASMACLOUD` config).
-- L16–L17 introduce civilian ships. L16's story text also introduces the WORMHOLE MAGNET upgrade (UPGRADE.md), unlocked after L15.
-- L19 introduces bomber enemies (not yet implemented).
+- L16–L17 introduce civilian ships.
+- L19 introduces bomber enemies. Its story text also introduces the WORMHOLE MAGNET upgrade (UPGRADE.md), unlocked after L18.
 - L20 is the Act II boss fight — The Acquisitions Officer, the CEO's yacht. Its takeover beam drains the player's bank, and it spends the money on contractors instead of the level scheduling enemies.
 
 ---

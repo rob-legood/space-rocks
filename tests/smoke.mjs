@@ -56,6 +56,30 @@ try {
     await page.evaluate(() => { window.__game._resetGame(); window.__game._state = 'splash'; });
   }
 
+  // --- 1a. A mid-run jump: doors from the levels skipped are lit when it docks ------
+  {
+    const dark = await page.evaluate(async () => {
+      const { doors } = (await import('/src/upgrades.json')).default;
+      const g = window.__game;
+      const missing = (level) => {
+        g._resetGame(2);
+        g._state = 'playing';
+        g._jumpToLevel(level, true);
+        return doors.filter(d => d.unlockLevel < level - 1 && (!g._revealedDoors[d.id] || g._doorFlickers[d.id] !== undefined)).map(d => d.id);
+      };
+      const found = missing(49);
+      g._resetGame(2);
+      for (const id of Object.keys(g._revealedDoors)) delete g._revealedDoors[id];
+      g._jumpToLevel(1, true);
+      if (Object.keys(g._revealedDoors).length) found.push('doors open on level 1');
+      g._resetGame();
+      g._state = 'splash';
+      return found;
+    });
+    if (dark.length) failures.push(`mid-run jump: ${dark.join(', ')}`);
+    else console.log('ok    mid-run jump: doors from the skipped levels are lit on arrival');
+  }
+
   // --- 1a'. Campaign intro: text box → cinematic → title card → station --------
   // Space dismisses the text box; the rest is stepped in-page at 30 fps (no waiting
   // ~15 s of real time), rendering every frame.

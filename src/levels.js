@@ -451,8 +451,6 @@ export const LEVELS = [
       In other news: a merchant ship just dropped out of normal-space at the edge of our system. Bright paint, bigger logo, the works. He says his name is "Bex." Just Bex. He flies like he's never seen a joystick.
 
       Fly up to him and he'll tuck in beside you. Then get him out through the exit wormhole in one piece. I have a bad feeling. I always have a bad feeling. It's how I know I'm awake.
-
-      Also: Dr. Penn dragged the Tug's gravity generator out of the wreckage. She theorizes that if we bolt a coin magnet to it, every exit wormhole will vacuum up the loose change you leave behind. Engineering has installed it in the upgrade bay, and is charging for it. Of course.
     `,
   },
 
@@ -508,6 +506,8 @@ export const LEVELS = [
       New ship type on sensors. Slow, fat, full of ordnance. We're calling them "bombers" because we're tired and naming things is hard.
 
       They lob big slow shells. You can outmaneuver them, but they hit like an audit. Don't get hit by an audit.
+
+      Also: with the petty cash gone, we need every coin we can get. Dr. Penn kept the Tug's gravity generator. It's been humming in her closet since the wreck. She's bolted a coin magnet to it, and now every exit wormhole will vacuum up the loose change you leave behind. It's in the upgrade bay. Engineering is charging for it. Of course.
     `,
   },
 
