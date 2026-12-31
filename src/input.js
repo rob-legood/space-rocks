@@ -1,9 +1,21 @@
+import { GAMEPAD } from './config.js';
+import { setPadInUse } from './utils/prompts.js';
+
+const HELD = ['left', 'right', 'thrust', 'fire'];
+
 export class Input {
+  // What the keyboard and the controller each hold; left / right / thrust / fire are either one's.
+  #keys = { left: false, right: false, thrust: false, fire: false };
+  #pad  = { left: false, right: false, thrust: false, fire: false };
+  #buttons = {};              // action → down, at the last poll
+  #tilted  = false;           // the stick was, at the last poll
+
   constructor() {
     this.left = false;
     this.right = false;
     this.thrust = false;
     this.fire = false;
+    this.aim = null; // where the controller's stick points (rad), or null: steer() turns to face it
     this._fireKeys           = new Set(); // Space / Enter keys held: fire stays on while either is down
     this._firePressed        = false;
     this._upPressed          = false;
@@ -22,7 +34,10 @@ export class Input {
     this._pausePressed       = false;
     this.shift               = false;
 
-    window.addEventListener('keydown', (e) => { if (!e.repeat) this.#set(e.code, true); });
+    window.addEventListener('keydown', (e) => {
+      setPadInUse(false);
+      if (!e.repeat) this.#set(e.code, true);
+    });
     window.addEventListener('keyup', (e) => this.#set(e.code, false));
     // The keyup of a key held while the window loses focus never arrives, so let go of them all.
     window.addEventListener('blur', () => this.#releaseAll());
@@ -118,12 +133,67 @@ export class Input {
     return pressed;
   }
 
+  // Read the controllers, once per frame: browsers send no events for their buttons.
+  // flying:  the ship is under control. There B doesn't pause, and the stick aims instead of stepping.
+  // focused: a page in the background still sees the controller, so ignore it there.
+  poll({ flying = false, focused = true } = {}) {
+    const pads = connectedPads();
+    const was  = this.#buttons;
+    const now  = {};
+    for (const [action, indices] of Object.entries(GAMEPAD.buttons)) {
+      now[action] = pads.some((p) => indices.some((i) => (p.buttons[i]?.value ?? 0) >= GAMEPAD.pressAt));
+    }
+    const { x, y, tilt } = furthestStick(pads);
+    const wasTilted = this.#tilted;
+    const tilted    = tilt >= (wasTilted ? GAMEPAD.stick.off : GAMEPAD.stick.on);
+    // Kept even when ignored, so a button held as focus returns, or as the game pauses, isn't a press.
+    this.#buttons = now;
+    this.#tilted  = tilted;
+    this.aim      = focused && tilted ? Math.atan2(y, x) : null;
+
+    const on = {
+      left:   focused && now.left,
+      right:  focused && now.right,
+      thrust: focused && (now.thrust || now.up),
+      fire:   focused && now.fire,
+    };
+    if (HELD.some((k) => on[k] !== this.#pad[k])) {
+      this.#pad = on;
+      this.#merge();
+    }
+    if (!focused) return;
+
+    const pressed = (action) => now[action] && !was[action];
+    const pushed  = tilted && !wasTilted;
+    if (pushed || Object.keys(now).some(pressed)) setPadInUse(true);
+
+    if (pressed('fire'))  this._firePressed  = true;
+    if (pressed('up'))    this._upPressed    = true;
+    if (pressed('down'))  this._downPressed  = true;
+    if (pressed('left'))  this._leftPressed  = true;
+    if (pressed('right')) this._rightPressed = true;
+    if (pressed('pause')) this._pausePressed = true;
+    if (flying) {
+      if (pressed('child')) this._downPressed = true;
+      return;
+    }
+    if (pressed('back')) this._pausePressed = true;
+    // One step per push of the stick, the way it leans most. It re-arms at the centre.
+    if (!pushed) return;
+    if (Math.abs(y) >= Math.abs(x)) {
+      if (y < 0) this._upPressed = true; else this._downPressed = true;
+    } else if (x < 0) this._leftPressed = true; else this._rightPressed = true;
+  }
+
+  #merge() {
+    for (const k of HELD) this[k] = this.#keys[k] || this.#pad[k];
+  }
+
   #releaseAll() {
-    this.left   = false;
-    this.right  = false;
-    this.thrust = false;
-    this.fire   = false;
-    this.shift  = false;
+    for (const k of HELD) this.#keys[k] = this.#pad[k] = false;
+    this.#merge();
+    this.aim   = null;
+    this.shift = false;
     this._fireKeys.clear();
   }
 
@@ -131,17 +201,17 @@ export class Input {
     switch (code) {
       case 'ArrowLeft':
       case 'KeyA':
-        this.left = value;
+        this.#keys.left = value;
         if (value) this._leftPressed = true;
         break;
       case 'ArrowRight':
       case 'KeyD':
-        this.right = value;
+        this.#keys.right = value;
         if (value) this._rightPressed = true;
         break;
       case 'ArrowUp':
       case 'KeyW':
-        this.thrust = value;
+        this.#keys.thrust = value;
         if (value) this._upPressed = true;
         break;
       case 'ArrowDown':
@@ -153,7 +223,7 @@ export class Input {
       case 'NumpadEnter':
         // Enter does everything Space does: fire, select, continue.
         if (value) this._fireKeys.add(code); else this._fireKeys.delete(code);
-        this.fire = this._fireKeys.size > 0;
+        this.#keys.fire = this._fireKeys.size > 0;
         if (value) this._firePressed = true;
         break;
       case 'Escape':
@@ -193,5 +263,25 @@ export class Input {
         this.shift = value;
         break;
     }
+    this.#merge();
   }
+}
+
+// Only the "standard" layout: on anything else the button numbers mean something different.
+function connectedPads() {
+  try {
+    return [...(globalThis.navigator?.getGamepads?.() ?? [])].filter((p) => p?.connected && p.mapping === 'standard');
+  } catch {
+    return []; // an embedding page can forbid it, and then the call throws
+  }
+}
+
+// The left stick of whichever pad has it tilted furthest.
+function furthestStick(pads) {
+  let best = { x: 0, y: 0, tilt: 0 };
+  for (const { axes: [x = 0, y = 0] } of pads) {
+    const tilt = Math.hypot(x, y);
+    if (tilt > best.tilt) best = { x, y, tilt };
+  }
+  return best;
 }

@@ -1,4 +1,5 @@
 import { TRUTH, TRUTH_FINALE as F, SHIP, BOSS } from '../../config.js';
+import { steer } from '../ship.js';
 import { circlesOverlap, wrappedDelta } from '../../utils/collision.js';
 import { drawAtWrappedPositions, wrap } from '../../utils/canvas.js';
 
@@ -127,7 +128,7 @@ export const withBossSwap = (Base) => class extends Base {
 
   _flyBoss(dt, bounds, { controls = {}, firing = false }) {
     const B = TRUTH.boss, v = this.selfVel;
-    this._heading += ((controls.right ? 1 : 0) - (controls.left ? 1 : 0)) * SHIP.rotationSpeed * dt;
+    this._heading = steer(this._heading, controls, dt);
     const dir = { x: Math.cos(this._heading), y: Math.sin(this._heading) };
     if (controls.thrust) { v.x += dir.x * B.accel * dt; v.y += dir.y * B.accel * dt; }
     const speed = Math.hypot(v.x, v.y) || 1;

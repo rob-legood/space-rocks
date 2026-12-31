@@ -14,6 +14,29 @@ export const LOOP = {
                     // pair (a bullet meeting a tiny rock, 860 px/s) moves < 10 px, less than their 14 px overlap
 };
 
+// Controllers (Gamepad API, src/input.js). Buttons are indices in the browser's "standard" layout,
+// named here as on an Xbox pad. Each action is on while any of its buttons is down.
+export const GAMEPAD = {
+  buttons: {
+    fire:   [0],       // A: fire, select, continue
+    thrust: [4, 5, 6, 7], // any shoulder button: LB, RB, LT, RT
+    child:  [3],       // Y: call one of the Queen's children (so does D-pad down)
+    back:   [1],       // B: Esc, except in flight, where it's too close to A
+    pause:  [9],       // Start / Menu
+    up:     [12],      // D-pad: the arrow keys
+    down:   [13],
+    left:   [14],
+    right:  [15],
+  },
+  pressAt: 0.3,        // how far a trigger is pulled (0..1) when it counts as down
+  // Left stick: the ship turns to face where it points. It counts once tilted `on` (0..1), until
+  // it's back under `off`.
+  stick: { on: 0.4, off: 0.3 },
+  aimSlack: 0.05,      // rad: a ship this close to where the stick points isn't turning (the Truth Engine's still time)
+  // Keys named on screen → buttons, while a controller is in use. Longest first.
+  prompts: [['SPACE/ENTER', 'A'], ['SPACE', 'A'], ['ESC', 'B']],
+};
+
 export const WORMHOLE = {
   radius:          30,   // collision and visual radius in px
   enterDuration:   1.0,  // seconds for the entry animation

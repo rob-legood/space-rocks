@@ -32,7 +32,16 @@ Detailed notes on *why* the code is shaped the way it is. CLAUDE.md links here; 
 
 **Edge-triggered input.** `Input` suppresses OS key-repeat (`if (!e.repeat)`) on keydown. The `consume*()` methods (`consumeFire`, `consumeUp`, `consumeDown`, `consumePause`, and the dev-key ones) each return and clear a one-shot flag.
 
-Every state drains every consume flag every frame, even the ones it doesn't use. For example, `_updateGameOver` drains Up/Down. Otherwise a press made while dead or on another screen would replay later, e.g. a queued menu jump on return to splash, or a shot on the respawn frame.
+Every state drains every consume flag every frame, even the ones it doesn't use. For example, `_updateGameOver` drains Up/Down. Otherwise a press made while dead or on another screen would replay later, e.g. a queued menu jump on return to splash, or a shot on the respawn frame. A menu that opens over the flight (pause, the dev panels) calls `_dropPresses` first, because nothing drains Up while flying.
+
+**Controllers** (tunables in `GAMEPAD`). Browsers send no events for controller buttons, so `_loop` calls `input.poll()` once per frame, before the updates. It sets the same flags the keys do, plus `aim`.
+- **Held flags** (`left`, `right`, `thrust`, `fire`) are the keyboard's or the controller's. `poll` writes them only when the controller's change.
+- **Stick:** `input.aim` is where it points (rad), or null. `steer()` in `ship.js` turns a heading the short way round to it, at the usual turn rate, and stops there; left/right win over it. Anything the player steers must turn through `steer()` (the ship, its echoes, the Truth Engine's rocks, hole and boss), and ask `isTurning()` whether it still is.
+- **One-shots** compare with the last poll. In menus a stick counts as one press per push, in the direction it leans most, and re-arms at the centre; `on`/`off` thresholds stop it flickering at the edge.
+- **`flying`** (`Game._flying`) changes two things: B is Esc in menus but does nothing in flight, and the stick only aims in flight, so pulling it down doesn't call a child.
+- **Focus:** a background page still sees the controller, so `poll` ignores it without focus. Unplugging the controller in use pauses.
+- **Layout:** only controllers the browser reports with the `standard` mapping work; on others the button numbers mean something else.
+- **Prompts:** hints are written for the keyboard. Draw them through `keyHint()` (`src/utils/prompts.js`), which names the buttons instead while a controller was the last thing used.
 
 ## Rendering
 

@@ -1,4 +1,5 @@
-import { TRUTH, SHIP } from '../../config.js';
+import { TRUTH } from '../../config.js';
+import { steer } from '../ship.js';
 import { circlesOverlap, wrappedDelta } from '../../utils/collision.js';
 import { drawAtWrappedPositions, drawPolygon, wrap } from '../../utils/canvas.js';
 
@@ -90,7 +91,7 @@ export const withHole = (Base) => class extends Base {
 
   _steerHole(dt, bounds, { controls = {}, firing = false }) {
     const H = TRUTH.hole, h = this.hole;
-    this._heading += ((controls.right ? 1 : 0) - (controls.left ? 1 : 0)) * SHIP.rotationSpeed * dt;
+    this._heading = steer(this._heading, controls, dt);
     if (controls.thrust) { h.vel.x += Math.cos(this._heading) * H.accel * dt; h.vel.y += Math.sin(this._heading) * H.accel * dt; }
     const keep = Math.pow(H.drag, dt);
     h.vel.x *= keep; h.vel.y *= keep;

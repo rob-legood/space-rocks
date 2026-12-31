@@ -15,6 +15,7 @@ import { Wormhole } from './entities/wormhole.js';
 import { Starfield } from './entities/starfield.js';
 import { dialogPrompt, drawPolygon, paginateLines, wrapText } from './utils/canvas.js';
 import { playMusic, stopMusic } from './music.js';
+import { keyHint } from './utils/prompts.js';
 import { playBang, playHit, playWarpOut, playWhoosh, playTitleSting, playMenuSelect } from './audio.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -288,7 +289,7 @@ export class Intro {
     ctx.textAlign    = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle    = 'rgba(255,255,255,0.3)';
-    ctx.fillText(INTRO.skipHint, CANVAS.width / 2, CANVAS.height - 30);
+    ctx.fillText(keyHint(INTRO.skipHint), CANVAS.width / 2, CANVAS.height - 30);
     ctx.restore();
   }
 

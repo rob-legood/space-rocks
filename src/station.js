@@ -9,6 +9,7 @@ import { Ship } from './entities/ship.js';
 import { StationScene, doorRect, hullRect, drawDockBackdrop, drawDockStation } from './station-scene.js';
 import { PortalRoom } from './portal.js';
 import { dialogPrompt, paginateLines, wrapText } from './utils/canvas.js';
+import { keyHint } from './utils/prompts.js';
 import { stopSalvageHum, playMenuNav, playMenuSelect, playMenuDeny, playDoorOpen, playDoorBuzz, playBayRumble, stopThrust } from './audio.js';
 import { playMusic } from './music.js';
 
@@ -650,7 +651,7 @@ export const withStation = (Base) => class extends Base {
       ctx.font      = SHOP.messageFont;
       ctx.fillStyle = SHOP.lockedColor;
       const what = confirm.type === 'single' ? `BUY ${confirm.name}` : confirm.type === 'portal' ? 'OPEN IT ANYWAY' : `UNLOCK ${confirm.name} UPGRADES`;
-      ctx.fillText(`${what} FOR ${HUD.scoreSymbol}${confirm.unlockCost}?  SPACE/ENTER TO CONFIRM - ESC TO CANCEL`,
+      ctx.fillText(`${what} FOR ${HUD.scoreSymbol}${confirm.unlockCost}?  ${keyHint('SPACE/ENTER TO CONFIRM - ESC TO CANCEL')}`,
         CANVAS.width / 2, SHOP.statusY);
     } else if (this._shopMessage) {
       const { timer } = this._shopMessage;
@@ -661,7 +662,7 @@ export const withStation = (Base) => class extends Base {
     } else {
       ctx.font      = SHOP.hintFont;
       ctx.fillStyle = SHOP.hintColor;
-      ctx.fillText(SHOP.hint, CANVAS.width / 2, SHOP.statusY);
+      ctx.fillText(keyHint(SHOP.hint), CANVAS.width / 2, SHOP.statusY);
     }
     ctx.restore();
   }

@@ -19,6 +19,7 @@ npm run build          # production bundle to dist/
 - **Every tunable lives in `src/config.js`.** Entity files import their config block; they never hard-code speeds, sizes, timers or colours.
 - **Frame-rate independence:** scale motion by `dt` (at most 1/90 s; a frame may run several updates, see `LOOP`). Use `Math.pow(x, dt)` for decay.
 - **Toroidal world:** wrap with `wrap(pos, bounds)`, draw with `drawAtWrappedPositions()`, collide with `circlesOverlap(a, b, this.bounds)` and aim with `wrappedDelta(a, b, bounds)`. Never hand-write the wrap: energized walls (`bounds.walls`) switch it off. Add new entity arrays to `_updateWalls` in `src/walls.js`.
+- **Steering:** turn anything the player flies with `steer()` from `src/entities/ship.js`, which handles the keys and a controller's stick.
 - **Input:** consume one-shot keys every frame in every state, even ones the state ignores, so presses don't replay later.
 - **Canvas state:** wrap any style change (stroke colour, alpha, font) in `ctx.save()` / `ctx.restore()`.
 - **New state arrays** are initialised in `Game._clearField()`, which runs for a new game, a new level and GAME OVER. The smoke test fails if one is missing there.
@@ -58,7 +59,7 @@ src/
   config.js        all tunables, one UPPERCASE export per system
   levels.js        INTRO_TEXT, LEVELS[50], REWIND_TEXTS, LEVEL_ZERO dev sandbox (Shift+0 on title screen), getLevel(n), ENDGAME_TEXT
   upgrades.json    upgrade definitions
-  input.js         keyboard state + consume*() one-shot flags
+  input.js         keyboard and controller state + consume*() one-shot flags
   audio.js         procedural Web Audio sound effects (play*())
   music.js         procedural look-ahead sequencer, TRACKS, playMusic/stopMusic
   entities/        ship, bullet, asteroid, enemy, drone, stealth, bomber, cargo, mine,
@@ -67,6 +68,7 @@ src/
                    boss (shared boss framework), bosses/ (per-boss classes + registry; cathedral.js is the Inquisitor's scenery,
                    jailer.js a spare boss; dreadnought.js is the Architect and dreadnought-hull.js his ship, walls and hazards; queen-leash.js is the end of the Queen's fight, queen-art.js her teeth; original-finale.js is the end of the Original's)
   utils/           vector.js, canvas.js (drawPolygon, drawAtWrappedPositions, wrap), collision.js, walls.js (bounceOffWalls),
+                   prompts.js (keyHint: draw every on-screen key prompt through it, so it names the controller's buttons),
                    save-data.js (checks a stored save, and the stored PAY IT BACKWARD tier), story.js (the story`` tag for level text)
 scripts/           check-levels.mjs, level-data.mjs, screenshot.mjs
 tests/             unit/*.test.mjs (node:test), smoke.mjs, harness.mjs (Playwright + Vite)

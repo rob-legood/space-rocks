@@ -3,9 +3,10 @@ import { Boss } from '../boss.js';
 import { withHole } from './truth-hole.js';
 import { withBossSwap } from './truth-boss.js';
 import { withFinale } from './truth-finale.js';
-import { Ship, FLAME_SHAPE } from '../ship.js';
+import { Ship, FLAME_SHAPE, isTurning, steer } from '../ship.js';
 import { circlesOverlap, wrappedDelta } from '../../utils/collision.js';
 import { drawAtWrappedPositions, drawPolygon, wrap } from '../../utils/canvas.js';
+import { keyHint } from '../../utils/prompts.js';
 
 // The Truth Engine (L50). It bends reality:
 //   arrive   settles in the middle, and a blast wave clears the rocks the player left
@@ -85,10 +86,9 @@ class Engine extends withBossSwap(withHole(Boss)) {
   timeFlow(dt, controls, ship) {
     const S = TRUTH.still;
     if (this.state !== 'still' || this.dying || ship.dead) return (this._flow = 1);
-    const turning = (controls.right ? 1 : 0) - (controls.left ? 1 : 0);
-    const want = controls.thrust || controls.fire ? 1 : turning ? S.turnFlow : S.crawl;
+    const want = controls.thrust || controls.fire ? 1 : isTurning(ship.angle, controls) ? S.turnFlow : S.crawl;
     this._flow += (want - this._flow) * (1 - Math.pow(want > this._flow ? S.rise : S.fall, dt));
-    ship.angle += turning * SHIP.rotationSpeed * dt * (1 - this._flow);
+    ship.angle = steer(ship.angle, controls, dt * (1 - this._flow));
     return this._flow;
   }
 
@@ -155,7 +155,7 @@ class Engine extends withBossSwap(withHole(Boss)) {
   _say(key) {
     if (this._told.has(key) || !TRUTH.coach[key]) return;
     this._told.add(key);
-    this.emit({ type: 'taunt', prefix: TRUTH.coachPrefix, text: TRUTH.coach[key] });
+    this.emit({ type: 'taunt', prefix: TRUTH.coachPrefix, text: keyHint(TRUTH.coach[key]) });
   }
 
   think(dt, bounds, ctx) {
@@ -296,7 +296,7 @@ class Engine extends withBossSwap(withHole(Boss)) {
 
   _steerPieces(dt, bounds, { controls = {}, firing = false }) {
     const R = TRUTH.rock;
-    this._heading += ((controls.right ? 1 : 0) - (controls.left ? 1 : 0)) * SHIP.rotationSpeed * dt;
+    this._heading = steer(this._heading, controls, dt);
     const dir = { x: Math.cos(this._heading), y: Math.sin(this._heading) };
     this._lunge = Math.max(0, this._lunge - dt);
     const lunge = firing && !this._held && this._lunge <= 0 && this.pieces.length > 0;

@@ -17,6 +17,7 @@ import { Starfield } from './entities/starfield.js';
 import { drawHourglass } from './entities/mulligan.js';
 import { drawPolygon } from './utils/canvas.js';
 import { parseTimeline } from './utils/save-data.js';
+import { keyHint } from './utils/prompts.js';
 import { playMusic, stopMusic } from './music.js';
 import { playWarpIn, playWarpOut, playRewindLock, playRegrown, playCoinCollect, playWhoosh } from './audio.js';
 
@@ -212,7 +213,7 @@ export class Handout {
     ctx.textAlign    = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle    = 'rgba(255,255,255,0.3)';
-    ctx.fillText(INTRO.skipHint, CANVAS.width / 2, CANVAS.height - 30);
+    ctx.fillText(keyHint(INTRO.skipHint), CANVAS.width / 2, CANVAS.height - 30);
     ctx.restore();
   }
 

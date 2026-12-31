@@ -9,6 +9,7 @@ import { CANVAS, ENDING, INTRO } from './config.js';
 import { ENDGAME_TEXT } from './levels.js';
 import { playTitleSting, playMenuSelect } from './audio.js';
 import { playMusic, stopMusic } from './music.js';
+import { keyHint } from './utils/prompts.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
@@ -83,7 +84,7 @@ export const withEnding = (Base) => class extends Base {
       ctx.globalAlpha = Math.floor(card * 2) % 2 ? E.promptAlpha : E.promptAlpha * 0.4;
       ctx.font        = E.promptFont;
       ctx.fillStyle   = INTRO.titleColor;
-      ctx.fillText(E.prompt, cx, cy + E.promptY);
+      ctx.fillText(keyHint(E.prompt), cx, cy + E.promptY);
     }
     ctx.restore();
   }

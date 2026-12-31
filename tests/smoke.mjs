@@ -964,6 +964,60 @@ try {
       return null;
     });
 
+    await check('pause: a thrust from before it does not move the cursor', async () => {
+      await page.evaluate(() => { const g = window.__game; g._resetGame(1); g._state = 'playing'; g._invulnTimer = 99; });
+      await page.keyboard.press('ArrowUp', { delay: 60 });
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => window.__game._paused, null, { timeout: 5000 });
+      await page.waitForTimeout(100);
+      const item = await page.evaluate(() => window.__game._pauseItems()[window.__game._pauseIndex]);
+      return item === 'RESUME' ? null : `the cursor is on ${item}`;
+    });
+
+    await check('controller: title → station → flight → pause → unplugged', async () => {
+      await page.evaluate(() => {
+        const g = window.__game;
+        g._resetGame(1);
+        g._state = 'splash';
+        g._menuIndex = g._titleItems().findIndex((i) => i.action === 'campaign');
+        const pad = { connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ value: 0 })) };
+        window.__pad = pad;
+        Object.defineProperty(navigator, 'getGamepads', { value: () => [null, window.__pad], configurable: true });
+      });
+      const hold = async (i, value) => { await page.evaluate(([b, v]) => { window.__pad.buttons[b].value = v; }, [i, value]); await page.waitForTimeout(80); };
+      const tap  = async (i) => { await hold(i, 1); await hold(i, 0); };
+      const at   = (fn) => page.waitForFunction(fn, null, { timeout: 5000 });
+      const [A, B, RB, START] = [0, 1, 5, 9];
+      try {
+        await tap(A);
+        await at(() => window.__game._state === 'intro');
+        await tap(B);
+        await at(() => window.__game._state === 'station');
+        for (let i = 0; i < 80 && await page.evaluate(() => window.__game._state) !== 'playing'; i++) await tap(A);
+        await at(() => window.__game._state === 'playing');
+        await page.evaluate(() => { window.__game._invulnTimer = 99; window.__pad.axes = [1, 0, 0, 0]; });
+        await hold(RB, 1);
+        await hold(A, 1);
+        await page.waitForTimeout(600); // from straight up to the right: about 0.35 s
+        const flight = await page.evaluate(() => { const { thrust, fire } = window.__game.input; return { angle: window.__game.ship.angle, thrust, fire }; });
+        if (Math.abs(Math.sin(flight.angle)) > 0.01 || Math.cos(flight.angle) < 0 || !flight.thrust || !flight.fire) return `stick, shoulder and A: ${JSON.stringify(flight)}`;
+        await tap(B);
+        if (await page.evaluate(() => window.__game._paused)) return 'B paused in flight';
+        await tap(START);
+        const paused = await page.evaluate(() => window.__game._paused && window.__game._pauseItems()[window.__game._pauseIndex]);
+        if (paused !== 'RESUME') return `after Start: ${paused}`;
+        await tap(B);
+        if (await page.evaluate(() => window.__game._paused)) return 'B did not resume';
+        await page.evaluate(() => { window.__pad = null; window.dispatchEvent(new Event('gamepaddisconnected')); });
+        await page.waitForTimeout(80);
+        const gone = await page.evaluate(() => ({ paused: window.__game._paused, thrust: window.__game.input.thrust, fire: window.__game.input.fire }));
+        if (!gone.paused || gone.thrust || gone.fire) return `unplugged: ${JSON.stringify(gone)}`;
+        return null;
+      } finally {
+        await page.evaluate(() => { delete navigator.getGamepads; delete window.__pad; window.__game._resetGame(); window.__game._state = 'splash'; });
+      }
+    });
+
     // The next two drive _loop by hand. Its requestAnimationFrame calls are swallowed
     // meanwhile, so the page's own loop isn't duplicated.
     await check('low frame rate: head-on shots hit tiny rocks at 30 fps', () => page.evaluate(async () => {

@@ -33,6 +33,20 @@ Then open the URL Vite prints (usually http://localhost:5173).
 | Space / Enter   | Fire (hold to auto-fire); select and continue in menus |
 | Esc / P         | Pause; at the station, also SAVE & QUIT |
 
+### Controller
+
+Plug one in and press a button. The browser has to recognise it as a standard gamepad (Xbox pads and most others do).
+
+| Control                    | Action                   |
+| -------------------------- | ------------------------ |
+| Left stick                 | Turn to face where the stick points |
+| D-pad ← →                  | Rotate                   |
+| LB / RB / LT / RT / D-pad up | Thrust                 |
+| A                          | Fire (hold to auto-fire); select and continue in menus |
+| Y / D-pad down             | Call one of the Queen's children |
+| Start                      | Pause                    |
+| B                          | Back, cancel or skip in menus |
+
 ## Development
 
 See [CLAUDE.md](CLAUDE.md) for commands and the file map, and

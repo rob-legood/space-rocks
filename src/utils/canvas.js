@@ -3,6 +3,7 @@
 // focused on game logic rather than ctx bookkeeping.
 
 import { DIALOG } from '../config.js';
+import { keyHint } from './prompts.js';
 
 export function drawPolygon(ctx, points, { x, y, angle = 0, scale = 1, fill = null } = {}) {
   ctx.save();
@@ -120,7 +121,7 @@ export function paginateLines(lines, maxLines) {
 
 // The prompt under a paged dialog box, for page (0-based) of pages.
 export function dialogPrompt(page, pages) {
-  const fill = (t) => t.replace('{page}', page + 1).replace('{pages}', pages);
-  if (pages <= 1) return DIALOG.promptLast;
+  const fill = (t) => keyHint(t).replace('{page}', page + 1).replace('{pages}', pages);
+  if (pages <= 1) return keyHint(DIALOG.promptLast);
   return fill(page < pages - 1 ? DIALOG.promptNext : DIALOG.promptPaged);
 }

@@ -25,6 +25,7 @@ import { Shield } from './entities/shield.js';
 import { Wormhole } from './entities/wormhole.js';
 import { Starfield } from './entities/starfield.js';
 import { Input } from './input.js';
+import { keyHint, padInUse } from './utils/prompts.js';
 import { circlesOverlap, wrappedDelta } from './utils/collision.js';
 import { drawAtWrappedPositions, drawPolygon, wrap } from './utils/canvas.js';
 import {
@@ -124,6 +125,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
     const pauseAway = () => { if (!this._paused && PAUSE.states.includes(this._state)) this._pause(); };
     document.addEventListener('visibilitychange', () => { if (document.hidden) pauseAway(); });
     window.addEventListener('blur', pauseAway);
+    window.addEventListener('gamepaddisconnected', () => { if (padInUse()) pauseAway(); }); // flat battery
     this._loadSlot(); // _saved: the run CONTINUE would load, or null (src/save.js)
     this._loadTimeline(); // _timelineTier: PAY IT BACKWARD, which outlives runs (src/timeline.js)
     this._menuIndex = 0;
@@ -154,10 +156,18 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
     const dt = Math.min((time - this.lastTime) / 1000, LOOP.maxFrame);
     this.lastTime = time;
 
+    this._guard(() => this.input.poll({ flying: this._flying(), focused: document.hasFocus() }));
+
     // Split a long frame into short updates, so fast things can't pass through each other.
     const steps = Math.max(1, Math.ceil(dt / LOOP.maxStep));
     this._guard(() => { for (let i = 0; i < steps; i++) this.update(dt / steps); });
     this._guard(() => this.render());
+  }
+
+  // The ship is on screen and no menu or panel is: what a controller's B button and stick do depends on it.
+  _flying() {
+    return !this._paused && !this._devHelp && !this._jumpPicker
+      && ['playing', 'levelcomplete', 'entering', 'exiting'].includes(this._state);
   }
 
   // Run part of a frame. An error costs that part of the frame, not the game; each
@@ -271,7 +281,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
 
     ctx.font = TITLE_MENU.hintFont;
     ctx.fillStyle = TITLE_MENU.hintColor;
-    ctx.fillText(this._settings ? SETTINGS.hint : TITLE_MENU.hint, cx, CANVAS.height + TITLE_MENU.hintY);
+    ctx.fillText(keyHint(this._settings ? SETTINGS.hint : TITLE_MENU.hint), cx, CANVAS.height + TITLE_MENU.hintY);
 
     ctx.font = TITLE_MENU.versionFont;
     ctx.fillStyle = TITLE_MENU.versionColor;
@@ -544,6 +554,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
     this._pauseIndex = 0;
     this._saveConfirm = false;
     this._saveFailed  = false;
+    this._dropPresses();
     stopThrust();
     stopSalvageHum();
     this._wasThrusting = false; // thrust sound restarts on resume if still held
@@ -603,10 +614,17 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
     ctx.font      = PAUSE.hintFont;
     ctx.fillStyle = PAUSE.hintColor;
     const lastY = cy + PAUSE.itemY + (items.length - 1) * PAUSE.itemSpacing;
-    ctx.fillText(PAUSE.hint, cx, lastY + PAUSE.hintGap);
+    ctx.fillText(keyHint(PAUSE.hint), cx, lastY + PAUSE.hintGap);
     ctx.fillStyle = PAUSE.noteColor;
-    ctx.fillText(this._pauseNote(), cx, lastY + PAUSE.noteGap);
+    ctx.fillText(keyHint(this._pauseNote()), cx, lastY + PAUSE.noteGap);
     ctx.restore();
+  }
+
+  // A menu opening over the flight: a thrust from before it isn't an Up press in it.
+  _dropPresses() {
+    this.input.consumeUp();
+    this.input.consumeDown();
+    this.input.consumeFire();
   }
 
   // ── Dev: Shift+J JUMP TO picker ─────────────────────────────────────────────
@@ -626,6 +644,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
 
   // A dev panel (the picker, the key list) freezes whatever is under it.
   _hushForDevPanel() {
+    this._dropPresses();
     stopThrust();
     stopSalvageHum();
     this._wasThrusting = false;
@@ -646,9 +665,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
   }
 
   _updateDevHelp(pausePressed) {
-    this.input.consumeUp();
-    this.input.consumeDown();
-    this.input.consumeFire();
+    this._dropPresses();
     if (pausePressed) this._toggleDevHelp();
   }
 
@@ -674,7 +691,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
     ctx.fillText(H.title, cx, top + H.titleHeight / 2);
     ctx.font      = J.hintFont;
     ctx.fillStyle = J.hintColor;
-    ctx.fillText(H.hint, cx, top + height - H.hintHeight / 2);
+    ctx.fillText(keyHint(H.hint), cx, top + height - H.hintHeight / 2);
     ctx.textAlign = 'left';
     ctx.font      = H.rowFont;
     H.keys.forEach(({ key, does }, i) => {
@@ -750,7 +767,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
     ctx.fillText(p.keepRun ? J.noteKeep : J.noteFresh, cx, cy + J.noteY);
     ctx.font      = J.hintFont;
     ctx.fillStyle = J.hintColor;
-    ctx.fillText(J.hint, cx, cy + J.hintY);
+    ctx.fillText(keyHint(J.hint), cx, cy + J.hintY);
     ctx.restore();
   }
 
@@ -1081,7 +1098,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
 
     ctx.font = '20px "Courier New", monospace';
     ctx.fillStyle = 'rgba(255,255,255,0.55)';
-    ctx.fillText('PRESS SPACE/ENTER TO CONTINUE', cx, cy + 40);
+    ctx.fillText(keyHint('PRESS SPACE/ENTER TO CONTINUE'), cx, cy + 40);
 
     ctx.restore();
   }
@@ -2701,6 +2718,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
         player: {
           left:   alive && this.input.left,
           right:  alive && this.input.right,
+          aim:    alive ? this.input.aim : null,
           thrust: alive && this.input.thrust,
           fired:  playerFired,
         },

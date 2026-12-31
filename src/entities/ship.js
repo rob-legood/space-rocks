@@ -1,4 +1,4 @@
-import { SHIP } from '../config.js';
+import { GAMEPAD, SHIP } from '../config.js';
 import { add, scale, fromAngle } from '../utils/vector.js';
 import { drawPolygon, wrap } from '../utils/canvas.js';
 
@@ -17,6 +17,23 @@ export const FLAME_SHAPE = [
   { x: -SHIP.size * 0.4, y: SHIP.size * 0.3 },
 ];
 
+// The heading after dt seconds of steering. left / right turn it; aim (rad, a controller's stick)
+// turns it the short way round to face there, and it stops when it does. The keys win over aim.
+export function steer(angle, { left = false, right = false, aim = null }, dt) {
+  const step = SHIP.rotationSpeed * dt;
+  if (left || right || aim === null) return angle + ((right ? 1 : 0) - (left ? 1 : 0)) * step;
+  return angle + Math.max(-step, Math.min(step, angleTo(angle, aim)));
+}
+
+// True while those controls are turning something that faces `angle`.
+export function isTurning(angle, { left = false, right = false, aim = null }) {
+  if (left || right) return left !== right;
+  return aim !== null && Math.abs(angleTo(angle, aim)) > GAMEPAD.aimSlack;
+}
+
+// The short way round from one heading to another, -π..π.
+const angleTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
+
 export class Ship {
   constructor(x, y) {
     this.pos = { x, y };
@@ -30,8 +47,7 @@ export class Ship {
 
   update(dt, input, bounds, thrustAccel = SHIP.thrustAccel) {
     // Rotation
-    if (input.left) this.angle -= SHIP.rotationSpeed * dt;
-    if (input.right) this.angle += SHIP.rotationSpeed * dt;
+    this.angle = steer(this.angle, input, dt);
 
     // Thrust
     this.thrusting = input.thrust;
