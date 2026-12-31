@@ -852,6 +852,17 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withNig
     return !!this._exitWormhole && (this._state === 'playing' || this._state === 'levelcomplete');
   }
 
+  // Nothing left to shoot, but more to come: skip the wait. Every timer moves by the same amount,
+  // so what follows keeps its spacing. Wrecks count as something to do: cutting one open takes
+  // peace and quiet. Once the exit is open the player can leave, so there's no hurry.
+  _hurryNextWave() {
+    if (this._exitWormhole || this._salvage.length || !this.asteroids.every(a => a.optional)) return;
+    if (!this._onlyRocksLeft(() => true) || this._arrivals.some(a => !a.landed)) return;
+    const next = Math.min(...this._pendingEnemySpawns.map(p => p.timer)); // Infinity: a boss waiting for its cue
+    if (next <= ARRIVAL.nextWave || next === Infinity) return;
+    for (const p of this._pendingEnemySpawns) p.timer -= next - ARRIVAL.nextWave;
+  }
+
   // Only rocks are left, and a boss with `last` was waiting for that: it now warps in like any other.
   _callLast() {
     if (this._state !== 'playing' || !this._pendingEnemySpawns.some(p => p.last)) return;
@@ -2655,6 +2666,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withNig
     // effect _arrivalLead s early, so it lands when its timer runs out.
     const hadEnemies = this._hostileCount() > 0;
     if (this._state === 'playing') {
+      this._hurryNextWave();
       const ready = [];
       // A boss waits for the arena pull-back to land before it warps in. Anything else
       // waits while the camera is mid pull-back: its spot is picked in the grown world,

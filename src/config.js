@@ -525,6 +525,7 @@ export const ARRIVAL = {
   // over this window instead of being there already.
   startMinTime:   0.5,   // s
   startMaxTime:   2.0,   // s
+  nextWave:       2.5,   // s: with the field empty, the next arrival lands no later than this
   safeMax:        260,   // px: cap on the ship → rift distance (safeRadius + the rock's reach; the field is 800×600)
   rift: {
     openTime:     1.3,   // s the rift grows before the rock starts to emerge

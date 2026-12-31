@@ -851,6 +851,37 @@ try {
       }
     }));
 
+    await check('waves: an empty field brings the next one early, and only an empty field', () => page.evaluate(async () => {
+      const g = window.__game;
+      const { ARRIVAL } = await import('/src/config.js');
+      const step = (s) => { for (let i = 0; i < s * 60; i++) { g._invulnTimer = 9; g.update(1 / 60); } };
+      const timers = () => g._pendingEnemySpawns.map((p) => p.timer);
+      const start = (level) => { g._resetGame(level); g._state = 'playing'; g._blackholes = []; };
+      const later = () => { g._pendingEnemySpawns = g._pendingEnemySpawns.filter((p) => p.timer > 17); };
+      const empty = () => { g.asteroids = []; g._salvage = []; later(); };
+      start(24); later();
+      let before = timers();
+      step(1);
+      if (Math.abs(before[0] - timers()[0] - 1) > 0.05) return 'it hurried with rocks on the field';
+      empty();
+      before = timers();
+      step(1 / 60);
+      const after = timers(), moved = before[0] - after[0];
+      if (Math.min(...after) > ARRIVAL.nextWave) return `the next one is still ${Math.min(...after)} s away`;
+      if (after.some((t, i) => Math.abs(before[i] - t - moved) > 1e-6)) return 'the waves lost their spacing';
+      step(ARRIVAL.nextWave + 3);
+      if (!g.asteroids.length) return 'the rocks did not come';
+      start(36);
+      g.asteroids = []; later();
+      before = timers();
+      step(1 / 60);
+      if (before[0] - timers()[0] > 0.1) return 'it hurried with wrecks left to cut open';
+      start(50);
+      g.asteroids = []; g._pendingEnemySpawns = g._pendingEnemySpawns.filter((p) => p.last);
+      g._hurryNextWave();
+      return timers()[0] === Infinity ? null : 'it broke the cue of the last boss';
+    }));
+
     await check('DO-OVER: rewinds a lost level once, then costs more', () => page.evaluate(async () => {
       const g = window.__game;
       const { REWIND } = await import('/src/config.js');

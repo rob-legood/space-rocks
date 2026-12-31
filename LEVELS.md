@@ -32,6 +32,8 @@ Asteroid sizes (`ASTEROID.sizes` in `src/config.js`): `massive` (radius 90, slow
 - **Everything else** (enemies included) gets a cyan **warp flare**: rings contract onto the landing point for `ARRIVAL.flare.time` (1 s), then the entity appears there.
 - **Bosses** keep their own entrance (the arena pull-back and a materialise).
 
+**The clock skips ahead when the field is empty** (`_hurryNextWave`): with no rocks (other than optional ones), hostiles or hazards that jam the exit left, the next arrival lands within `ARRIVAL.nextWave` (2.5 s), and everything after it moves up by the same amount. So these times are the latest a spawn can come, not a wait. It doesn't happen while there's a wreck left to cut open, or once the exit is open.
+
 The timer marks when the spawn *lands*: the effect starts its lead time early.
 
 **Enemy entries** — enemies do not spawn immediately. Instead they are registered as pending spawns with a random delay between `minSpawnTime` and `maxSpawnTime` seconds (measured from when the level starts). The enemy then appears at a random safe position, drifts in a single direction, and fires in random directions on a timer.
