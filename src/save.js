@@ -4,7 +4,8 @@
 // It pauses a run; it isn't a second chance (that is the DO-OVER door). So it saves only at the
 // station, and the save is erased when a continued run LAUNCHES. Until then nothing is at risk,
 // so a crash or a closed tab at the station doesn't cost the player the run.
-// There is one slot, in localStorage. A new campaign leaves it alone until it is saved over.
+// There is one slot for the campaign and one for NIGHTMARE CAMPAIGN, in localStorage. A new
+// campaign leaves its slot alone until it is saved over.
 
 import { SAVE, PAUSE, TITLE_MENU } from './config.js';
 import UPGRADES from './upgrades.json';
@@ -13,19 +14,26 @@ import { parseSave } from './utils/save-data.js';
 import { playMenuDeny, playMenuNav } from './audio.js';
 
 export const withSave = (Base) => class extends Base {
-  // --- the slot ----------------------------------------------------------------
+  // --- the slots ---------------------------------------------------------------
 
-  // Read the slot into _saved (null: none, or not one this version can load).
+  // Read both slots: _saves.campaign and _saves.nightmare (null: none, or not one this version can load).
   _loadSlot() {
-    let text = null;
-    try { text = localStorage.getItem(SAVE.key); } catch { /* storage is blocked */ }
-    this._saved = parseSave(text, UPGRADES.doors, LEVELS.length);
+    const read = (key) => {
+      let text = null;
+      try { text = localStorage.getItem(key); } catch { /* storage is blocked */ }
+      return parseSave(text, UPGRADES.doors, LEVELS.length);
+    };
+    this._saves = { campaign: read(SAVE.key), nightmare: read(SAVE.nightmareKey) };
   }
+
+  // The slot this run belongs to.
+  _slotKey(nightmare = this._nightmare) { return nightmare ? SAVE.nightmareKey : SAVE.key; }
+  _slot(nightmare = this._nightmare)    { return this._saves[nightmare ? 'nightmare' : 'campaign']; }
 
   // Returns false if the browser wouldn't store it.
   _writeSlot() {
     try {
-      localStorage.setItem(SAVE.key, JSON.stringify({
+      localStorage.setItem(this._slotKey(), JSON.stringify({
         v:             SAVE.version,
         level:         this._level,
         score:         this._score,
@@ -42,7 +50,7 @@ export const withSave = (Base) => class extends Base {
       return false;
     }
     this._loadSlot();
-    return !!this._saved;
+    return !!this._slot();
   }
 
   // At launch: a continued run has used its save up.
@@ -53,22 +61,26 @@ export const withSave = (Base) => class extends Base {
     this._menuIndex = 0;
   }
 
-  _clearSlot() {
-    try { localStorage.removeItem(SAVE.key); } catch { /* storage is blocked */ }
+  _clearSlot(nightmare = this._nightmare) {
+    try { localStorage.removeItem(this._slotKey(nightmare)); } catch { /* storage is blocked */ }
     this._loadSlot();
   }
 
   // --- title screen ------------------------------------------------------------
 
   _titleItems() {
-    return this._saved ? [TITLE_MENU.continueItem, ...TITLE_MENU.items] : TITLE_MENU.items;
+    const items = [...TITLE_MENU.items]; // NEW CAMPAIGN is the first
+    if (this._nightmareState === 'revealed') items.splice(1, 0, TITLE_MENU.nightmareItem);
+    if (this._saves.nightmare) items.splice(1, 0, TITLE_MENU.nightmareContinueItem);
+    if (this._saves.campaign) items.unshift(TITLE_MENU.continueItem);
+    return items;
   }
 
-  _continueRun() {
+  _continueRun(nightmare = false) {
     this._loadSlot(); // another tab may have used it since
-    const s = this._saved;
+    const s = this._slot(nightmare);
     if (!s) { this._menuIndex = 0; playMenuDeny(); return; }
-    this._resetGame(s.level);
+    this._resetGame(s.level, { nightmare });
     this._score         = s.score;
     this._lives         = s.lives;
     this._upgradeState  = { ...s.upgrades };
@@ -97,7 +109,7 @@ export const withSave = (Base) => class extends Base {
 
   // Saving over a different run asks first. Returns true once saved.
   _saveAndQuit() {
-    if (this._saved && !this._fromSave && !this._saveConfirm) {
+    if (this._slot() && !this._fromSave && !this._saveConfirm) {
       this._saveConfirm = true;
       playMenuNav();
       return false;
@@ -111,7 +123,7 @@ export const withSave = (Base) => class extends Base {
   // The small line under the pause menu's items.
   _pauseNote() {
     if (this._saveFailed)  return PAUSE.saveFailed;
-    if (this._saveConfirm) return PAUSE.saveReplace.replace('{level}', this._saved.level);
+    if (this._saveConfirm) return PAUSE.saveReplace.replace('{level}', this._slot().level);
     if (this._canSave())   return PAUSE.saveNote;
     return this._level > 0 ? PAUSE.noSaveNote : '';
   }

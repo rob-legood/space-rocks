@@ -1901,16 +1901,16 @@ export const DREADNOUGHT = {
     interval: 1.7, warn: 0.45, burst: 3, gap: 0.13, shot: 310, lead: 0.7, spread: 0.07,
     color: '#f44', barrel: 24,
   },
-  squads: [
-    { id: 'throat',   in: [1650, 2800, 2500, 3200], waves: [[[2420, 2900], [2420, 3100]]] },
-    { id: 'hangar',   in: [2800, 2400, 4000, 3600], waves: [[[3850, 2600], [3850, 3100], [3300, 3480]], [[3800, 2550], [2800, 3450]]] },
-    { id: 'tunnel',   in: [4900, 3200, 6600, 3640], waves: [[[6800, 3420]]] },
-    { id: 'spine',    in: [6600, 1800, 7300, 2250], waves: [[[7580, 1900], [7580, 2100]]] },
-    { id: 'spine2',   in: [8250, 1800, 9400, 2200], waves: [[[9200, 1900], [9250, 2100]]] },
+  squads: [ // nightmare: who joins each wave in NIGHTMARE CAMPAIGN
+    { id: 'throat',   in: [1650, 2800, 2500, 3200], waves: [[[2420, 2900], [2420, 3100]]], nightmare: [[[2420, 3000]]] },
+    { id: 'hangar',   in: [2800, 2400, 4000, 3600], waves: [[[3850, 2600], [3850, 3100], [3300, 3480]], [[3800, 2550], [2800, 3450]]], nightmare: [[[3850, 2850]], [[3300, 3480]]] },
+    { id: 'tunnel',   in: [4900, 3200, 6600, 3640], waves: [[[6800, 3420]]], nightmare: [[[6800, 3300]]] },
+    { id: 'spine',    in: [6600, 1800, 7300, 2250], waves: [[[7580, 1900], [7580, 2100]]], nightmare: [[[7580, 2000]]] },
+    { id: 'spine2',   in: [8250, 1800, 9400, 2200], waves: [[[9200, 1900], [9250, 2100]]], nightmare: [[[9230, 2000]]] },
     { id: 'barracks', in: [9480, 1400, 10700, 2700], waves: [
       [[10500, 1540], [10560, 2150], [10150, 2520], [9900, 1550]],
       [[9600, 2560], [10550, 2450], [10560, 1600], [10100, 1520], [9560, 1560]],
-    ] },
+    ], nightmare: [[[9600, 2560]], [[10150, 2520]]] },
   ],
   arriveTime: 1.5,      // s to allow a wave to land before counting it dead
   reactorGuards: { at: [[9850, 3700], [11050, 3700]], every: 7, max: 2 },
@@ -2705,10 +2705,43 @@ export const DIALOG = {
   promptPaged: '[ {page}/{pages}  PRESS SPACE/ENTER TO CONTINUE ]',
 };
 
+// NIGHTMARE CAMPAIGN: the campaign again, harder, once it has been finished. The health rules are
+// applied in src/difficulty.js; the unlock and its scene on the title screen in src/nightmare.js.
+// Its extra spawns are the entries marked `nightmare: true` in src/levels.js.
+export const NIGHTMARE = {
+  key:       'space-rocks.nightmare', // localStorage: 'unlocked', then 'revealed' once the scene has played
+  rockHp:    { small: 1, medium: 1, large: 2, massive: 5 }, // added to each size's own
+  hostileHp: 1.5,  // × every other enemy's, rounded up
+  bossHp:    2,    // × a boss's, and its parts'
+  // A chunk of the Truth drifts in, throws the menu item together a letter at a time, and goes
+  // away mending itself. s from the start, px.
+  reveal: {
+    duration:    14.4,
+    hover:       { x: 672, size: 58 },         // where it stops, level with the new item
+    from:        { x: 900, y: 60 },
+    arrive:      [0.6, 3.6],                   // when it drifts in
+    bob:         6, bobSpeed: 1.7,
+    gap:         [2.8, 4.0],                   // the menu parts to make room
+    lettersAt:   4.4, letterEvery: 0.16, letterFlight: 0.75, letterArc: 90, letterSpin: 9,
+    recoil:      5,                            // px it's knocked back by each letter
+    shake:       2.2,                          // px the letters tremble until the slam
+    slamAt:      8.3, slamTime: 0.5, slamScale: 1.5, slamShake: 9,
+    leave:       [9.2, 14.2],
+    leaveVia:    { x: 560, y: 30 }, leaveTo: { x: -110, y: 95 },
+    pieces:      4,                            // of 16, when it arrives
+    firstMend:   4.9, mendEvery: 1.35, mendTime: 1.1, mendFrom: 5, // from: × its size, where a piece comes from
+    mendFlash:   0.25,
+    sparks:      9, sparkTime: 0.45, sparkSpeed: 90,
+    color:       '#fff', letterColor: '#f43', flashColor: '#fff',
+    heartColor:  '#fe8', heartGlow: 'rgba(255,170,60,0.45)',
+  },
+};
+
 // Title screen menu. Items with disabled: true are drawn greyed out and skipped by navigation.
 // SAVE & QUIT (src/save.js)
 export const SAVE = {
   key:     'space-rocks.save', // localStorage
+  nightmareKey: 'space-rocks.save-nightmare', // NIGHTMARE CAMPAIGN has a slot of its own
   version: 1,                  // raise it when old saves can't be loaded any more: they are then ignored
 };
 
@@ -2832,6 +2865,8 @@ export const PORTAL = {
 
 export const TITLE_MENU = {
   continueItem: { label: 'CONTINUE', action: 'continue' }, // first in the list while a run is saved
+  nightmareItem: { label: 'NIGHTMARE CAMPAIGN', action: 'nightmare', color: '#f43', dimColor: 'rgba(255,68,51,0.5)' }, // under NEW CAMPAIGN once unlocked
+  nightmareContinueItem: { label: 'CONTINUE NIGHTMARE', action: 'continueNightmare', color: '#f43', dimColor: 'rgba(255,68,51,0.5)' }, // above it while a run is saved
   savedFont:     '13px "Courier New", monospace', // the saved run, under CONTINUE
   savedColor:    'rgba(255,255,255,0.45)',
   savedY:        24,                        // px below it
@@ -2843,6 +2878,7 @@ export const TITLE_MENU = {
   itemFont:      '26px "Courier New", monospace',
   itemY:         30,                        // first item, px below screen centre
   itemSpacing:   60,
+  tight:         { from: 5, itemY: -4, itemSpacing: 47 }, // the same, for this many items or more
   dimColor:      'rgba(255,255,255,0.35)',  // enabled but not selected
   disabledColor: 'rgba(255,255,255,0.12)',  // not selectable
   versionFont:   '12px "Courier New", monospace', // package.json version, bottom-right corner
@@ -2875,6 +2911,8 @@ export const SETTINGS = {
   // What the dialog says will go, whichever of these the player has
   losses: {
     save:     'Your saved run at level {level}, with its § {score} and all its upgrades. CONTINUE will be gone from the title screen.',
+    nightmareSave: 'Your saved Nightmare run at level {level}, with its § {score}.',
+    nightmare: 'NIGHTMARE CAMPAIGN. You will have to finish the campaign again to get it back.',
     timeline: 'PAY IT BACKWARD (level {tier}). New campaigns will no longer start with its money or with the upgrade bay open.',
     portal:   'DO NOT OPEN. EVER. It will be shut again, and you will have to pay to open it.',
   },
@@ -3060,7 +3098,8 @@ export const DEV_HELP = {
     { code: 'KeyK',   key: 'SHIFT+K', does: 'Boss loses 10% hp, or skip to a checkpoint (in flight)' },
     { code: 'KeyG',   key: 'SHIFT+G', does: 'Add §1' },
     { code: 'KeyT',   key: 'SHIFT+T', does: 'Add §1000' },
-    { code: 'KeyU',   key: 'SHIFT+U', does: 'Forget doors kept from earlier runs (title screen)' },
+    { code: 'KeyU',   key: 'SHIFT+U', does: 'Forget doors and NIGHTMARE from earlier runs (title screen)' },
+    { code: 'KeyN',   key: 'SHIFT+N', does: 'Unlock NIGHTMARE CAMPAIGN, with its scene (title screen)' },
     { code: 'Digit0', key: 'SHIFT+0', does: 'Dev sandbox, dev mode or not (title screen)' },
   ],
   hint:        'SHIFT+H or ESC  CLOSE',

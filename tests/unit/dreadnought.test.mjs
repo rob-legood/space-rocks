@@ -17,7 +17,7 @@ const inside = () => {
 const kill = (b, kind) => { for (const p of b.parts.filter(p => p.kind === kind)) b.hitPart(p, p.hp); };
 
 test('map: checkpoints, hatches and the core are in the open; parts are mounted on walls', () => {
-  for (const [x, y] of [...D.checkpoints.map(c => [c.x, c.y]), D.hatches.hangar, ...D.reactorGuards.at, ...D.squads.flatMap(q => q.waves.flat()), [D.core.x, D.core.y]]) {
+  for (const [x, y] of [...D.checkpoints.map(c => [c.x, c.y]), D.hatches.hangar, ...D.reactorGuards.at, ...D.squads.flatMap(q => [...q.waves, ...q.nightmare].flat()), [D.core.x, D.core.y]]) {
     assert.equal(inWall(x, y), false, `${x},${y} is inside a wall`);
   }
   for (const [x, y, f] of [...D.locks, ...D.couplings, ...D.turrets]) {

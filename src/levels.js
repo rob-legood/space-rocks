@@ -11,6 +11,9 @@
 //   Act IV  (L31–L40) Going Rogue
 //   Act V   (L41–L50) Endgame
 //
+// NIGHTMARE CAMPAIGN plays the same levels. A spawn entry marked
+// `nightmare: true` is an extra that only it has.
+//
 // Each level has a single `storytext` field shown before the
 // mission starts. It opens with the aftermath of the previous
 // level and rolls into the briefing for the current one.
@@ -108,6 +111,7 @@ export const LEVELS = [
     title: 'Level 1: First Contact',
     spawn: [
       { type: 'massive', count: 1 },
+      { type: 'large', count: 1, minSpawnTime: 10, maxSpawnTime: 14, nightmare: true },
     ],
     storytext: story`
       CAPTAIN!!
@@ -144,6 +148,8 @@ export const LEVELS = [
       { type: 'massive', count: 1 },
       { type: 'large', count: 1, minSpawnTime: 8, maxSpawnTime: 12 }, // rifts in
       { type: 'cargo', count: 1 },
+      { type: 'medium', count: 2, nightmare: true },
+      { type: 'enemy', count: 1, speed: 50, shotInterval: 1.5, minSpawnTime: 14, maxSpawnTime: 18, hp: 1, nightmare: true },
     ],
     storytext: story`
       Captain. I have questions.
@@ -173,6 +179,8 @@ export const LEVELS = [
       { type: 'large', count: 1 },
       { type: 'enemy', count: 1, speed: 50, shotInterval: 1.5, minSpawnTime: 8, maxSpawnTime: 8, hp: 1 }, // the first ship of the campaign
       { type: 'cargo', count: 1 },
+      { type: 'large', count: 1, minSpawnTime: 12, maxSpawnTime: 16, nightmare: true },
+      { type: 'enemy', count: 1, speed: 50, shotInterval: 1.5, minSpawnTime: 14, maxSpawnTime: 18, hp: 1, nightmare: true },
     ],
     storytext: story`
       I spent the night filling out Form 7-J ("Unexplained Currency Emission from Inorganic Bodies"). Space Command requires it in triplicate. One copy must be notarized by an Admiral.
@@ -199,6 +207,8 @@ export const LEVELS = [
       { type: 'massive', count: 1, minSpawnTime: 15, maxSpawnTime: 18 },
       { type: 'large', count: 1, minSpawnTime: 23, maxSpawnTime: 27 },
       { type: 'cargo', count: 1 },
+      { type: 'fragile', count: 1, nightmare: true },
+      { type: 'enemy', count: 2, speed: 55, shotInterval: 1.4, minSpawnTime: 18, maxSpawnTime: 24, hp: 1, nightmare: true },
     ],
     storytext: story`
       Quick note from Engineering: your ship has been officially renamed.
@@ -217,6 +227,8 @@ export const LEVELS = [
     spawn: [
       { type: 'small', count: 4 },
       { type: 'boss', name: 'wrangler', herd: 3, minSpawnTime: 3, maxSpawnTime: 5, hp: 50, size: 60, minCoins: 25, maxCoins: 35, minPlatinum: 2, maxPlatinum: 4, minDilithium: 0, maxDilithium: 0 },
+      { type: 'medium', count: 2, nightmare: true },
+      { type: 'enemy', count: 1, speed: 55, shotInterval: 1.4, minSpawnTime: 12, maxSpawnTime: 16, hp: 1, nightmare: true },
     ],
     storytext: story`
       Captain. We have eyes on it.
@@ -235,6 +247,8 @@ export const LEVELS = [
       { type: 'large', count: 1, minSpawnTime: 12, maxSpawnTime: 18 }, // rifts in
       { type: 'salvage', count: 4, message: 'Wrangler audio log: "Hold position. New orders follow." Voice match to Rusty Lemon captain: 97%. Probably a glitch.' },
       { type: 'cargo', count: 2 },
+      { type: 'dangerous', count: 1, nightmare: true },
+      { type: 'enemy', count: 2, speed: 60, shotInterval: 1.2, minSpawnTime: 8, maxSpawnTime: 14, hp: 1, nightmare: true },
     ],
     storytext: story`
       The Wrangler is debris. It left a TRAIL of strange material. Glittery. Heavier than gold. Quartermaster called it "platinum." ₧ Sales floor called it "Tuesday." Either way: pricier coins. Spend better.
@@ -256,6 +270,8 @@ export const LEVELS = [
       ] },
       { type: 'large', count: 2 },
       { type: 'cargo', count: 1 },
+      { type: 'fragile', count: 1, nightmare: true },
+      { type: 'enemy', count: 2, speed: 60, shotInterval: 1.2, minSpawnTime: 10, maxSpawnTime: 16, hp: 1, nightmare: true },
     ],
     storytext: story`
       Sensors picked up a distress beacon at the edge of the salvage field.
@@ -272,6 +288,8 @@ export const LEVELS = [
     spawn: [
       { type: 'large', count: 2 },
       { type: 'enemy', count: 5, speed: 65, shotInterval: 1.0, minSpawnTime: 4, maxSpawnTime: 10, hp: 1 },
+      { type: 'enemy', count: 2, speed: 65, shotInterval: 1, minSpawnTime: 8, maxSpawnTime: 14, hp: 1, nightmare: true },
+      { type: 'drone', count: 3, minSpawnTime: 10, maxSpawnTime: 14, nightmare: true },
     ],
     storytext: story`
       It was a trap. I am stunned. STUNNED, I tell you.
@@ -290,6 +308,8 @@ export const LEVELS = [
       { type: 'fragile', count: 2 },
       { type: 'fragile', count: 1, minSpawnTime: 8, maxSpawnTime: 12 }, // rifts in
       { type: 'cargo', count: 1 },
+      { type: 'fragile', count: 1, minSpawnTime: 14, maxSpawnTime: 18, nightmare: true },
+      { type: 'enemy', count: 3, speed: 65, shotInterval: 1, minSpawnTime: 5, maxSpawnTime: 12, hp: 1, nightmare: true },
     ],
     storytext: story`
       Suit Man sent me a calendar invite for "your demise." It's set as recurring. Delete, delete, delete.
@@ -308,6 +328,8 @@ export const LEVELS = [
       { type: 'large', count: 2 },
       // The Hollow eats rocks (it spits drones instead of the old escorts); feed it a purple one.
       { type: 'boss', name: 'hollow', minSpawnTime: 5, maxSpawnTime: 8, hp: 40, size: 100, minCoins: 30, maxCoins: 40, minPlatinum: 4, maxPlatinum: 8, minDilithium: 1, maxDilithium: 2 },
+      { type: 'large', count: 1, nightmare: true },
+      { type: 'enemy', count: 2, speed: 65, shotInterval: 1, minSpawnTime: 12, maxSpawnTime: 18, hp: 1, nightmare: true },
     ],
     storytext: story`
       Long-range pickup: we found what's been eating the rocks out there.
@@ -331,6 +353,8 @@ export const LEVELS = [
       { type: 'medium', count: 3 },
       { type: 'mulligan', count: 1, minSpawnTime: 4, maxSpawnTime: 6, minCoins: 12, maxCoins: 18, minPlatinum: 2, maxPlatinum: 3,
         message: 'Is that an HOURGLASS? It\'s un-breaking the rocks! Hit it while its armour is open!' },
+      { type: 'stealth', count: 2, minSpawnTime: 8, maxSpawnTime: 14, nightmare: true },
+      { type: 'enemy', count: 2, speed: 65, shotInterval: 1, minSpawnTime: 10, maxSpawnTime: 16, hp: 1, nightmare: true },
     ],
     storytext: story`
       The Hollow is debris. The crew threw a party. The party was small because there's also fewer crew now. Don't ask.
@@ -351,6 +375,8 @@ export const LEVELS = [
       { type: 'dangerous', count: 1 },
       { type: 'dangerous', count: 1, minSpawnTime: 10, maxSpawnTime: 15 }, // rifts in
       { type: 'cargo', count: 2 },
+      { type: 'mine', count: 3, nightmare: true },
+      { type: 'enemy', count: 2, speed: 70, shotInterval: 1, minSpawnTime: 6, maxSpawnTime: 12, hp: 1, nightmare: true },
     ],
     storytext: story`
       So. A giant hourglass was giving the rocks a second chance. Engineering calls it "The Mulligan." I have filled in a form about it. The form was blank again this morning.
@@ -375,6 +401,8 @@ export const LEVELS = [
       { type: 'fragile', count: 1 },
       { type: 'enemy', count: 4, speed: 70, shotInterval: 1.0, minSpawnTime: 5, maxSpawnTime: 12, hp: 1 },
       { type: 'blackhole', count: 1 },
+      { type: 'bomber', count: 1, minSpawnTime: 8, maxSpawnTime: 12, nightmare: true },
+      { type: 'enemy', count: 2, speed: 70, shotInterval: 1, minSpawnTime: 8, maxSpawnTime: 14, hp: 1, nightmare: true },
     ],
     storytext: story`
       Mixed waves today. The enemy has discovered "synergy." I'm furious about it.
@@ -400,6 +428,8 @@ export const LEVELS = [
       { type: 'enemy', count: 3, speed: 70, shotInterval: 1.0, minSpawnTime: 6, maxSpawnTime: 14, hp: 1 }, // they jam the exit
       { type: 'blackhole', count: 1 },
       { type: 'cargo', count: 1 },
+      { type: 'dangerous', count: 1, nightmare: true },
+      { type: 'bomber', count: 1, minSpawnTime: 12, maxSpawnTime: 16, nightmare: true },
     ],
     storytext: story`
       Comms are full-on broken now. Static. Half-words. A burst that sounded like someone laughing.
@@ -424,6 +454,8 @@ export const LEVELS = [
       { type: 'fragile', count: 2 },
       { type: 'boss', name: 'tug', minSpawnTime: 4, maxSpawnTime: 8, hp: 35, size: 90, minCoins: 35, maxCoins: 45, minPlatinum: 6, maxPlatinum: 10, minDilithium: 0, maxDilithium: 1 },
       { type: 'blackhole', count: 1 },
+      { type: 'large', count: 1, nightmare: true },
+      { type: 'enemy', count: 2, speed: 70, shotInterval: 1, minSpawnTime: 12, maxSpawnTime: 18, hp: 1, nightmare: true },
     ],
     storytext: story`
       We've triangulated the interference. It's a structure. A BIG structure, pulling rocks toward us with what we're generously calling "gravity."
@@ -444,6 +476,8 @@ export const LEVELS = [
       { type: 'large', count: 2 },
       { type: 'enemy', count: 2, speed: 60, shotInterval: 1.2, minSpawnTime: 6, maxSpawnTime: 12, hp: 1 },
       { type: 'cargo', count: 1 },
+      { type: 'stealth', count: 1, minSpawnTime: 8, maxSpawnTime: 12, nightmare: true },
+      { type: 'enemy', count: 2, speed: 70, shotInterval: 1, minSpawnTime: 10, maxSpawnTime: 16, hp: 1, nightmare: true },
     ],
     storytext: story`
       The Tug is debris. The gravity field collapsed and took half the inbound rocks with it. Then it ate its own black hole. That was satisfying. The crew cheered. By "the crew," I mean the four people who haven't resigned this week.
@@ -464,6 +498,8 @@ export const LEVELS = [
       { type: 'fragile', count: 1 },
       { type: 'enemy', count: 3, speed: 70, shotInterval: 1.0, minSpawnTime: 5, maxSpawnTime: 10, hp: 1 },
       { type: 'cargo', count: 2 },
+      { type: 'drone', count: 4, minSpawnTime: 12, maxSpawnTime: 16, nightmare: true },
+      { type: 'enemy', count: 1, speed: 70, shotInterval: 1, minSpawnTime: 8, maxSpawnTime: 12, hp: 1, nightmare: true },
     ],
     storytext: story`
       Bex is in. He's shaking hands and selling thruster polish. THRUSTER POLISH, Captain. You don't polish thrusters. He laughed at me when I said this. He has a great laugh. I'm suspicious of his laugh.
@@ -481,6 +517,9 @@ export const LEVELS = [
       { type: 'large', count: 3 },
       { type: 'dangerous', count: 1 },
       { type: 'enemy', count: 4, speed: 70, shotInterval: 0.9, minSpawnTime: 4, maxSpawnTime: 10, hp: 1 },
+      { type: 'bomber', count: 1, minSpawnTime: 8, maxSpawnTime: 12, nightmare: true },
+      { type: 'stealth', count: 1, minSpawnTime: 12, maxSpawnTime: 16, nightmare: true },
+      { type: 'enemy', count: 2, speed: 70, shotInterval: 0.9, minSpawnTime: 8, maxSpawnTime: 14, hp: 1, nightmare: true },
     ],
     storytext: story`
       Bex left in the night. Took the polish. Took the petty cash. Took our coffee maker. It didn't even work. That's how you know he's a professional.
@@ -499,6 +538,8 @@ export const LEVELS = [
       { type: 'bomber', count: 2 },
       { type: 'enemy', count: 4, speed: 65, shotInterval: 1.0, minSpawnTime: 4, maxSpawnTime: 12, hp: 2 },
       { type: 'cargo', count: 1 },
+      { type: 'bomber', count: 1, minSpawnTime: 12, maxSpawnTime: 16, nightmare: true },
+      { type: 'stealth', count: 2, minSpawnTime: 8, maxSpawnTime: 14, nightmare: true },
     ],
     storytext: story`
       Bex sent a polite email apologizing for the "scope creep" of his visit. He included a coupon. The coupon is for thruster polish. It was cc'd to a man in a very nice suit. I have set my desk on fire.
@@ -519,6 +560,8 @@ export const LEVELS = [
       { type: 'large', count: 2 },
       // Its contractors (enemies, bombers) are bought from its vault: OFFICER.security.
       { type: 'boss', name: 'officer', minSpawnTime: 3, maxSpawnTime: 6, hp: 50, size: 115, minCoins: 40, maxCoins: 60, minPlatinum: 8, maxPlatinum: 14, minDilithium: 1, maxDilithium: 2 },
+      { type: 'fragile', count: 1, nightmare: true },
+      { type: 'enemy', count: 2, speed: 70, shotInterval: 1, minSpawnTime: 10, maxSpawnTime: 16, hp: 2, nightmare: true },
     ],
     storytext: story`
       Boss music time. The Suit From Sector 12 has arrived. In person. Remember that calendar invite? It's today.
@@ -548,6 +591,9 @@ export const LEVELS = [
       { type: 'mulligan', count: 1, charges: 3, minSpawnTime: 12, maxSpawnTime: 15, minCoins: 12, maxCoins: 18, minPlatinum: 2, maxPlatinum: 3,
         message: 'TWO of them? Who is leaving these lying around?' },
       { type: 'cargo', count: 2 },
+      { type: 'dangerous', count: 1, nightmare: true },
+      { type: 'drone', count: 4, minSpawnTime: 8, maxSpawnTime: 12, nightmare: true },
+      { type: 'mulligan', count: 1, charges: 3, minSpawnTime: 20, maxSpawnTime: 24, minCoins: 12, maxCoins: 18, minPlatinum: 2, maxPlatinum: 3, nightmare: true },
     ],
     storytext: story`
       The yacht is wreckage. We pulled a LOT of dilithium out of it. ♦♦♦ The CEO's last words, per the black box, were "I have a non-compete with God." So that was a thing. Also in the galley: our coffee maker. Price tag still on it. Bex sold it to him. It still doesn't work. It's back in its spot.
@@ -569,6 +615,8 @@ export const LEVELS = [
       { type: 'dangerous', count: 1, minSpawnTime: 10, maxSpawnTime: 16 }, // rifts in
       { type: 'enemy', count: 3, speed: 70, shotInterval: 1.0, minSpawnTime: 6, maxSpawnTime: 12, hp: 2 },
       { type: 'cargo', count: 1 },
+      { type: 'bomber', count: 1, nightmare: true },
+      { type: 'stealth', count: 2, minSpawnTime: 8, maxSpawnTime: 14, nightmare: true },
     ],
     storytext: story`
       Space Command sent a follow-up directive. We replied with a screenshot of the first directive in the trash folder.
@@ -606,6 +654,9 @@ export const LEVELS = [
       { type: 'large', count: 2 },
       { type: 'stealth', count: 2 },
       { type: 'enemy', count: 3, speed: 75, shotInterval: 0.9, minSpawnTime: 6, maxSpawnTime: 12, hp: 2 },
+      { type: 'stealth', count: 1, nightmare: true },
+      { type: 'bomber', count: 1, minSpawnTime: 10, maxSpawnTime: 14, nightmare: true },
+      { type: 'enemy', count: 1, speed: 75, shotInterval: 0.9, minSpawnTime: 10, maxSpawnTime: 14, hp: 2, nightmare: true },
     ],
     storytext: story`
       Marshals are here. They came with stealth ships, because of course they did. Cloaks engage between shots. You'll see a flash, then nothing. Then more flashes. It's like fighting a bad ringtone.
@@ -622,6 +673,9 @@ export const LEVELS = [
       { type: 'stealth', count: 2 },
       { type: 'bomber', count: 1 },
       { type: 'enemy', count: 4, speed: 80, shotInterval: 0.8, minSpawnTime: 5, maxSpawnTime: 10, hp: 2 },
+      { type: 'stealth', count: 1, minSpawnTime: 8, maxSpawnTime: 12, nightmare: true },
+      { type: 'bomber', count: 1, minSpawnTime: 10, maxSpawnTime: 14, nightmare: true },
+      { type: 'enemy', count: 2, speed: 80, shotInterval: 0.8, minSpawnTime: 10, maxSpawnTime: 16, hp: 2, nightmare: true },
     ],
     storytext: story`
       Marshals retreated. Marshals don't retreat. They're coming back with friends.
@@ -639,6 +693,8 @@ export const LEVELS = [
       { type: 'large', count: 2 }, // swallowed along with the ship
       // Her cathedral swallows the ship, and she brings no escort: INQUISITOR.
       { type: 'boss', name: 'inquisitor', minSpawnTime: 3, maxSpawnTime: 6, hp: 60, minCoins: 50, maxCoins: 80, minPlatinum: 12, maxPlatinum: 18, minDilithium: 1, maxDilithium: 3 },
+      { type: 'large', count: 1, nightmare: true },
+      { type: 'medium', count: 2, nightmare: true },
     ],
     storytext: story`
       Boss fight. The Inquisitor's flagship is shaped like a cathedral. In space. With gargoyles. The gargoyles have guns. She's not here to shoot you, Captain. She's here to take you into CUSTODY. The doors open, you go in, you don't come out.
@@ -656,6 +712,9 @@ export const LEVELS = [
       { type: 'large', count: 2 },
       { type: 'large', count: 1, minSpawnTime: 12, maxSpawnTime: 18 }, // rifts in
       { type: 'enemy', count: 4, speed: 80, shotInterval: 0.9, minSpawnTime: 4, maxSpawnTime: 10, hp: 2 },
+      { type: 'dangerous', count: 1, nightmare: true },
+      { type: 'bomber', count: 1, minSpawnTime: 8, maxSpawnTime: 12, nightmare: true },
+      { type: 'stealth', count: 2, minSpawnTime: 8, maxSpawnTime: 14, nightmare: true },
     ],
     storytext: story`
       Nobody has ever broken out of the Inquisitor's cathedral. You broke out by breaking the cathedral. We pulled SO much dilithium out of the wreckage. ♦♦♦♦ Also: hymnals. Hundreds of them. The crew is using them as drink coasters.
@@ -676,6 +735,9 @@ export const LEVELS = [
       { type: 'salvage', count: 2, message: 'Patrol log, final entry: "Route 7 coordinates do not match the charts. Requesting clarification." Clarification received 4 minutes later. Log ends.' },
       { type: 'civilian', count: 1, reward: 100 },
       { type: 'stealth', count: 1 },
+      { type: 'mine', count: 2, nightmare: true },
+      { type: 'stealth', count: 1, minSpawnTime: 8, maxSpawnTime: 12, nightmare: true },
+      { type: 'enemy', count: 3, speed: 80, shotInterval: 0.9, minSpawnTime: 8, maxSpawnTime: 16, hp: 2, nightmare: true },
     ],
     storytext: story`
       A contact reached out on a dead channel. Name: Vex. Used to be Space Command Intelligence. Quit when her job started feeling like "homework for an evil child."
@@ -694,6 +756,9 @@ export const LEVELS = [
       { type: 'large', count: 1, minSpawnTime: 10, maxSpawnTime: 16 }, // rifts in
       { type: 'dangerous', count: 2 },
       { type: 'mine', count: 4 },
+      { type: 'mine', count: 2, nightmare: true },
+      { type: 'stealth', count: 2, minSpawnTime: 8, maxSpawnTime: 14, nightmare: true },
+      { type: 'enemy', count: 2, speed: 80, shotInterval: 0.9, minSpawnTime: 10, maxSpawnTime: 16, hp: 2, nightmare: true },
     ],
     storytext: story`
       Vex says the warp tunnel sabotage isn't Acquisitions Inc. It's not the Inquisitor. It's something OLDER. Something Space Command has known about for a hundred years and quietly fed.
@@ -714,6 +779,9 @@ export const LEVELS = [
       { type: 'fragile', count: 2, minSpawnTime: 6, maxSpawnTime: 10 }, // rifts in
       { type: 'bomber', count: 1 },
       { type: 'enemy', count: 4, speed: 80, shotInterval: 0.9, minSpawnTime: 4, maxSpawnTime: 10, hp: 2 },
+      { type: 'bomber', count: 1, minSpawnTime: 10, maxSpawnTime: 14, nightmare: true },
+      { type: 'stealth', count: 2, minSpawnTime: 8, maxSpawnTime: 14, nightmare: true },
+      { type: 'enemy', count: 1, speed: 80, shotInterval: 0.9, minSpawnTime: 8, maxSpawnTime: 12, hp: 2, nightmare: true },
     ],
     storytext: story`
       We made it through. The absence-where-a-star-system-was is beautiful and very, very wrong. Dr. Penn has gone quiet. Dr. Penn does not go quiet.
@@ -730,6 +798,8 @@ export const LEVELS = [
     spawn: [
       { type: 'large', count: 2 },
       { type: 'boss', name: 'maxim', minSpawnTime: 3, maxSpawnTime: 5, hp: 180, size: 210, minCoins: 60, maxCoins: 100, minPlatinum: 15, maxPlatinum: 22, minDilithium: 2, maxDilithium: 4 },
+      { type: 'large', count: 1, nightmare: true },
+      { type: 'comet', count: 1, nightmare: true },
     ],
     storytext: story`
       You held the line. Vex's last data packet got through to our buffer. It's still decrypting. The cat is helping. The cat is unhelpful but enthusiastic.
@@ -753,6 +823,8 @@ export const LEVELS = [
       { type: 'large', count: 2 },
       { type: 'large', count: 1, minSpawnTime: 10, maxSpawnTime: 16 }, // rifts in
       { type: 'comet', count: 2 },
+      { type: 'stealth', count: 1, minSpawnTime: 8, maxSpawnTime: 12, nightmare: true },
+      { type: 'drone', count: 6, minSpawnTime: 12, maxSpawnTime: 16, nightmare: true },
     ],
     storytext: story`
       The Necessary Order is wreckage. Maxim's escape pod jettisoned and was immediately hit by his own debris. The universe has a sense of humor, and it's a mean one.
@@ -773,6 +845,9 @@ export const LEVELS = [
     spawn: [
       { type: 'large', count: 2 },
       { type: 'drone', count: 8 },
+      { type: 'shielded', count: 1, nightmare: true },
+      { type: 'comet', count: 1, nightmare: true },
+      { type: 'drone', count: 4, minSpawnTime: 10, maxSpawnTime: 14, nightmare: true },
     ],
     storytext: story`
       Were those COMETS? Those were comets. Nobody ordered comets. Real fast. Real cold. They don't come from anywhere — they just appear in our scope and then they're past us. I've asked Dr. Penn three times if she saw them too. The edge of space is acting weird. Or we're acting weird. Hard to tell. She did catch a bit of the tail in a jar. It's nopium, and it isn't muttering. It's screaming. That's why the exit wouldn't open until they were gone.
@@ -791,6 +866,9 @@ export const LEVELS = [
       { type: 'shielded', count: 1 },
       { type: 'shielded', count: 1, minSpawnTime: 10, maxSpawnTime: 16 }, // rifts in
       { type: 'drone', count: 6 },
+      { type: 'shielded', count: 1, nightmare: true },
+      { type: 'drone', count: 4, minSpawnTime: 10, maxSpawnTime: 14, nightmare: true },
+      { type: 'doppel', count: 1, minSpawnTime: 14, maxSpawnTime: 18, nightmare: true },
     ],
     storytext: story`
       The Hollows died easy. Before one died, it transmitted a single packet. It was a star map. It was OUR star map. The one we use. With one star circled.
@@ -810,6 +888,9 @@ export const LEVELS = [
       { type: 'large', count: 2 },
       { type: 'plasmacloud', count: 3 },
       { type: 'drone', count: 6 },
+      { type: 'fragile', count: 1, nightmare: true },
+      { type: 'stealth', count: 2, minSpawnTime: 8, maxSpawnTime: 14, nightmare: true },
+      { type: 'drone', count: 2, minSpawnTime: 10, maxSpawnTime: 14, nightmare: true },
     ],
     storytext: story`
       The shielded rocks were hiding... eggs, I guess? Sacs? Big translucent ones full of more drones. We're calling them eggs because nobody wants to call them anything else.
@@ -829,6 +910,8 @@ export const LEVELS = [
       { type: 'drone', count: 4 },
       { type: 'shielded', count: 2 },
       { type: 'boss', name: 'queen', lure: true, hp: 150, minCoins: 70, maxCoins: 120, minPlatinum: 18, maxPlatinum: 28, minDilithium: 3, maxDilithium: 6 },
+      { type: 'shielded', count: 1, nightmare: true },
+      { type: 'drone', count: 3, minSpawnTime: 8, maxSpawnTime: 12, nightmare: true },
     ],
     storytext: story`
       Dr. Penn says we're close to the source. The actual thing. The big one. The one Space Command's been feeding for a hundred years.
@@ -849,6 +932,9 @@ export const LEVELS = [
       { type: 'large', count: 1, minSpawnTime: 12, maxSpawnTime: 18 }, // rifts in
       { type: 'stealth', count: 2, minSpawnTime: 8, maxSpawnTime: 14 }, // after the transmitter; they jam the exit
       { type: 'salvage', count: 3, message: 'Recording 4,112 of 9,880: "Seal the tunnel behind them. Nobody needs to know." Speaker: you. Date: before you were born.' },
+      { type: 'drone', count: 3, nightmare: true },
+      { type: 'stealth', count: 1, minSpawnTime: 12, maxSpawnTime: 16, nightmare: true },
+      { type: 'doppel', count: 1, minSpawnTime: 16, maxSpawnTime: 20, nightmare: true },
     ],
     storytext: story`
       The Queen is gone. Not dead. Gone. She opened a door, held it for us, and took the children home. The crew was silent for a long time afterward.
@@ -873,6 +959,8 @@ export const LEVELS = [
     spawn: [
       { type: 'large', count: 2 },
       { type: 'doppel', count: 1 },
+      { type: 'drone', count: 3, minSpawnTime: 6, maxSpawnTime: 10, nightmare: true },
+      { type: 'doppel', count: 1, minSpawnTime: 12, maxSpawnTime: 16, nightmare: true },
     ],
     storytext: story`
       We finished cutting open the wrecks from the last sweep. Space Command patrol craft, every one. And in every one... all the captains, Captain. The ones who came before. Chen. Lopez. The ones I stopped naming. Their black boxes are intact.
@@ -890,6 +978,9 @@ export const LEVELS = [
       { type: 'large', count: 2 },
       { type: 'doppel', count: 2 },
       { type: 'drone', count: 4 },
+      { type: 'shielded', count: 1, nightmare: true },
+      { type: 'comet', count: 1, nightmare: true },
+      { type: 'doppel', count: 1, minSpawnTime: 12, maxSpawnTime: 16, nightmare: true },
     ],
     storytext: story`
       You destroyed the lookalike. It exploded the same way you would. The crew is unsettled. So am I. The cat is unaffected — the cat continues to be the only consistent thing in our lives.
@@ -909,6 +1000,8 @@ export const LEVELS = [
       { type: 'shielded', count: 1, minSpawnTime: 8, maxSpawnTime: 14 }, // rifts in
       { type: 'doppel', count: 1 },
       { type: 'plasmacloud', count: 2 },
+      { type: 'stealth', count: 2, minSpawnTime: 8, maxSpawnTime: 14, nightmare: true },
+      { type: 'doppel', count: 1, minSpawnTime: 12, maxSpawnTime: 16, nightmare: true },
     ],
     storytext: story`
       Doppels down. The drones are getting clever, by the way. I think they're LEARNING. From the doppels. From us.
@@ -926,6 +1019,8 @@ export const LEVELS = [
       { type: 'large', count: 2 },
       { type: 'boss', name: 'original', hp: 160, size: 14, minSpawnTime: 2, maxSpawnTime: 3, minCoins: 80, maxCoins: 140, minPlatinum: 20, maxPlatinum: 35, minDilithium: 4, maxDilithium: 8 },
       { type: 'drone', count: 3 },
+      { type: 'large', count: 1, nightmare: true },
+      { type: 'drone', count: 2, nightmare: true },
     ],
     storytext: story`
       You're through. The facility is yours. The schematic has a single name on it, repeated in every directory, every file, every backup: yours. With a number after it. The number is in the four digits, Captain. We are not the original. We are not even close.
@@ -946,6 +1041,9 @@ export const LEVELS = [
       { type: 'large', count: 1, minSpawnTime: 10, maxSpawnTime: 16 }, // rifts in
       { type: 'comet', count: 2 },
       { type: 'salvage', count: 2, message: 'Personal log, unsent: "If you are reading this, you are me. Sorry about the ship. Look after the cat."' },
+      { type: 'comet', count: 2, nightmare: true },
+      { type: 'stealth', count: 2, minSpawnTime: 6, maxSpawnTime: 12, nightmare: true },
+      { type: 'drone', count: 4, minSpawnTime: 12, maxSpawnTime: 16, nightmare: true },
     ],
     storytext: story`
       He's gone. The Original is gone. He went easy at the end — almost like he wanted to. His last transmission was three words: "thank you, finally."
@@ -966,6 +1064,8 @@ export const LEVELS = [
       { type: 'fragile', count: 1 },
       { type: 'fragile', count: 1, minSpawnTime: 8, maxSpawnTime: 14 }, // rifts in
       { type: 'enemy', count: 5, speed: 85, shotInterval: 0.8, minSpawnTime: 4, maxSpawnTime: 10, hp: 2 },
+      { type: 'bomber', count: 2, minSpawnTime: 8, maxSpawnTime: 14, nightmare: true },
+      { type: 'enemy', count: 2, speed: 85, shotInterval: 0.8, minSpawnTime: 10, maxSpawnTime: 16, hp: 2, nightmare: true },
     ],
     storytext: story`
       They're coming with everything. Space Command's last reserves. Volunteers. Conscripts. A guy who I think is just lost. Lots of ships.
@@ -982,6 +1082,9 @@ export const LEVELS = [
       { type: 'bomber', count: 3 },
       { type: 'stealth', count: 2 },
       { type: 'enemy', count: 4, speed: 80, shotInterval: 0.9, minSpawnTime: 5, maxSpawnTime: 12, hp: 2 },
+      { type: 'dangerous', count: 2, nightmare: true },
+      { type: 'stealth', count: 1, minSpawnTime: 8, maxSpawnTime: 12, nightmare: true },
+      { type: 'bomber', count: 1, minSpawnTime: 12, maxSpawnTime: 16, nightmare: true },
     ],
     storytext: story`
       Wave one held. Upload at 14%. Engineering is welding things to other things. Some of those things needed to remain unwelded. We'll see how that goes.
@@ -1002,6 +1105,9 @@ export const LEVELS = [
       { type: 'fragile', count: 1 },
       { type: 'bomber', count: 2 },
       { type: 'enemy', count: 5, speed: 90, shotInterval: 0.8, minSpawnTime: 4, maxSpawnTime: 10, hp: 2 },
+      { type: 'blackhole', count: 1, nightmare: true },
+      { type: 'stealth', count: 2, minSpawnTime: 8, maxSpawnTime: 14, nightmare: true },
+      { type: 'enemy', count: 2, speed: 90, shotInterval: 0.8, minSpawnTime: 10, maxSpawnTime: 16, hp: 2, nightmare: true },
     ],
     storytext: story`
       Wave two held. Upload at 41%. The plant on my desk just bloomed for the first time in eight years. I'm taking that as a sign.
@@ -1018,6 +1124,7 @@ export const LEVELS = [
     // Alone: he is the level. Rocks would only end up inside his walls.
     spawn: [
       { type: 'boss', name: 'architect', hp: 100, minSpawnTime: 2, maxSpawnTime: 3, minCoins: 130, maxCoins: 220, minPlatinum: 32, maxPlatinum: 55, minDilithium: 8, maxDilithium: 16 },
+      // NIGHTMARE CAMPAIGN: more of his crew in every room instead (DREADNOUGHT.squads in config.js).
     ],
     storytext: story`
       Wave three held. Upload at 73%. The cat caught a mouse. The mouse is suing. There is, somehow, still bureaucracy.
@@ -1038,6 +1145,9 @@ export const LEVELS = [
     spawn: [
       { type: 'large', count: 2 },
       { type: 'comet', count: 3 },
+      { type: 'comet', count: 2, nightmare: true },
+      { type: 'shielded', count: 1, nightmare: true },
+      { type: 'doppel', count: 2, minSpawnTime: 10, maxSpawnTime: 16, nightmare: true },
     ],
     storytext: story`
       The Architect is dead. It died slowly. It used its dying breath to deliver a lecture on intergenerational responsibility. We muted it.
@@ -1058,6 +1168,9 @@ export const LEVELS = [
       { type: 'dangerous', count: 1 },
       { type: 'dangerous', count: 1, minSpawnTime: 14, maxSpawnTime: 20 }, // rifts in
       { type: 'mine', count: 4 },
+      { type: 'mine', count: 2, nightmare: true },
+      { type: 'stealth', count: 2, minSpawnTime: 8, maxSpawnTime: 14, nightmare: true },
+      { type: 'drone', count: 4, minSpawnTime: 12, maxSpawnTime: 16, nightmare: true },
     ],
     storytext: story`
       Upload at 100%. The truth is out there. Officially. Publicly. Forever. The response is starting. Whole star systems are revolting. The cat is, somehow, on the news. The cat is now famous. I don't understand the universe.
@@ -1076,6 +1189,10 @@ export const LEVELS = [
       { type: 'bomber', count: 3 },
       { type: 'stealth', count: 2 },
       { type: 'enemy', count: 6, speed: 85, shotInterval: 0.7, minSpawnTime: 3, maxSpawnTime: 8, hp: 2 },
+      { type: 'fragile', count: 2, nightmare: true },
+      { type: 'bomber', count: 1, minSpawnTime: 8, maxSpawnTime: 12, nightmare: true },
+      { type: 'stealth', count: 1, minSpawnTime: 8, maxSpawnTime: 12, nightmare: true },
+      { type: 'enemy', count: 2, speed: 85, shotInterval: 0.7, minSpawnTime: 8, maxSpawnTime: 14, hp: 2, nightmare: true },
     ],
     storytext: story`
       Path is clear. We have one warp tunnel left, and it points exactly where we need to go: Space Command's last bastion. The capital. The fortress. The big shiny one with the spires.
@@ -1095,6 +1212,9 @@ export const LEVELS = [
       { type: 'doppel', count: 2 },
       { type: 'shielded', count: 2 },
       { type: 'drone', count: 6 },
+      { type: 'comet', count: 1, nightmare: true },
+      { type: 'stealth', count: 2, minSpawnTime: 8, maxSpawnTime: 14, nightmare: true },
+      { type: 'doppel', count: 1, minSpawnTime: 12, maxSpawnTime: 16, nightmare: true },
     ],
     storytext: story`
       Elite guard: down. Cookies: surprisingly OK. The Council has issued a formal apology. It's 11,000 pages long. Most of them are passive voice.
@@ -1115,6 +1235,9 @@ export const LEVELS = [
       { type: 'bomber', count: 2 },
       { type: 'drone', count: 8 },
       { type: 'boss', name: 'truth', last: true, minSpawnTime: 3, maxSpawnTime: 4, hp: 72, size: 75, minCoins: 120, maxCoins: 200, minPlatinum: 40, maxPlatinum: 60, minDilithium: 12, maxDilithium: 20 },
+      { type: 'fragile', count: 1, nightmare: true },
+      { type: 'stealth', count: 2, minSpawnTime: 8, maxSpawnTime: 14, nightmare: true },
+      { type: 'doppel', count: 1, minSpawnTime: 14, maxSpawnTime: 18, nightmare: true },
     ],
     storytext: story`
       You're through the perimeter. The capital is below you. Inside it, the High Council. Inside them, in a vault, the original recording. The first time YOU were ever made.

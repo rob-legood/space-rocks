@@ -1,4 +1,5 @@
 import { ASTEROID, ARRIVAL, MULLIGAN } from '../config.js';
+import { rockHp } from '../difficulty.js';
 import { fromAngle } from '../utils/vector.js';
 import { drawPolygon, drawAtWrappedPositions, wrap } from '../utils/canvas.js';
 
@@ -45,7 +46,7 @@ export class Asteroid {
     const cfg = ASTEROID.sizes[size];
     this.size = size;
     this.radius = cfg.radius;
-    this.hp = cfg.hp;
+    this.hp = rockHp(size, cfg.hp);
     this.childType = cfg.childType ?? null;
     this.childCount = cfg.childCount ?? 0;
     this.color = cfg.color ?? null;

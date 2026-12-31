@@ -1,3 +1,4 @@
+import { isNightmare } from '../../difficulty.js';
 import { BOSS, DREADNOUGHT as D } from '../../config.js';
 import { Boss, BossPart } from '../boss.js';
 import { DreadnoughtHull, inWall, escapeProgress, escapePoint, escapeStretch } from './dreadnought-hull.js';
@@ -163,7 +164,7 @@ export class Dreadnought extends Boss {
       }
       q.wave++;
       if (q.wave < q.waves.length) {
-        for (const at of q.waves[q.wave]) this._callGuard(at, q);
+        for (const at of [...q.waves[q.wave], ...(isNightmare() ? q.nightmare[q.wave] : [])]) this._callGuard(at, q);
         q.landT = D.arriveTime;
         continue;
       }

@@ -55,6 +55,8 @@ import { withSave } from './save.js';
 import { withTimeline } from './timeline.js';
 import { withPortal } from './portal.js';
 import { withSettings } from './settings.js';
+import { withNightmare, menuItemY } from './nightmare.js';
+import { setNightmare, hostileHp, bossHp } from './difficulty.js';
 import { withWalls } from './walls.js';
 import { withHull } from './hull.js';
 
@@ -110,7 +112,7 @@ const BOSS_SOUNDS = {
 const WARP_IN_TYPES = ['stealth', 'drone', 'bomber', 'doppel', 'mulligan'];
 const PLACED_TYPES = ['cargo', 'salvage', 'mine', 'comet', 'blackhole', 'plasmacloud', 'beacon', 'civilian', 'stealth', 'drone', 'bomber', 'doppel', 'mulligan'];
 
-export class Game extends withEnding(withStation(withRewind(withSettings(withSave(withTimeline(withPortal(withHull(withWalls(withBrood(withShipShield(withHeat(withEffects(class {}))))))))))))) {
+export class Game extends withEnding(withStation(withRewind(withSettings(withNightmare(withSave(withTimeline(withPortal(withHull(withWalls(withBrood(withShipShield(withHeat(withEffects(class {})))))))))))))) {
   // opts.startLevel: begin every new game on this level (dev/testing; see main.js).
   constructor(canvas, { startLevel } = {}) {
     super();
@@ -126,7 +128,8 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
     document.addEventListener('visibilitychange', () => { if (document.hidden) pauseAway(); });
     window.addEventListener('blur', pauseAway);
     window.addEventListener('gamepaddisconnected', () => { if (padInUse()) pauseAway(); }); // flat battery
-    this._loadSlot(); // _saved: the run CONTINUE would load, or null (src/save.js)
+    this._loadSlot(); // _saves: the runs CONTINUE would load, or null (src/save.js)
+    this._loadNightmare(); // _nightmareState: has the campaign been finished (src/nightmare.js)
     this._loadTimeline(); // _timelineTier: PAY IT BACKWARD, which outlives runs (src/timeline.js)
     this._menuIndex = 0;
 
@@ -188,8 +191,10 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
     const item = this._titleItems()[this._menuIndex];
     if (item.action === 'continue') {
       this._continueRun();
-    } else if (item.action === 'campaign') {
-      this._resetGame();
+    } else if (item.action === 'continueNightmare') {
+      this._continueRun(true);
+    } else if (item.action === 'campaign' || item.action === 'nightmare') {
+      this._resetGame(undefined, { nightmare: item.action === 'nightmare' });
       // The intro plays when the campaign starts on level 1 (not for ?level=N in dev).
       if (this._level === 1) { this._takeHeadStart(); this._startIntro(); }
       else this._startStation();
@@ -226,7 +231,8 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
     }
   }
 
-  _updateSplash(pausePressed) {
+  _updateSplash(dt, pausePressed) {
+    if (this._updateReveal(dt, pausePressed)) return; // the menu can't be used yet
     if (this._settings) { this._updateSettings(pausePressed); return; }
     const up   = this.input.consumeUp();
     const down = this.input.consumeDown();
@@ -259,18 +265,19 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
 
     ctx.font = TITLE_MENU.itemFont;
 
-    if (!this._settings) this._titleItems().forEach(({ label, disabled, action }, i) => {
-      const y = cy + TITLE_MENU.itemY + i * TITLE_MENU.itemSpacing;
+    if (this._reveal) this._reveal.drawMenu(ctx);
+    else if (!this._settings) this._titleItems().forEach(({ label, disabled, action, color, dimColor }, i, items) => {
+      const y = menuItemY(i, items.length);
       const selected = i === this._menuIndex;
       ctx.fillStyle = disabled ? TITLE_MENU.disabledColor
-                    : selected ? CANVAS.stroke : TITLE_MENU.dimColor;
+                    : selected ? color ?? CANVAS.stroke : dimColor ?? TITLE_MENU.dimColor;
       ctx.fillText(label, cx, y);
       if (selected) {
         const w = ctx.measureText(label).width;
         ctx.fillText('>', cx - w / 2 - 20, y);
       }
-      if (action === 'continue') {
-        const { level, score, lives } = this._saved;
+      if (action === 'continue' || action === 'continueNightmare') {
+        const { level, score, lives } = this._slot(action === 'continueNightmare');
         ctx.save();
         ctx.font = TITLE_MENU.savedFont;
         ctx.fillStyle = TITLE_MENU.savedColor;
@@ -281,7 +288,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
 
     ctx.font = TITLE_MENU.hintFont;
     ctx.fillStyle = TITLE_MENU.hintColor;
-    ctx.fillText(keyHint(this._settings ? SETTINGS.hint : TITLE_MENU.hint), cx, CANVAS.height + TITLE_MENU.hintY);
+    if (!this._reveal) ctx.fillText(keyHint(this._settings ? SETTINGS.hint : TITLE_MENU.hint), cx, CANVAS.height + TITLE_MENU.hintY);
 
     ctx.font = TITLE_MENU.versionFont;
     ctx.fillStyle = TITLE_MENU.versionColor;
@@ -291,6 +298,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
     this._renderDevTag(ctx);
     if (this._devMode) this._renderDevUnlocks(ctx);
     if (this._settings) this._renderSettings(ctx);
+    if (this._reveal) this._reveal.drawChunk(ctx);
     ctx.restore();
   }
 
@@ -299,6 +307,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
     const kept = [];
     if (this._timelineTier !== null) kept.push(`PAY IT BACKWARD LEVEL ${this._timelineTier + 1}`);
     if (this._portalOpened) kept.push('DO NOT OPEN. EVER.');
+    if (this._nightmareState) kept.push('NIGHTMARE');
     ctx.save();
     ctx.textAlign    = 'center';
     ctx.textBaseline = 'top';
@@ -439,7 +448,11 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
 
   // level: where the new game starts. Defaults to 1 (or ?level=N in dev);
   // the Shift+0 dev shortcut passes 0 for the LEVEL_ZERO sandbox.
-  _resetGame(level = this._startLevel ?? 1) {
+  // nightmare: a run of NIGHTMARE CAMPAIGN.
+  _resetGame(level = this._startLevel ?? 1, { nightmare = false } = {}) {
+    this._nightmare = nightmare;
+    setNightmare(nightmare); // src/difficulty.js: health, wherever things are built
+    this._reveal = null;     // the scene that adds it to the title menu (src/nightmare.js)
     stopThrust();
     stopSalvageHum();
     stopMusic();
@@ -583,7 +596,8 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
     } else {
       if (items[this._pauseIndex] === 'SAVE & QUIT') {
         if (!this._saveAndQuit()) return;
-        this._menuIndex = 0; // CONTINUE
+        const action = this._nightmare ? 'continueNightmare' : 'continue';
+        this._menuIndex = this._titleItems().findIndex((i) => i.action === action);
       }
       playMenuSelect();
       setMusicLevel(1);
@@ -1201,6 +1215,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
     const canvas = { width: CANVAS.width, height: CANVAS.height };
     const lvl = getLevel(level);
     for (let entry of lvl.spawn) {
+      if (entry.nightmare && !this._nightmare) continue;
       // 'shielded' is an asteroid (`size`, default large) in the hollow soap-bubble shield.
       if (entry.type === 'shielded') {
         entry = { ...entry, type: entry.size ?? 'large', shield: entry.shield ?? 'hollow' };
@@ -1570,7 +1585,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
         const e = new Enemy(x, y, {
           speed:        entry.speed        ?? 60,
           shotInterval: entry.shotInterval ?? 1,
-          hp:           entry.hp           ?? 1,
+          hp:           hostileHp(entry.hp ?? 1),
           size:         entry.size         ?? undefined,
           ...loot,
         });
@@ -1579,7 +1594,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
       }
       case 'stealth': {
         const s = new Stealth(x, y, {
-          hp:           entry.hp           ?? STEALTH.hp,
+          hp:           hostileHp(entry.hp ?? STEALTH.hp),
           speed:        entry.speed        ?? 60,
           shotInterval: entry.shotInterval ?? STEALTH.shotInterval,
           ...loot,
@@ -1589,7 +1604,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
       }
       case 'drone': {
         const d = new Drone(x, y, {
-          hp:       entry.hp       ?? DRONE.hp,
+          hp:       hostileHp(entry.hp ?? DRONE.hp),
           speed:    entry.speed    ?? DRONE.speed,
           accel:    entry.accel    ?? DRONE.accel,
           turnRate: entry.turnRate ?? DRONE.turnRate,
@@ -1601,7 +1616,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
       }
       case 'bomber': {
         const b = new Bomber(x, y, {
-          hp:           entry.hp           ?? BOMBER.hp,
+          hp:           hostileHp(entry.hp ?? BOMBER.hp),
           speed:        entry.speed        ?? BOMBER.speed,
           shotInterval: entry.shotInterval ?? BOMBER.shotInterval,
           ...loot,
@@ -1610,7 +1625,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
         return b;
       }
       case 'mulligan': {
-        const m = new Mulligan(x, y, { hp: entry.hp, speed: entry.speed, charges: entry.charges, ...loot });
+        const m = new Mulligan(x, y, { hp: hostileHp(entry.hp ?? MULLIGAN.hp), speed: entry.speed, charges: entry.charges, ...loot });
         this._mulligans.push(m);
         if (entry.message) this._bossMessage = { prefix: MULLIGAN.messagePrefix, text: entry.message, timer: BOSS.banner.messageDuration };
         return m;
@@ -1618,7 +1633,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
       case 'doppel': {
         // Copies fly the player's profile: they start facing the way the player faces.
         const d = new Doppel(x, y, {
-          hp:        entry.hp        ?? DOPPEL.hp,
+          hp:        hostileHp(entry.hp ?? DOPPEL.hp),
           echoDelay: entry.echoDelay ?? DOPPEL.echoDelay,
           learnTime: entry.learnTime ?? DOPPEL.learnTime,
           angle:     this.ship.angle,
@@ -1630,7 +1645,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
       case 'boss': {
         const b = createBoss(entry.name, x, y, {
           title:        this._bossTitle(entry),
-          hp:           entry.hp           ?? BOSS.hp,
+          hp:           bossHp(entry.hp ?? BOSS.hp),
           size:         entry.size         ?? BOSS.size,
           speed:        entry.speed        ?? BOSS.speed,
           shotInterval: entry.shotInterval ?? BOSS.shotInterval,
@@ -2424,6 +2439,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
     const devJ = this.input.consumeDevJump();
     const devU = this.input.consumeDevUnlocks();
     const devH = this.input.consumeDevHelp();
+    const devN = this.input.consumeDevNightmare();
 
     // Shift+0 on the splash screen: new game in the LEVEL_ZERO dev sandbox.
     // Works without F2 so testing a new entity is one key press away.
@@ -2448,7 +2464,8 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
     if (devG) this._score += 1;
     if (devT) this._score += 1000;
     // Only on the title screen: a run in progress has the doors open and would store them again.
-    if (devU && this._state === 'splash') { this._clearTimeline(); this._clearPortal(); playMenuSelect(); }
+    if (devU && this._state === 'splash') { this._clearTimeline(); this._clearPortal(); this._clearNightmare(); playMenuSelect(); }
+    if (devN && this._state === 'splash' && !this._settings) this._replayReveal();
     if (devK && this._state === 'playing' && !this._paused) this._devDamageBoss();
 
     if (devX && this._state === 'playing' && !this._paused) {
@@ -2484,7 +2501,7 @@ export class Game extends withEnding(withStation(withRewind(withSettings(withSav
     this._shakeT += dt;
     this._shake = this._shake < 0.2 ? 0 : this._shake * Math.pow(JUICE.shake.decay, dt);
 
-    if (this._state === 'splash')   { this._updateSplash(pausePressed);      return; }
+    if (this._state === 'splash')   { this._updateSplash(dt, pausePressed); return; }
     if (this._state === 'intro')    { this._updateIntro(dt, pausePressed); return; }
     if (this._state === 'ending')   { this._updateEnding(dt);    return; }
     if (this._state === 'timeline') { this._updateHandout(dt, pausePressed); return; }

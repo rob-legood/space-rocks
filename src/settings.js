@@ -30,7 +30,10 @@ export const withSettings = (Base) => class extends Base {
   _campaignProgress() {
     const L = SETTINGS.losses;
     const lines = [];
-    if (this._saved) lines.push(L.save.replace('{level}', this._saved.level).replace('{score}', this._saved.score));
+    const { campaign, nightmare } = this._saves;
+    if (campaign) lines.push(L.save.replace('{level}', campaign.level).replace('{score}', campaign.score));
+    if (nightmare) lines.push(L.nightmareSave.replace('{level}', nightmare.level).replace('{score}', nightmare.score));
+    if (this._nightmareState) lines.push(L.nightmare);
     if (this._timelineTier !== null) lines.push(L.timeline.replace('{tier}', this._timelineTier + 1));
     if (this._portalOpened) lines.push(L.portal);
     return lines;
@@ -41,7 +44,9 @@ export const withSettings = (Base) => class extends Base {
   }
 
   _eraseCampaign() {
-    this._clearSlot();
+    this._clearSlot(false);
+    this._clearSlot(true);
+    this._clearNightmare();
     this._clearTimeline();
     this._clearPortal();
   }

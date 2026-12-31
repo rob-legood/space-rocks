@@ -7,6 +7,7 @@ station between missions, and work out who is really sending you out there.
 
 - A 50-level story campaign in five acts, with a captain's log that has opinions
 - Enemies, drones, bombers, mines, comets, black holes and plasma clouds
+- A harder Nightmare Campaign, unlocked by finishing the first one
 - Bosses, from the Wrangler and its rock herd to an echo of your own ship
 - Ship upgrades bought with coins, platinum and dilithium
 - Line-vector graphics, procedural sound effects and a procedural soundtrack

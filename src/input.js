@@ -127,6 +127,12 @@ export class Input {
     return pressed;
   }
 
+  consumeDevNightmare() {
+    const pressed = this._devNightmarePressed;
+    this._devNightmarePressed = false;
+    return pressed;
+  }
+
   consumeDevBucks() {
     const pressed = this._devBucksPressed;
     this._devBucksPressed = false;
@@ -244,6 +250,9 @@ export class Input {
         break;
       case 'KeyU':
         if (value && this.shift) this._devUnlocksPressed = true;
+        break;
+      case 'KeyN':
+        if (value && this.shift) this._devNightmarePressed = true;
         break;
       case 'KeyT':
         if (value && this.shift) this._devBucksPressed = true;

@@ -1,3 +1,4 @@
+import { bossHp } from '../../difficulty.js';
 import { INQUISITOR, CATHEDRAL, BOSS, CANVAS, ASTEROID } from '../../config.js';
 import { Boss, BossPart } from '../boss.js';
 import { Asteroid } from '../asteroid.js';
@@ -696,7 +697,7 @@ export class Inquisitor extends Boss {
     if (this.rebuilt || this.loose.length || this.docked.length < INQUISITOR.rebuilt.min) return;
     // Everything that is left is back on: tougher and faster for the rest of the fight.
     this.rebuilt = true;
-    for (const p of this.docked) p.hp = p.maxHp = p.maxHp + INQUISITOR.rebuilt.hp;
+    for (const p of this.docked) p.hp = p.maxHp = p.maxHp + bossHp(INQUISITOR.rebuilt.hp);
     this.emit({ type: 'taunt', text: BOSS.roster.inquisitor.rebuilt });
     this.emit({ type: 'sfx', name: 'organOpen' });
   }
@@ -783,7 +784,7 @@ export class Inquisitor extends Boss {
   _tally() {
     const half = this.maxHp / 2;
     if (this.act === 'outside') {
-      const bare = INQUISITOR.pulpit.hp;
+      const bare = bossHp(INQUISITOR.pulpit.hp);
       this.hp = bare + (half - bare) * (this.total - this.lost) / this.total;
     } else if (this.gargoyles.length) {
       const max = this.gargoyles.reduce((n, g) => n + g.maxHp, 0);
@@ -1175,7 +1176,7 @@ function buildPiece(kind, x, y) {
   rock.shape = PIECES[kind].map(([px, py]) => ({ x: px * P.radius, y: py * P.radius }));
   rock.outerRadius = Math.max(...rock.shape.map(p => Math.hypot(p.x, p.y)));
   rock.color = look.color;
-  rock.hp = look.hp;
+  rock.hp = bossHp(look.hp); // docked again, it is a part of her
   rock.childType = null;
   rock.childCount = 0;
   Object.assign(rock, look.loot);

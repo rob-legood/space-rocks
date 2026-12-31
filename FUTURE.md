@@ -270,11 +270,15 @@ A second mode alongside the campaign. **ENDLESS MODE** is already on the title s
 - **Meta progression (optional):** a small persistent currency earned per run that unlocks new starting ships or upgrades for the pool, kept small so skill matters more than grind.
 - **Seeds:** show the run's seed so a run can be replayed or shared.
 
-### Extreme Campaign
-The same 50-level campaign and story, but harder: more enemies, harder boss fights and more expensive upgrades.
-- **Enemies and prices:** could be multipliers in one config block (spawn counts, upgrade costs), applied as a level or a price is read, so `levels.js` and `upgrades.json` aren't duplicated.
-- **Bosses:** more than extra hp, which only makes them longer. Give each boss a few harder numbers or an extra ability (see *Spare boss abilities*).
-- **To decide:** whether it's open from the start or unlocked by finishing the campaign, and whether it gets its own SAVE & QUIT slot (there is one slot now, and a save doesn't record a mode).
+### Nightmare Campaign
+The mode is built (v0.80.0; LEVELS.md, *Nightmare Campaign*). Still to do:
+- **Playtest and retune:** the extra spawns, the doubled boss health and the Truth's (about five rounds by the numbers) are first guesses. So is starting with no upgrades and the usual prices.
+- **Replace L50 with more levels.** In Nightmare the campaign shouldn't end where the normal one does: new levels take L50's place and lead to a different finale, against the Truth that reformed.
+- **Bosses:** more than extra hp, which only makes them longer. Give each one a harder number or an extra ability (see *Spare boss abilities*). Put off until the first version has been played (Rob, 2026-12-31).
+- **The Truth leaks in:** pieces of it turn up in ordinary levels, more of them each act, building to the new finale. Late on, one of its warps could take over a normal level for a few seconds.
+- **Dobbs remembers:** a few Nightmare versions of the story text (`storytextNightmare`, like `storytextAgain`), where the crew half-notice they have done this before.
+- **Its own look:** a tint on the title card and a small mark in the HUD.
+- **A reward for finishing it:** e.g. a ship colour, or a mark on the title screen.
 
 ### Hardcore Campaign
 The main campaign with no space station and one life: each level leads straight into the next. The title menu shows the furthest level the player has reached.

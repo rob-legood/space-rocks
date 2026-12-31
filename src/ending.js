@@ -16,6 +16,7 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v));
 export const withEnding = (Base) => class extends Base {
   _startEnding() {
     this._ending = { phase: 'dock', t: 0 };
+    this._unlockNightmare(); // now, so closing the page during the ending can't lose it
     this._advanceLevel(ENDGAME_TEXT);
     playMusic(ENDING.music);
   }

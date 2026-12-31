@@ -147,6 +147,13 @@ Hold-to-fire, faster thrust and the coin magnet shipped in v0.18. The juice pass
 ## Game modes
 - **The door that will unlock Endless Mode:** DO NOT OPEN. EVER. (v0.69; §200, on the station from after L21). `_portalOpened` remembers it across runs. The mode itself isn't built.
 
+### Nightmare Campaign (v0.80.0)
+The first version: the unlock and its title-screen scene, tougher rocks, enemies and bosses, extra spawns in every level, and a save slot of its own (LEVELS.md, *Nightmare Campaign*). It replaced the "Extreme Campaign" idea.
+- **The Truth Engine:** planned at +500% health, cut to +100% (Rob, 2026-12-31). It heals to full after every round, so six times the health would have taken a dozen rounds or so. Letting it keep its damage instead was the alternative.
+- **Boss parts** are doubled as well as the bosses: the Inquisitor's and the Queen's health is mostly their parts.
+- **Saves:** separate slots, so the two modes can't overwrite each other.
+- **L45** has no open field, so its extras are more of the Architect's crew.
+
 ---
 
 ## Road to Steam

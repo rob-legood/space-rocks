@@ -19,6 +19,8 @@ Each entry in the `LEVELS` array has:
 
 Each entry in `spawn` is `{ type: string, count: number, ...options }`. `type` is either an `ASTEROID.sizes` key (`'large'`, `'medium'`, `'small'`, etc.), `'enemy'`, `'cargo'`, `'salvage'`, `'beacon'`, `'mine'`, or another entity type below. Multiple entries are supported — e.g., a mix of large asteroids and an enemy on the same level.
 
+**`nightmare: true`** (any type): the entry only exists in NIGHTMARE CAMPAIGN. See [Nightmare Campaign](#nightmare-campaign) for the list.
+
 **Asteroid entries** — placed at random positions at least `ASTEROID.safeRadius` px from the ship start point. Spawn is called once when `_advanceLevel` runs; the objects drift in place until the player launches.
 
 Asteroid sizes (`ASTEROID.sizes` in `src/config.js`): `massive` (radius 90, slow, 5 hits → 2 large), `large` (3 hits → 2 medium), `medium` (2 hits → 2 small), `small` (1 hit, drops coins), `fragile` (1 hit → 10 small), `dangerous` (red; 1 hit, then blinks faster and faster for 2 s → 12 tiny; optional), `tiny` (fast red shard; blinks the same way for the last 2 s of its 5 s life, then bursts into a coin).
@@ -483,3 +485,63 @@ A scratch level for testing new entities and combinations. Its contents change o
 - L45 is the Act V mid-boss: the Architect, fought from inside his ship (`DREADNOUGHT` in config, `src/hull.js`). In through the bow; shoot the hangar's two locks; trams, presses and laser gates; clear the barracks; shoot the reactor's four couplings, then its core (the hp above), which blows a hole in the wall that sucks the ship over to it; then outrun the fire down a new way out. Walls kill, or cost the bubble a hit. A lost ship comes back at the last checkpoint. The core has 100 hp for a gun with a few upgrades; Level 0's has 50, which is what the fight was tuned at with the starting gun.
 - L50 is the finale: a last wave of everything. Once only rocks are left the Truth Engine warps in (`last: true`) and clears them itself.
 - After L50 comes the ending (`src/ending.js`, `ENDING` in config): the ship docks with `ENDGAME_TEXT` in the story window, then the title card and THE END, then the title screen. No level follows L50 in play.
+
+## Nightmare Campaign
+
+The same 50 levels and story, unlocked by finishing the campaign (`src/nightmare.js`). Two things make it harder:
+
+- **Health** (`NIGHTMARE` in `src/config.js`, applied in `src/difficulty.js`): small and medium rocks +1, large +2, massive +5 (the other sizes are unchanged). Every enemy × 1.5, rounded up, so 1 hp becomes 2. Bosses × 2, their parts included. The Truth Engine's is × 2 in every round, so by the numbers it takes about five rounds instead of three.
+- **Extra spawns**: the entries marked `nightmare: true`, on top of what is in the act tables. Times are when they arrive; the hp is before the × 1.5. `check:levels` fails if a level has none.
+
+| Level | Extra spawns |
+|-------|--------------|
+| 1 | 1 large (10–14 s) |
+| 2 | 2 medium · 1 enemy (hp 1, 14–18 s) |
+| 3 | 1 large (12–16 s) · 1 enemy (hp 1, 14–18 s) |
+| 4 | 1 fragile · 2 enemies (hp 1, 18–24 s) |
+| 5 | 2 medium · 1 enemy (hp 1, 12–16 s) |
+| 6 | 1 dangerous · 2 enemies (hp 1, 8–14 s) |
+| 7 | 1 fragile · 2 enemies (hp 1, 10–16 s) |
+| 8 | 2 enemies (hp 1, 8–14 s) · 3 drone (10–14 s) |
+| 9 | 1 fragile (14–18 s) · 3 enemies (hp 1, 5–12 s) |
+| 10 | 1 large · 2 enemies (hp 1, 12–18 s) |
+| 11 | 2 stealth (8–14 s) · 2 enemies (hp 1, 10–16 s) |
+| 12 | 3 mine · 2 enemies (hp 1, 6–12 s) |
+| 13 | 1 bomber (8–12 s) · 2 enemies (hp 1, 8–14 s) |
+| 14 | 1 dangerous · 1 bomber (12–16 s) |
+| 15 | 1 large · 2 enemies (hp 1, 12–18 s) |
+| 16 | 1 stealth (8–12 s) · 2 enemies (hp 1, 10–16 s) |
+| 17 | 4 drone (12–16 s) · 1 enemy (hp 1, 8–12 s) |
+| 18 | 1 bomber (8–12 s) · 1 stealth (12–16 s) · 2 enemies (hp 1, 8–14 s) |
+| 19 | 1 bomber (12–16 s) · 2 stealth (8–14 s) |
+| 20 | 1 fragile · 2 enemies (hp 2, 10–16 s) |
+| 21 | 1 dangerous · 4 drone (8–12 s) · 1 mulligan (20–24 s) |
+| 22 | 1 bomber · 2 stealth (8–14 s) |
+| 23 | 1 stealth · 1 bomber (10–14 s) · 1 enemy (hp 2, 10–14 s) |
+| 24 | 1 stealth (8–12 s) · 1 bomber (10–14 s) · 2 enemies (hp 2, 10–16 s) |
+| 25 | 1 large · 2 medium |
+| 26 | 1 dangerous · 1 bomber (8–12 s) · 2 stealth (8–14 s) |
+| 27 | 2 mine · 1 stealth (8–12 s) · 3 enemies (hp 2, 8–16 s) |
+| 28 | 2 mine · 2 stealth (8–14 s) · 2 enemies (hp 2, 10–16 s) |
+| 29 | 1 bomber (10–14 s) · 2 stealth (8–14 s) · 1 enemy (hp 2, 8–12 s) |
+| 30 | 1 large · 1 comet |
+| 31 | 1 stealth (8–12 s) · 6 drone (12–16 s) |
+| 32 | 1 shielded · 1 comet · 4 drone (10–14 s) |
+| 33 | 1 shielded · 4 drone (10–14 s) · 1 doppel (14–18 s) |
+| 34 | 1 fragile · 2 stealth (8–14 s) · 2 drone (10–14 s) |
+| 35 | 1 shielded · 3 drone (8–12 s) |
+| 36 | 3 drone · 1 stealth (12–16 s) · 1 doppel (16–20 s) |
+| 37 | 3 drone (6–10 s) · 1 doppel (12–16 s) |
+| 38 | 1 shielded · 1 comet · 1 doppel (12–16 s) |
+| 39 | 2 stealth (8–14 s) · 1 doppel (12–16 s) |
+| 40 | 1 large · 2 drone |
+| 41 | 2 comet · 2 stealth (6–12 s) · 4 drone (12–16 s) |
+| 42 | 2 bomber (8–14 s) · 2 enemies (hp 2, 10–16 s) |
+| 43 | 2 dangerous · 1 stealth (8–12 s) · 1 bomber (12–16 s) |
+| 44 | 1 blackhole · 2 stealth (8–14 s) · 2 enemies (hp 2, 10–16 s) |
+| 45 | one more guard in each wave of his crew (`nightmare` in `DREADNOUGHT.squads`) |
+| 46 | 2 comet · 1 shielded · 2 doppel (10–16 s) |
+| 47 | 2 mine · 2 stealth (8–14 s) · 4 drone (12–16 s) |
+| 48 | 2 fragile · 1 bomber (8–12 s) · 1 stealth (8–12 s) · 2 enemies (hp 2, 8–14 s) |
+| 49 | 1 comet · 2 stealth (8–14 s) · 1 doppel (12–16 s) |
+| 50 | 1 fragile · 2 stealth (8–14 s) · 1 doppel (14–18 s) |

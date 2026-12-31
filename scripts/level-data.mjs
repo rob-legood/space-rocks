@@ -73,6 +73,7 @@ export function analyzeLevels() {
       if (entry.count !== undefined && (!Number.isInteger(entry.count) || entry.count < 0)) {
         errors.push(`${where}: count must be a non-negative integer, got ${entry.count}`);
       }
+      if (entry.nightmare !== undefined && entry.nightmare !== true) errors.push(`${where}: nightmare must be true, or left out`);
       checkShield(entry, where);
       checkShieldedSize(entry, where);
       if (entry.type === 'boss' && !BOSS.roster[entry.name]) {
@@ -104,6 +105,8 @@ export function analyzeLevels() {
   LEVELS.forEach((level, i) => {
     if (level.id !== i + 1) errors.push(`LEVELS[${i}]: id is ${level.id}, expected ${i + 1}`);
     checkLevel(level, i + 1, `L${i + 1}`);
+    // The Architect's level has no open field: its extras are crew (DREADNOUGHT.squads).
+    if (!level.spawn?.some((e) => e.nightmare || e.name === 'architect')) errors.push(`L${i + 1}: nothing extra in NIGHTMARE CAMPAIGN (no entry with nightmare: true)`);
   });
   checkLevel(LEVEL_ZERO, 0, 'L0');
   const extra = LEVELS.length + 1;

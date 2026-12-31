@@ -1,3 +1,4 @@
+import { bossHp } from '../../difficulty.js';
 import { QUEEN, BOSS, CHILD } from '../../config.js';
 import { BossPart } from '../boss.js';
 import { drawChild } from '../child.js';
@@ -214,7 +215,7 @@ export const withLeash = (Base) => class extends Base {
   // Her hp is the bolts that are left, on top of nothing.
   hitPart(part, damage) {
     const r = super.hitPart(part, damage);
-    const total = QUEEN.leash.bolt.at.length * QUEEN.leash.bolt.hp;
+    const total = QUEEN.leash.bolt.at.length * bossHp(QUEEN.leash.bolt.hp);
     this.hp = this.leashHp * this.livingParts.reduce((sum, p) => sum + p.hp, 0) / total;
     this.eye.wince = Math.max(this.eye.wince, 0.5);
     return r;

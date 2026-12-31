@@ -1,3 +1,4 @@
+import { bossHp } from '../difficulty.js';
 import { BOSS } from '../config.js';
 import { drawAtWrappedPositions, wrap } from '../utils/canvas.js';
 import { circlesOverlap } from '../utils/collision.js';
@@ -332,8 +333,8 @@ export class BossPart {
     this.id       = id;
     this.offset   = { x: offset.x, y: offset.y };
     this.radius   = radius;
-    this.hp       = hp;
-    this.maxHp    = hp;
+    this.hp       = bossHp(hp);
+    this.maxHp    = this.hp;
     this.protects = protects;
     this.color    = color ?? BOSS.part.color;
     this.pos      = { x: boss.pos.x, y: boss.pos.y };

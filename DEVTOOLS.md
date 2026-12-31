@@ -26,7 +26,8 @@ H - Help: lists every dev key on screen, over whatever is running, which freezes
 X - immediately spawn the wormhole to the next level
 G - Add one spacebuck to the player total
 T - Add 1000 spacebucks to the player total
-U - On the title screen: forget the doors that outlive a run (PAY IT BACKWARD and DO NOT OPEN. EVER.), so NEW CAMPAIGN starts like a first one. Dev mode lists what is unlocked under the `[DEV]` tag there. A saved run that owns one brings it back if you CONTINUE it; the player's own SETTINGS > RESET CAMPAIGN erases the saved run as well.
+N - On the title screen: unlock NIGHTMARE CAMPAIGN and play the scene that adds it to the menu (Esc skips it). To test a later Nightmare level, start a Nightmare run and then use Shift+J, which keeps the mode.
+U - On the title screen: forget NIGHTMARE CAMPAIGN and the doors that outlive a run (PAY IT BACKWARD and DO NOT OPEN. EVER.), so NEW CAMPAIGN starts like a first one. Dev mode lists what is unlocked under the `[DEV]` tag there. A saved run that owns one brings it back if you CONTINUE it; the player's own SETTINGS > RESET CAMPAIGN erases the saved run as well.
 K - Knock 10% of max hp off the boss on screen (`BOSS.devDamage`), ignoring its shield and armour. Use it to step through boss phases and the death sequence.
 J - Jump To: opens a level picker over whatever is on screen (title, station, mid-level, even the pause menu). ↑ / ↓ step one level (wrapping 1 ↔ 50), ← / → step ten, SPACE/ENTER jumps and Esc cancels. You land at that level's space dock, with its story transmission. Mid-run your score, lives, upgrades and opened doors carry over, doors from the levels you skipped are already lit, and doors new at that level light up as usual when you close the story. From the title, intro or game-over screen it starts a fresh run on that level, like `?level=N`. Picker layout and the ← / → step size are in `DEV_JUMP` in `src/config.js`.
 

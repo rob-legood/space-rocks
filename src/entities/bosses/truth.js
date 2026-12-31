@@ -1,3 +1,5 @@
+import { TESSERACT, EDGES, wirePoints, tracePiece } from './tesseract.js';
+import { bossHp } from '../../difficulty.js';
 import { TRUTH, BOSS, SHIP } from '../../config.js';
 import { Boss } from '../boss.js';
 import { withHole } from './truth-hole.js';
@@ -613,7 +615,7 @@ class Engine extends withBossSwap(withHole(Boss)) {
     this.lowMark = Math.min(this.lowMark ?? 1, this.hp / this.maxHp);
     this._ripFrom = { pos: { ...this.pos }, frac: this.hp / this.maxHp };
     if (this.round === 1) { // from what one ship did, so that TRUTH.rounds of them are enough
-      this.maxHp = Math.max(TRUTH.minHp, Math.round(this._dealt * TRUTH.hpPerDamage));
+      this.maxHp = bossHp(Math.max(TRUTH.minHp, Math.round(this._dealt * TRUTH.hpPerDamage)));
       this.hp = this.maxHp * this._ripFrom.frac;
     }
     this._keepRun();
@@ -837,17 +839,7 @@ class Engine extends withBossSwap(withHole(Boss)) {
   }
 
   // A turning tesseract, seen flat, with its colours slipping apart. Small round the ship it stole.
-  _wire(scale) {
-    const a = this._time * TRUTH.wire.spin, b = a * 0.7;
-    const [ca, sa, cb, sb] = [Math.cos(a), Math.sin(a), Math.cos(b), Math.sin(b)];
-    return TESSERACT.map(([x, y, z, w]) => {
-      const x1 = x * ca - w * sa, w1 = x * sa + w * ca;
-      const y1 = y * cb - z * sb, z1 = y * sb + z * cb;
-      const x2 = x1 * cb - y1 * sb, y2 = x1 * sb + y1 * cb;
-      const k = scale * TRUTH.wire.size / (TRUTH.wire.depth - w1) * TRUTH.wire.depth / (TRUTH.wire.depth - z1);
-      return { x: x2 * k, y: y2 * k };
-    });
-  }
+  _wire(scale) { return wirePoints(this._time, scale); }
 
   outline() {
     const v = this._wire(this.radius);
@@ -887,11 +879,7 @@ class Engine extends withBossSwap(withHole(Boss)) {
     ctx.globalAlpha *= 1 - (1 - S.looseAlpha) * loose;
     if (lit) { ctx.strokeStyle = S.lockColor; ctx.lineWidth = S.lockWidth; }
     ctx.beginPath();
-    for (const b of [1, 2, 4, 8]) {
-      const q = v[c ^ b], k = 0.5 - S.shy * loose;
-      ctx.moveTo(ox + p.x, oy + p.y);
-      ctx.lineTo(ox + p.x + (q.x - p.x) * k, oy + p.y + (q.y - p.y) * k);
-    }
+    tracePiece(ctx, v, c, ox, oy, 0.5 - S.shy * loose);
     ctx.stroke();
     ctx.restore();
   }
@@ -930,11 +918,8 @@ class Engine extends withBossSwap(withHole(Boss)) {
 export class TruthEngine extends withFinale(Engine) {}
 
 const SQUARE = [0, 1, 2, 3].map(i => ({ x: Math.cos(i * Math.PI / 2), y: Math.sin(i * Math.PI / 2) }));
-const TESSERACT = Array.from({ length: 16 }, (_, i) => [1, 2, 4, 8].map(b => (i & b ? 1 : -1)));
 // Opposite corners in turn, so it closes evenly from all round. The last ones are lost first.
 const PIECE_ORDER = [0, 15, 3, 12, 5, 10, 6, 9, 1, 14, 2, 13, 4, 11, 7, 8];
-const EDGES = [];
-for (let i = 0; i < 16; i++) for (const b of [1, 2, 4, 8]) if (!(i & b)) EDGES.push([i, i | b]);
 
 const middle = (bounds) => ({ x: bounds.width / 2, y: bounds.height / 2 });
 const mix = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });

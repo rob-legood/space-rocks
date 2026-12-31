@@ -540,7 +540,10 @@ try {
       g.input.consumeFire = () => true;
       g.update(1 / 60);
       delete g.input.consumeFire;
-      return g._state === 'splash' && !g._ending ? null : `state '${g._state}' after the end card`;
+      if (g._state !== 'splash' || g._ending) return `state '${g._state}' after the end card`;
+      if (g._nightmareState !== 'unlocked') return 'finishing the campaign did not unlock NIGHTMARE';
+      g._clearNightmare();
+      return null;
     }));
 
     await check('Mulligan: shots glance off the pair while it beams, and hurt it once it opens', () => page.evaluate(async () => {
@@ -767,11 +770,11 @@ try {
 
     await check('SETTINGS: RESET CAMPAIGN asks first, then erases everything kept between runs', () => page.evaluate(async () => {
       const g = window.__game;
-      const { SAVE, TIMELINE, PORTAL } = await import('/src/config.js');
+      const { SAVE, TIMELINE, PORTAL, NIGHTMARE } = await import('/src/config.js');
       const press = (...keys) => { for (const k of keys) { g.input[`_${k}Pressed`] = true; g.update(1 / 60); g.render(); } };
-      const kept = () => [SAVE, TIMELINE, PORTAL].filter(({ key }) => localStorage.getItem(key)).length;
+      const kept = () => [SAVE.key, SAVE.nightmareKey, TIMELINE.key, PORTAL.key, NIGHTMARE.key].filter((key) => localStorage.getItem(key)).length;
       const open = () => { g._menuIndex = g._titleItems().findIndex((i) => i.action === 'settings'); press('fire'); };
-      const clear = () => { g._clearSlot(); g._clearTimeline(); g._clearPortal(); g._resetGame(); g._state = 'splash'; g._menuIndex = 0; };
+      const clear = () => { g._clearSlot(false); g._clearSlot(true); g._clearNightmare(); g._clearTimeline(); g._clearPortal(); g._resetGame(); g._state = 'splash'; g._menuIndex = 0; };
       try {
         clear(); open();
         press('up', 'fire');
@@ -780,18 +783,67 @@ try {
         g._resetGame(22);
         g._paidDoors[TIMELINE.doorId] = g._paidDoors[PORTAL.doorId] = true;
         g._syncTimeline(); g._syncPortal(); g._writeSlot();
+        g._resetGame(9, { nightmare: true }); g._writeSlot(); g._storeNightmare('revealed');
         g._resetGame(); g._state = 'splash';
-        if (kept() !== 3) return 'the progress was not stored';
+        if (kept() !== 5) return 'the progress was not stored';
         open(); press('fire', 'fire');
-        if (kept() !== 3 || !g._settings || g._settings.confirm !== null) return 'CANCEL is not what the dialog starts on';
+        if (kept() !== 5 || !g._settings || g._settings.confirm !== null) return 'CANCEL is not what the dialog starts on';
         press('fire', 'down', 'pause');
-        if (kept() !== 3 || !g._settings || g._settings.confirm !== null) return 'Esc did not just close the dialog';
+        if (kept() !== 5 || !g._settings || g._settings.confirm !== null) return 'Esc did not just close the dialog';
         press('fire', 'down', 'fire');
         if (kept() !== 0) return 'something is still stored';
         press('fire');
         if (g._settings || g._titleItems()[g._menuIndex].action !== 'settings') return 'BACK did not return to the title menu';
         g._resetGame(1); g._takeHeadStart();
-        return g._headStart || g._portalOpened || g._saved ? 'the next campaign still has some of it' : null;
+        return g._headStart || g._portalOpened || g._nightmareState || g._saves.campaign || g._saves.nightmare ? 'the next campaign still has some of it' : null;
+      } finally {
+        clear();
+      }
+    }));
+
+    await check('NIGHTMARE: the scene unlocks it, the menu waits for it, and its runs are harder and save apart', () => page.evaluate(async () => {
+      const g = window.__game;
+      const { NIGHTMARE, ASTEROID, BOSS } = await import('/src/config.js');
+      const step = (s) => { for (let i = 0; i < s * 60; i++) { g.update(1 / 60); if (i % 5 === 0) g.render(); } };
+      const press = (key) => { g.input[`_${key}Pressed`] = true; g.update(1 / 60); g.render(); };
+      const actions = () => g._titleItems().map((i) => i.action).join();
+      const title = () => { g._resetGame(); g._state = 'splash'; };
+      const clear = () => { g._clearSlot(false); g._clearSlot(true); g._clearNightmare(); title(); g._menuIndex = 0; };
+      try {
+        clear(); step(0.1);
+        if (g._reveal || actions().includes('nightmare')) return 'it is there before the campaign is finished';
+        g._unlockNightmare();
+        step(NIGHTMARE.reveal.lettersAt + 1); press('fire');
+        if (!g._reveal || g._state !== 'splash') return 'the menu worked during the scene';
+        step(NIGHTMARE.reveal.duration);
+        if (g._reveal || localStorage.getItem(NIGHTMARE.key) !== 'revealed') return 'the scene did not end';
+        if (actions() !== 'campaign,nightmare,endless,settings') return `the menu is ${actions()}`;
+        g._loadNightmare(); title(); step(0.1);
+        if (g._reveal) return 'the scene played twice';
+        g._replayReveal(); step(1); press('pause');
+        if (g._reveal || g._nightmareState !== 'revealed') return 'Esc did not skip the scene';
+
+        g._startLevel = 5; press('fire'); delete g._startLevel; // the new item is selected
+        if (!g._nightmare || g._level !== 5) return 'NIGHTMARE CAMPAIGN did not start one';
+        const hp = (type, name) => (g._spawnHostile(type, 100, 100, { name, hp: 10 })).hp;
+        if (hp('enemy') !== 15 || hp('boss', 'wrangler') !== 20) return 'its enemies or bosses are no tougher';
+        const { Asteroid } = await import('/src/entities/asteroid.js');
+        for (const size of ['small', 'medium', 'large', 'massive']) {
+          if (new Asteroid(0, 0, size).hp !== ASTEROID.sizes[size].hp + NIGHTMARE.rockHp[size]) return `its ${size} rocks are no tougher`;
+        }
+        const extras = g.asteroids.length;
+        g._clearField(); g._startStation(); g._saveAndQuit(); title();
+        if (g._saves.campaign || g._saves.nightmare?.level !== 5) return 'it did not save to its own slot';
+        if (new Asteroid(0, 0, 'large').hp !== ASTEROID.sizes.large.hp) return 'the normal campaign got harder too';
+        g._resetGame(5);
+        if (g.asteroids.length >= extras) return 'its extra spawns are in the normal campaign';
+        g._startStation(); g._saveAndQuit(); title();
+        if (actions() !== 'continue,campaign,continueNightmare,nightmare,endless,settings') return `with two saves the menu is ${actions()}`;
+        g._continueRun(true);
+        if (!g._nightmare) return 'CONTINUE NIGHTMARE continued a normal run';
+        g._startEntering();
+        if (g._saves.nightmare || !g._saves.campaign) return 'launching spent the wrong save';
+        return null;
       } finally {
         clear();
       }
@@ -1103,10 +1155,15 @@ try {
   }
 
   // --- 2. Level sweep ----------------------------------------------------
-  for (let n = 0; n <= levelCount + 1; n++) {
-    const result = await page.evaluate((n) => {
+  // Every level, then every level as NIGHTMARE CAMPAIGN has it.
+  const sweep = Array.from({ length: levelCount + 2 }, (_, n) => [n, false]);
+  for (let n = 1; n <= levelCount; n++) sweep.push([n, true]);
+  for (const [n, nightmare] of sweep) {
+    const label = `level ${n}${nightmare ? ' (nightmare)' : ''}`;
+    const result = await page.evaluate(([n, nightmare]) => {
       const g = window.__game;
       try {
+        if (g._nightmare !== nightmare) g._resetGame(1, { nightmare });
         g._level = n - 1;
         g._advanceLevel();      // spawns level n, enters station
         g._startEntering();
@@ -1120,14 +1177,14 @@ try {
       } catch (e) {
         return { ok: false, error: e.stack || String(e) };
       }
-    }, n);
+    }, [n, nightmare]);
     // Let the real rAF loop run a few frames too, to surface async errors.
     await page.waitForTimeout(50);
     const async = errors.splice(0);
     const error = result.ok ? async.join('\n') : result.error;
 
-    if (!error) console.log(`ok    level ${n} (ended in '${result.state}')`);
-    else failures.push(`level ${n}: ${error}`);
+    if (!error) console.log(`ok    ${label} (ended in '${result.state}')`);
+    else failures.push(`${label}: ${error}`);
   }
 } catch (e) {
   failures.push(e.stack || String(e));
