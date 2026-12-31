@@ -19,6 +19,8 @@ Each entry in the `LEVELS` array has:
 
 Each entry in `spawn` is `{ type: string, count: number, ...options }`. `type` is either an `ASTEROID.sizes` key (`'large'`, `'medium'`, `'small'`, etc.), `'enemy'`, `'cargo'`, `'salvage'`, `'beacon'`, `'mine'`, or another entity type below. Multiple entries are supported — e.g., a mix of large asteroids and an enemy on the same level.
 
+**Later waves:** most levels from L12 to L49, bosses aside, bring more rocks and more of the level's featured enemy partway through: one more wave on L12–L23, two on L24–L49. Rocks rift in at 18–22 s and hostiles land at 22–28 s; for the third wave, 36–40 s and 40–46 s. The hostiles come last so the exit can't open early (WORMHOLE EARPLUGS) before the rocks have come. Both campaigns have them. Where more of the featured thing would contradict the story, something else comes: L21 (its two Mulligans) and L47 (mines) get enemies, L28 (mines) stealth ships, and L37 (its one lookalike) and L38 (its two) drones. L46 gets no extra waves: it is the quiet before the finale.
+
 **`nightmare: true`** (any type): the entry only exists in NIGHTMARE CAMPAIGN. See [Nightmare Campaign](#nightmare-campaign) for the list.
 
 **Asteroid entries** — placed at random positions at least `ASTEROID.safeRadius` px from the ship start point. Spawn is called once when `_advanceLevel` runs; the objects drift in place until the player launches.
@@ -392,14 +394,14 @@ A scratch level for testing new entities and combinations. Its contents change o
 | Level | Title                   | Spawn                                                                                    |
 |-------|-------------------------|------------------------------------------------------------------------------------------|
 | 11    | Suspiciously Quiet      | 3 large (1 rifts in at 15–20 s) · 3 medium · 5 small · 3 cargo · 1 mulligan (warps in 4–6 s) |
-| 12    | Red Light, Red Right    | 3 large · 2 dangerous (1 rifts in at 10–15 s) · 2 cargo |
-| 13    | Crossfire               | 3 large · 1 fragile · 4 enemies (hp 1, spawns 5–12 s) · 1 blackhole                    |
-| 14    | Static Cling            | 2 large (1 rifts in at 8–12 s) · 2 dangerous · 1 fragile · 3 enemies (hp 1, spawns 6–14 s) · 1 blackhole · 1 cargo |
+| 12    | Red Light, Red Right    | 3 large · 2 dangerous (1 rifts in at 10–15 s) · 2 cargo · **wave 2:** 3 large, 2 dangerous |
+| 13    | Crossfire               | 3 large · 1 fragile · 4 enemies (hp 1, spawns 5–12 s) · 1 blackhole · **wave 2:** 3 large, 4 enemies                    |
+| 14    | Static Cling            | 2 large (1 rifts in at 8–12 s) · 2 dangerous · 1 fragile · 3 enemies (hp 1, spawns 6–14 s) · 1 blackhole · 1 cargo · **wave 2:** 2 large, 3 enemies |
 | 15    | The Tug                 | 2 large · 2 fragile · **Tug** (hp 35, size 90, spawns 4–8 s) · 1 blackhole (towed by the Tug) |
-| 16    | A Merchant Arrives      | 1 civilian · 2 large · 2 enemies (hp 1, spawns 6–12 s) · 1 cargo |
-| 17    | Escort Service          | 2 civilian · 2 large (1 rifts in at 12–18 s) · 1 fragile · 3 enemies (hp 1, spawns 5–10 s) · 2 cargo |
-| 18    | Trust Issues            | 3 large · 1 dangerous · 4 enemies (hp 1, spawns 4–10 s)                                |
-| 19    | Corporate Synergy       | 2 large · 2 bomber · 4 enemies (hp 2, spawns 4–12 s) · 1 cargo |
+| 16    | A Merchant Arrives      | 1 civilian · 2 large · 2 enemies (hp 1, spawns 6–12 s) · 1 cargo · **wave 2:** 2 large, 2 enemies |
+| 17    | Escort Service          | 2 civilian · 2 large (1 rifts in at 12–18 s) · 1 fragile · 3 enemies (hp 1, spawns 5–10 s) · 2 cargo · **wave 2:** 2 large, 3 enemies |
+| 18    | Trust Issues            | 3 large · 1 dangerous · 4 enemies (hp 1, spawns 4–10 s) · **wave 2:** 3 large, 4 enemies                                |
+| 19    | Corporate Synergy       | 2 large · 2 bomber · 4 enemies (hp 2, spawns 4–12 s) · 1 cargo · **wave 2:** 2 large, 2 bomber |
 | 20    | The Acquisitions Officer| 1 bomber (warps in 1–2 s) · 2 large · **Officer** (hp 50, size 115, spawns 3–6 s; buys its own enemies and bombers) |
 
 **Notes:**
@@ -419,15 +421,15 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 | Level | Title              | Spawn                                                                                       |
 |-------|--------------------|---------------------------------------------------------------------------------------------|
-| 21    | Stand Down         | 3 large (1 rifts in at 6–10 s) · 2 fragile (1 rifts in at 14–20 s) · 4 small · 2 medium · 2 mulligan (3 charges each; warp in at 4–6 s and 12–15 s) · 2 cargo |
-| 22    | Stand Up           | 3 large · 2 dangerous (1 rifts in at 10–16 s) · 3 enemies (hp 2, spawns 6–12 s) · 1 cargo |
-| 23    | Marshals           | 2 large · 2 stealth · 3 enemies (hp 2, spawns 6–12 s)                                     |
-| 24    | The Vanguard       | 2 large · 2 stealth · 1 bomber · 4 enemies (hp 2, spawns 5–10 s)                          |
+| 21    | Stand Down         | 3 large (1 rifts in at 6–10 s) · 2 fragile (1 rifts in at 14–20 s) · 4 small · 2 medium · 2 mulligan (3 charges each; warp in at 4–6 s and 12–15 s) · 2 cargo · **wave 2:** 2 large, 3 enemies |
+| 22    | Stand Up           | 3 large · 2 dangerous (1 rifts in at 10–16 s) · 3 enemies (hp 2, spawns 6–12 s) · 1 cargo · **wave 2:** 3 large, 3 enemies |
+| 23    | Marshals           | 2 large · 2 stealth · 3 enemies (hp 2, spawns 6–12 s) · **wave 2:** 2 large, 2 stealth                                     |
+| 24    | The Vanguard       | 2 large · 2 stealth · 1 bomber · 4 enemies (hp 2, spawns 5–10 s) · **wave 2:** 2 large, 4 enemies; **wave 3:** 2 large, 4 enemies                          |
 | 25    | The Inquisitor     | 2 large · **boss** (hp 60, spawns 3–6 s, drops 50–80 coins + 12–18 ₧)|
-| 26    | Wanted             | 3 large (1 rifts in at 12–18 s) · 4 enemies (hp 2, spawns 4–10 s)                          |
-| 27    | The Underground    | 2 large · 2 salvage · 1 civilian · 1 stealth                                               |
-| 28    | Off the Grid       | 3 large (1 rifts in at 10–16 s) · 2 dangerous · 4 mine                                     |
-| 29    | The Setup          | 3 large · 2 fragile (both rift in at 6–10 s) · 1 bomber · 4 enemies (hp 2, spawns 4–10 s) |
+| 26    | Wanted             | 3 large (1 rifts in at 12–18 s) · 4 enemies (hp 2, spawns 4–10 s) · **wave 2:** 3 large, 4 enemies; **wave 3:** 3 large, 4 enemies                          |
+| 27    | The Underground    | 2 large · 2 salvage · 1 civilian · 1 stealth · **wave 2:** 2 large, 1 stealth; **wave 3:** 2 large, 1 stealth                                               |
+| 28    | Off the Grid       | 3 large (1 rifts in at 10–16 s) · 2 dangerous · 4 mine · **wave 2:** 3 large, 2 stealth; **wave 3:** 3 large, 2 stealth                                     |
+| 29    | The Setup          | 3 large · 2 fragile (both rift in at 6–10 s) · 1 bomber · 4 enemies (hp 2, spawns 4–10 s) · **wave 2:** 3 large, 4 enemies; **wave 3:** 3 large, 4 enemies |
 | 30    | Admiral Maxim      | 2 large · **boss** (hp 180, spawns 3–5 s, brings its own fleet)|
 
 **Notes:**
@@ -443,15 +445,15 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 | Level | Title                              | Spawn                                                                                    |
 |-------|------------------------------------|------------------------------------------------------------------------------------------|
-| 31    | Beyond the Map                     | 3 large (1 rifts in at 10–16 s) · 2 comet                                                |
-| 32    | First Contact (For Real This Time) | 2 large · 8 drone                                                                        |
-| 33    | Weird Tech                         | 2 large · 2 shielded (1 rifts in at 10–16 s) · 6 drone                                   |
-| 34    | The Whisper Network                | 2 large · 3 plasmacloud · 6 drone                                                        |
+| 31    | Beyond the Map                     | 3 large (1 rifts in at 10–16 s) · 2 comet · **wave 2:** 3 large, 2 comet; **wave 3:** 3 large, 2 comet                                                |
+| 32    | First Contact (For Real This Time) | 2 large · 8 drone · **wave 2:** 2 large, 8 drone; **wave 3:** 2 large, 8 drone                                                                        |
+| 33    | Weird Tech                         | 2 large · 2 shielded (1 rifts in at 10–16 s) · 6 drone · **wave 2:** 2 shielded, 6 drone; **wave 3:** 2 shielded, 6 drone                                   |
+| 34    | The Whisper Network                | 2 large · 3 plasmacloud · 6 drone · **wave 2:** 2 large, 6 drone; **wave 3:** 2 large, 6 drone                                                        |
 | 35    | Almost Out                         | 4 drone · 2 shielded · **boss** (hp 150, `lure`: appears as the exit once the rest is cleared) |
-| 36    | The Recording                      | 3 large (1 rifts in at 12–18 s) · 3 salvage · 2 stealth (warp in at 8–14 s)              |
-| 37    | Lookalike                          | 2 large · 1 doppel                                                                       |
-| 38    | Stockpile                          | 2 large · 2 doppel · 4 drone                                                             |
-| 39    | The Door                           | 2 large · 2 shielded (1 rifts in at 8–14 s) · 1 doppel · 2 plasmacloud                  |
+| 36    | The Recording                      | 3 large (1 rifts in at 12–18 s) · 3 salvage · 2 stealth (warp in at 8–14 s) · **wave 2:** 3 large, 2 stealth; **wave 3:** 3 large, 2 stealth              |
+| 37    | Lookalike                          | 2 large · 1 doppel · **wave 2:** 2 large, 4 drone; **wave 3:** 2 large, 4 drone                                                                       |
+| 38    | Stockpile                          | 2 large · 2 doppel · 4 drone · **wave 2:** 2 large, 4 drone; **wave 3:** 2 large, 4 drone                                                             |
+| 39    | The Door                           | 2 large · 2 shielded (1 rifts in at 8–14 s) · 1 doppel · 2 plasmacloud · **wave 2:** 2 large, 1 doppel; **wave 3:** 2 large, 1 doppel                  |
 | 40    | Yourself                           | 2 large · **boss** (hp 160, spawns 2–3 s) · 3 drone                                     |
 
 **Notes:**
@@ -470,15 +472,15 @@ A scratch level for testing new entities and combinations. Its contents change o
 
 | Level | Title                | Spawn                                                                                                    |
 |-------|----------------------|----------------------------------------------------------------------------------------------------------|
-| 41    | After the Funeral    | 3 large (1 rifts in at 10–16 s) · 2 comet · 2 salvage                                                    |
-| 42    | The Last Captain Standing | 3 large · 2 fragile (1 rifts in at 8–14 s) · 5 enemies (hp 2, spawns 4–10 s)                     |
-| 43    | Operation: Bad Idea  | 2 large · 3 bomber · 2 stealth · 4 enemies (hp 2, spawns 5–12 s)                                       |
-| 44    | The Edge of Forever  | 3 large · 2 dangerous (1 rifts in at 10–15 s) · 1 fragile · 2 bomber · 5 enemies (hp 2, spawns 4–10 s) |
+| 41    | After the Funeral    | 3 large (1 rifts in at 10–16 s) · 2 comet · 2 salvage · **wave 2:** 3 large, 2 comet; **wave 3:** 3 large, 2 comet                                                    |
+| 42    | The Last Captain Standing | 3 large · 2 fragile (1 rifts in at 8–14 s) · 5 enemies (hp 2, spawns 4–10 s) · **wave 2:** 3 large, 5 enemies; **wave 3:** 3 large, 5 enemies                     |
+| 43    | Operation: Bad Idea  | 2 large · 3 bomber · 2 stealth · 4 enemies (hp 2, spawns 5–12 s) · **wave 2:** 2 large, 4 enemies; **wave 3:** 2 large, 3 bomber, 2 stealth                                       |
+| 44    | The Edge of Forever  | 3 large · 2 dangerous (1 rifts in at 10–15 s) · 1 fragile · 2 bomber · 5 enemies (hp 2, spawns 4–10 s) · **wave 2:** 3 large, 5 enemies; **wave 3:** 3 large, 2 bomber, 3 enemies |
 | 45    | The Architect        | **boss** (hp 100, spawns 2–3 s), alone                                                                   |
 | 46    | Empty Stars          | 2 large · 3 comet                                                                                        |
-| 47    | Burn the Maps        | 3 large (1 rifts in at 8–12 s) · 2 fragile · 2 dangerous (1 rifts in at 14–20 s) · 4 mine               |
-| 48    | Bring Everything     | 3 large · 3 bomber · 2 stealth · 6 enemies (hp 2, spawns 3–8 s)                                        |
-| 49    | The Long Approach    | 3 large (1 rifts in at 10–16 s) · 2 doppel · 2 shielded · 6 drone                                       |
+| 47    | Burn the Maps        | 3 large (1 rifts in at 8–12 s) · 2 fragile · 2 dangerous (1 rifts in at 14–20 s) · 4 mine · **wave 2:** 3 large, 4 enemies; **wave 3:** 3 large, 4 enemies               |
+| 48    | Bring Everything     | 3 large · 3 bomber · 2 stealth · 6 enemies (hp 2, spawns 3–8 s) · **wave 2:** 3 large, 6 enemies; **wave 3:** 3 large, 3 bomber, 2 stealth                                        |
+| 49    | The Long Approach    | 3 large (1 rifts in at 10–16 s) · 2 doppel · 2 shielded · 6 drone · **wave 2:** 3 large, 2 doppel; **wave 3:** 3 large, 2 doppel                                       |
 | 50    | The Truth            | 3 large · 2 shielded · 2 doppel · 2 bomber · 8 drone · **boss** (hp 72, once the field is clear) |
 
 **Notes:**

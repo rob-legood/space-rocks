@@ -375,6 +375,8 @@ export const LEVELS = [
       { type: 'dangerous', count: 1 },
       { type: 'dangerous', count: 1, minSpawnTime: 10, maxSpawnTime: 15 }, // rifts in
       { type: 'cargo', count: 2 },
+      { type: 'large', count: 3, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'dangerous', count: 2, minSpawnTime: 22, maxSpawnTime: 28 },
       { type: 'mine', count: 3, nightmare: true },
       { type: 'enemy', count: 2, speed: 70, shotInterval: 1, minSpawnTime: 6, maxSpawnTime: 12, hp: 1, nightmare: true },
     ],
@@ -401,6 +403,8 @@ export const LEVELS = [
       { type: 'fragile', count: 1 },
       { type: 'enemy', count: 4, speed: 70, shotInterval: 1.0, minSpawnTime: 5, maxSpawnTime: 12, hp: 1 },
       { type: 'blackhole', count: 1 },
+      { type: 'large', count: 3, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'enemy', count: 4, speed: 70, shotInterval: 1.0, minSpawnTime: 22, maxSpawnTime: 28, hp: 1 },
       { type: 'bomber', count: 1, minSpawnTime: 8, maxSpawnTime: 12, nightmare: true },
       { type: 'enemy', count: 2, speed: 70, shotInterval: 1, minSpawnTime: 8, maxSpawnTime: 14, hp: 1, nightmare: true },
     ],
@@ -428,6 +432,8 @@ export const LEVELS = [
       { type: 'enemy', count: 3, speed: 70, shotInterval: 1.0, minSpawnTime: 6, maxSpawnTime: 14, hp: 1 }, // they jam the exit
       { type: 'blackhole', count: 1 },
       { type: 'cargo', count: 1 },
+      { type: 'large', count: 2, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'enemy', count: 3, speed: 70, shotInterval: 1.0, minSpawnTime: 22, maxSpawnTime: 28, hp: 1 },
       { type: 'dangerous', count: 1, nightmare: true },
       { type: 'bomber', count: 1, minSpawnTime: 12, maxSpawnTime: 16, nightmare: true },
     ],
@@ -440,7 +446,7 @@ export const LEVELS = [
 
       Every rock out there is packed with it, all quietly muttering "no," and wormholes are apparently very sensitive. They won't open while anyone is being negative. So she's made one a pair of EARPLUGS. New door, upgrade bay. Fit them, and the exit opens as soon as there's nothing left out there but rocks.
 
-      Ships are another matter. Remember what the Hollow ate, and what came out? The little ships are MADE of rock. A rock mutters no. A ship shouts it, and there's a pilot inside agreeing. No earplug is that good. Anything that's trying to kill you on purpose still has to go first. Three of them are hiding in the static today.
+      Ships are another matter. Remember what the Hollow ate, and what came out? The little ships are MADE of rock. A rock mutters no. A ship shouts it, and there's a pilot inside agreeing. No earplug is that good. Anything that's trying to kill you on purpose still has to go first. There are some hiding in the static today.
 
       I can still hear you, mostly. You can still hear me, allegedly. We'll make do.
     `,
@@ -476,6 +482,8 @@ export const LEVELS = [
       { type: 'large', count: 2 },
       { type: 'enemy', count: 2, speed: 60, shotInterval: 1.2, minSpawnTime: 6, maxSpawnTime: 12, hp: 1 },
       { type: 'cargo', count: 1 },
+      { type: 'large', count: 2, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'enemy', count: 2, speed: 60, shotInterval: 1.2, minSpawnTime: 22, maxSpawnTime: 28, hp: 1 },
       { type: 'stealth', count: 1, minSpawnTime: 8, maxSpawnTime: 12, nightmare: true },
       { type: 'enemy', count: 2, speed: 70, shotInterval: 1, minSpawnTime: 10, maxSpawnTime: 16, hp: 1, nightmare: true },
     ],
@@ -498,6 +506,8 @@ export const LEVELS = [
       { type: 'fragile', count: 1 },
       { type: 'enemy', count: 3, speed: 70, shotInterval: 1.0, minSpawnTime: 5, maxSpawnTime: 10, hp: 1 },
       { type: 'cargo', count: 2 },
+      { type: 'large', count: 2, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'enemy', count: 3, speed: 70, shotInterval: 1.0, minSpawnTime: 22, maxSpawnTime: 28, hp: 1 },
       { type: 'drone', count: 4, minSpawnTime: 12, maxSpawnTime: 16, nightmare: true },
       { type: 'enemy', count: 1, speed: 70, shotInterval: 1, minSpawnTime: 8, maxSpawnTime: 12, hp: 1, nightmare: true },
     ],
@@ -517,6 +527,8 @@ export const LEVELS = [
       { type: 'large', count: 3 },
       { type: 'dangerous', count: 1 },
       { type: 'enemy', count: 4, speed: 70, shotInterval: 0.9, minSpawnTime: 4, maxSpawnTime: 10, hp: 1 },
+      { type: 'large', count: 3, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'enemy', count: 4, speed: 70, shotInterval: 0.9, minSpawnTime: 22, maxSpawnTime: 28, hp: 1 },
       { type: 'bomber', count: 1, minSpawnTime: 8, maxSpawnTime: 12, nightmare: true },
       { type: 'stealth', count: 1, minSpawnTime: 12, maxSpawnTime: 16, nightmare: true },
       { type: 'enemy', count: 2, speed: 70, shotInterval: 0.9, minSpawnTime: 8, maxSpawnTime: 14, hp: 1, nightmare: true },
@@ -538,6 +550,8 @@ export const LEVELS = [
       { type: 'bomber', count: 2 },
       { type: 'enemy', count: 4, speed: 65, shotInterval: 1.0, minSpawnTime: 4, maxSpawnTime: 12, hp: 2 },
       { type: 'cargo', count: 1 },
+      { type: 'large', count: 2, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'bomber', count: 2, minSpawnTime: 22, maxSpawnTime: 28 },
       { type: 'bomber', count: 1, minSpawnTime: 12, maxSpawnTime: 16, nightmare: true },
       { type: 'stealth', count: 2, minSpawnTime: 8, maxSpawnTime: 14, nightmare: true },
     ],
@@ -591,6 +605,8 @@ export const LEVELS = [
       { type: 'mulligan', count: 1, charges: 3, minSpawnTime: 12, maxSpawnTime: 15, minCoins: 12, maxCoins: 18, minPlatinum: 2, maxPlatinum: 3,
         message: 'TWO of them? Who is leaving these lying around?' },
       { type: 'cargo', count: 2 },
+      { type: 'large', count: 2, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'enemy', count: 3, speed: 70, shotInterval: 1.0, minSpawnTime: 22, maxSpawnTime: 28, hp: 2 },
       { type: 'dangerous', count: 1, nightmare: true },
       { type: 'drone', count: 4, minSpawnTime: 8, maxSpawnTime: 12, nightmare: true },
       { type: 'mulligan', count: 1, charges: 3, minSpawnTime: 20, maxSpawnTime: 24, minCoins: 12, maxCoins: 18, minPlatinum: 2, maxPlatinum: 3, nightmare: true },
@@ -615,6 +631,8 @@ export const LEVELS = [
       { type: 'dangerous', count: 1, minSpawnTime: 10, maxSpawnTime: 16 }, // rifts in
       { type: 'enemy', count: 3, speed: 70, shotInterval: 1.0, minSpawnTime: 6, maxSpawnTime: 12, hp: 2 },
       { type: 'cargo', count: 1 },
+      { type: 'large', count: 3, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'enemy', count: 3, speed: 70, shotInterval: 1.0, minSpawnTime: 22, maxSpawnTime: 28, hp: 2 },
       { type: 'bomber', count: 1, nightmare: true },
       { type: 'stealth', count: 2, minSpawnTime: 8, maxSpawnTime: 14, nightmare: true },
     ],
@@ -654,6 +672,8 @@ export const LEVELS = [
       { type: 'large', count: 2 },
       { type: 'stealth', count: 2 },
       { type: 'enemy', count: 3, speed: 75, shotInterval: 0.9, minSpawnTime: 6, maxSpawnTime: 12, hp: 2 },
+      { type: 'large', count: 2, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'stealth', count: 2, minSpawnTime: 22, maxSpawnTime: 28 },
       { type: 'stealth', count: 1, nightmare: true },
       { type: 'bomber', count: 1, minSpawnTime: 10, maxSpawnTime: 14, nightmare: true },
       { type: 'enemy', count: 1, speed: 75, shotInterval: 0.9, minSpawnTime: 10, maxSpawnTime: 14, hp: 2, nightmare: true },
@@ -673,6 +693,10 @@ export const LEVELS = [
       { type: 'stealth', count: 2 },
       { type: 'bomber', count: 1 },
       { type: 'enemy', count: 4, speed: 80, shotInterval: 0.8, minSpawnTime: 5, maxSpawnTime: 10, hp: 2 },
+      { type: 'large', count: 2, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'enemy', count: 4, speed: 80, shotInterval: 0.8, minSpawnTime: 22, maxSpawnTime: 28, hp: 2 },
+      { type: 'large', count: 2, minSpawnTime: 36, maxSpawnTime: 40 }, // wave 3
+      { type: 'enemy', count: 4, speed: 80, shotInterval: 0.8, minSpawnTime: 40, maxSpawnTime: 46, hp: 2 },
       { type: 'stealth', count: 1, minSpawnTime: 8, maxSpawnTime: 12, nightmare: true },
       { type: 'bomber', count: 1, minSpawnTime: 10, maxSpawnTime: 14, nightmare: true },
       { type: 'enemy', count: 2, speed: 80, shotInterval: 0.8, minSpawnTime: 10, maxSpawnTime: 16, hp: 2, nightmare: true },
@@ -712,6 +736,10 @@ export const LEVELS = [
       { type: 'large', count: 2 },
       { type: 'large', count: 1, minSpawnTime: 12, maxSpawnTime: 18 }, // rifts in
       { type: 'enemy', count: 4, speed: 80, shotInterval: 0.9, minSpawnTime: 4, maxSpawnTime: 10, hp: 2 },
+      { type: 'large', count: 3, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'enemy', count: 4, speed: 80, shotInterval: 0.9, minSpawnTime: 22, maxSpawnTime: 28, hp: 2 },
+      { type: 'large', count: 3, minSpawnTime: 36, maxSpawnTime: 40 }, // wave 3
+      { type: 'enemy', count: 4, speed: 80, shotInterval: 0.9, minSpawnTime: 40, maxSpawnTime: 46, hp: 2 },
       { type: 'dangerous', count: 1, nightmare: true },
       { type: 'bomber', count: 1, minSpawnTime: 8, maxSpawnTime: 12, nightmare: true },
       { type: 'stealth', count: 2, minSpawnTime: 8, maxSpawnTime: 14, nightmare: true },
@@ -735,6 +763,10 @@ export const LEVELS = [
       { type: 'salvage', count: 2, message: 'Patrol log, final entry: "Route 7 coordinates do not match the charts. Requesting clarification." Clarification received 4 minutes later. Log ends.' },
       { type: 'civilian', count: 1, reward: 100 },
       { type: 'stealth', count: 1 },
+      { type: 'large', count: 2, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'stealth', count: 1, minSpawnTime: 22, maxSpawnTime: 28 },
+      { type: 'large', count: 2, minSpawnTime: 36, maxSpawnTime: 40 }, // wave 3
+      { type: 'stealth', count: 1, minSpawnTime: 40, maxSpawnTime: 46 },
       { type: 'mine', count: 2, nightmare: true },
       { type: 'stealth', count: 1, minSpawnTime: 8, maxSpawnTime: 12, nightmare: true },
       { type: 'enemy', count: 3, speed: 80, shotInterval: 0.9, minSpawnTime: 8, maxSpawnTime: 16, hp: 2, nightmare: true },
@@ -756,6 +788,10 @@ export const LEVELS = [
       { type: 'large', count: 1, minSpawnTime: 10, maxSpawnTime: 16 }, // rifts in
       { type: 'dangerous', count: 2 },
       { type: 'mine', count: 4 },
+      { type: 'large', count: 3, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'stealth', count: 2, minSpawnTime: 22, maxSpawnTime: 28 },
+      { type: 'large', count: 3, minSpawnTime: 36, maxSpawnTime: 40 }, // wave 3
+      { type: 'stealth', count: 2, minSpawnTime: 40, maxSpawnTime: 46 },
       { type: 'mine', count: 2, nightmare: true },
       { type: 'stealth', count: 2, minSpawnTime: 8, maxSpawnTime: 14, nightmare: true },
       { type: 'enemy', count: 2, speed: 80, shotInterval: 0.9, minSpawnTime: 10, maxSpawnTime: 16, hp: 2, nightmare: true },
@@ -779,6 +815,10 @@ export const LEVELS = [
       { type: 'fragile', count: 2, minSpawnTime: 6, maxSpawnTime: 10 }, // rifts in
       { type: 'bomber', count: 1 },
       { type: 'enemy', count: 4, speed: 80, shotInterval: 0.9, minSpawnTime: 4, maxSpawnTime: 10, hp: 2 },
+      { type: 'large', count: 3, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'enemy', count: 4, speed: 80, shotInterval: 0.9, minSpawnTime: 22, maxSpawnTime: 28, hp: 2 },
+      { type: 'large', count: 3, minSpawnTime: 36, maxSpawnTime: 40 }, // wave 3
+      { type: 'enemy', count: 4, speed: 80, shotInterval: 0.9, minSpawnTime: 40, maxSpawnTime: 46, hp: 2 },
       { type: 'bomber', count: 1, minSpawnTime: 10, maxSpawnTime: 14, nightmare: true },
       { type: 'stealth', count: 2, minSpawnTime: 8, maxSpawnTime: 14, nightmare: true },
       { type: 'enemy', count: 1, speed: 80, shotInterval: 0.9, minSpawnTime: 8, maxSpawnTime: 12, hp: 2, nightmare: true },
@@ -823,6 +863,10 @@ export const LEVELS = [
       { type: 'large', count: 2 },
       { type: 'large', count: 1, minSpawnTime: 10, maxSpawnTime: 16 }, // rifts in
       { type: 'comet', count: 2 },
+      { type: 'large', count: 3, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'comet', count: 2, minSpawnTime: 22, maxSpawnTime: 28 },
+      { type: 'large', count: 3, minSpawnTime: 36, maxSpawnTime: 40 }, // wave 3
+      { type: 'comet', count: 2, minSpawnTime: 40, maxSpawnTime: 46 },
       { type: 'stealth', count: 1, minSpawnTime: 8, maxSpawnTime: 12, nightmare: true },
       { type: 'drone', count: 6, minSpawnTime: 12, maxSpawnTime: 16, nightmare: true },
     ],
@@ -845,6 +889,10 @@ export const LEVELS = [
     spawn: [
       { type: 'large', count: 2 },
       { type: 'drone', count: 8 },
+      { type: 'large', count: 2, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'drone', count: 8, minSpawnTime: 22, maxSpawnTime: 28 },
+      { type: 'large', count: 2, minSpawnTime: 36, maxSpawnTime: 40 }, // wave 3
+      { type: 'drone', count: 8, minSpawnTime: 40, maxSpawnTime: 46 },
       { type: 'shielded', count: 1, nightmare: true },
       { type: 'comet', count: 1, nightmare: true },
       { type: 'drone', count: 4, minSpawnTime: 10, maxSpawnTime: 14, nightmare: true },
@@ -866,6 +914,10 @@ export const LEVELS = [
       { type: 'shielded', count: 1 },
       { type: 'shielded', count: 1, minSpawnTime: 10, maxSpawnTime: 16 }, // rifts in
       { type: 'drone', count: 6 },
+      { type: 'shielded', count: 2, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'drone', count: 6, minSpawnTime: 22, maxSpawnTime: 28 },
+      { type: 'shielded', count: 2, minSpawnTime: 36, maxSpawnTime: 40 }, // wave 3
+      { type: 'drone', count: 6, minSpawnTime: 40, maxSpawnTime: 46 },
       { type: 'shielded', count: 1, nightmare: true },
       { type: 'drone', count: 4, minSpawnTime: 10, maxSpawnTime: 14, nightmare: true },
       { type: 'doppel', count: 1, minSpawnTime: 14, maxSpawnTime: 18, nightmare: true },
@@ -888,6 +940,10 @@ export const LEVELS = [
       { type: 'large', count: 2 },
       { type: 'plasmacloud', count: 3 },
       { type: 'drone', count: 6 },
+      { type: 'large', count: 2, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'drone', count: 6, minSpawnTime: 22, maxSpawnTime: 28 },
+      { type: 'large', count: 2, minSpawnTime: 36, maxSpawnTime: 40 }, // wave 3
+      { type: 'drone', count: 6, minSpawnTime: 40, maxSpawnTime: 46 },
       { type: 'fragile', count: 1, nightmare: true },
       { type: 'stealth', count: 2, minSpawnTime: 8, maxSpawnTime: 14, nightmare: true },
       { type: 'drone', count: 2, minSpawnTime: 10, maxSpawnTime: 14, nightmare: true },
@@ -932,6 +988,10 @@ export const LEVELS = [
       { type: 'large', count: 1, minSpawnTime: 12, maxSpawnTime: 18 }, // rifts in
       { type: 'stealth', count: 2, minSpawnTime: 8, maxSpawnTime: 14 }, // after the transmitter; they jam the exit
       { type: 'salvage', count: 3, message: 'Recording 4,112 of 9,880: "Seal the tunnel behind them. Nobody needs to know." Speaker: you. Date: before you were born.' },
+      { type: 'large', count: 3, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'stealth', count: 2, minSpawnTime: 22, maxSpawnTime: 28 },
+      { type: 'large', count: 3, minSpawnTime: 36, maxSpawnTime: 40 }, // wave 3
+      { type: 'stealth', count: 2, minSpawnTime: 40, maxSpawnTime: 46 },
       { type: 'drone', count: 3, nightmare: true },
       { type: 'stealth', count: 1, minSpawnTime: 12, maxSpawnTime: 16, nightmare: true },
       { type: 'doppel', count: 1, minSpawnTime: 16, maxSpawnTime: 20, nightmare: true },
@@ -947,7 +1007,7 @@ export const LEVELS = [
 
       Dr. Penn has a theory. She says you're not going to like it. The cat agrees. The theory has the word "clone" in it, and not in a fun science-fair way.
 
-      Command wants its transmitter back, by the way. It hasn't asked. It's sent two cloaked ships to not ask. You won't see them, but the exit will know they're there. Nothing says no like a marshal.
+      Command wants its transmitter back, by the way. It hasn't asked. It's sent cloaked ships to not ask. You won't see them, but the exit will know they're there. Nothing says no like a marshal.
 
       One more thing. There's a new door on the station. We didn't build it. It's warm in there, something is chirping, and the cat has moved in.
     `,
@@ -959,6 +1019,10 @@ export const LEVELS = [
     spawn: [
       { type: 'large', count: 2 },
       { type: 'doppel', count: 1 },
+      { type: 'large', count: 2, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'drone', count: 4, minSpawnTime: 22, maxSpawnTime: 28 },
+      { type: 'large', count: 2, minSpawnTime: 36, maxSpawnTime: 40 }, // wave 3
+      { type: 'drone', count: 4, minSpawnTime: 40, maxSpawnTime: 46 },
       { type: 'drone', count: 3, minSpawnTime: 6, maxSpawnTime: 10, nightmare: true },
       { type: 'doppel', count: 1, minSpawnTime: 12, maxSpawnTime: 16, nightmare: true },
     ],
@@ -978,6 +1042,10 @@ export const LEVELS = [
       { type: 'large', count: 2 },
       { type: 'doppel', count: 2 },
       { type: 'drone', count: 4 },
+      { type: 'large', count: 2, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'drone', count: 4, minSpawnTime: 22, maxSpawnTime: 28 },
+      { type: 'large', count: 2, minSpawnTime: 36, maxSpawnTime: 40 }, // wave 3
+      { type: 'drone', count: 4, minSpawnTime: 40, maxSpawnTime: 46 },
       { type: 'shielded', count: 1, nightmare: true },
       { type: 'comet', count: 1, nightmare: true },
       { type: 'doppel', count: 1, minSpawnTime: 12, maxSpawnTime: 16, nightmare: true },
@@ -1000,6 +1068,10 @@ export const LEVELS = [
       { type: 'shielded', count: 1, minSpawnTime: 8, maxSpawnTime: 14 }, // rifts in
       { type: 'doppel', count: 1 },
       { type: 'plasmacloud', count: 2 },
+      { type: 'large', count: 2, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'doppel', count: 1, minSpawnTime: 22, maxSpawnTime: 28 },
+      { type: 'large', count: 2, minSpawnTime: 36, maxSpawnTime: 40 }, // wave 3
+      { type: 'doppel', count: 1, minSpawnTime: 40, maxSpawnTime: 46 },
       { type: 'stealth', count: 2, minSpawnTime: 8, maxSpawnTime: 14, nightmare: true },
       { type: 'doppel', count: 1, minSpawnTime: 12, maxSpawnTime: 16, nightmare: true },
     ],
@@ -1041,6 +1113,10 @@ export const LEVELS = [
       { type: 'large', count: 1, minSpawnTime: 10, maxSpawnTime: 16 }, // rifts in
       { type: 'comet', count: 2 },
       { type: 'salvage', count: 2, message: 'Personal log, unsent: "If you are reading this, you are me. Sorry about the ship. Look after the cat."' },
+      { type: 'large', count: 3, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'comet', count: 2, minSpawnTime: 22, maxSpawnTime: 28 },
+      { type: 'large', count: 3, minSpawnTime: 36, maxSpawnTime: 40 }, // wave 3
+      { type: 'comet', count: 2, minSpawnTime: 40, maxSpawnTime: 46 },
       { type: 'comet', count: 2, nightmare: true },
       { type: 'stealth', count: 2, minSpawnTime: 6, maxSpawnTime: 12, nightmare: true },
       { type: 'drone', count: 4, minSpawnTime: 12, maxSpawnTime: 16, nightmare: true },
@@ -1064,6 +1140,10 @@ export const LEVELS = [
       { type: 'fragile', count: 1 },
       { type: 'fragile', count: 1, minSpawnTime: 8, maxSpawnTime: 14 }, // rifts in
       { type: 'enemy', count: 5, speed: 85, shotInterval: 0.8, minSpawnTime: 4, maxSpawnTime: 10, hp: 2 },
+      { type: 'large', count: 3, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'enemy', count: 5, speed: 85, shotInterval: 0.8, minSpawnTime: 22, maxSpawnTime: 28, hp: 2 },
+      { type: 'large', count: 3, minSpawnTime: 36, maxSpawnTime: 40 }, // wave 3
+      { type: 'enemy', count: 5, speed: 85, shotInterval: 0.8, minSpawnTime: 40, maxSpawnTime: 46, hp: 2 },
       { type: 'bomber', count: 2, minSpawnTime: 8, maxSpawnTime: 14, nightmare: true },
       { type: 'enemy', count: 2, speed: 85, shotInterval: 0.8, minSpawnTime: 10, maxSpawnTime: 16, hp: 2, nightmare: true },
     ],
@@ -1082,6 +1162,11 @@ export const LEVELS = [
       { type: 'bomber', count: 3 },
       { type: 'stealth', count: 2 },
       { type: 'enemy', count: 4, speed: 80, shotInterval: 0.9, minSpawnTime: 5, maxSpawnTime: 12, hp: 2 },
+      { type: 'large', count: 2, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'enemy', count: 4, speed: 80, shotInterval: 0.9, minSpawnTime: 22, maxSpawnTime: 28, hp: 2 },
+      { type: 'large', count: 2, minSpawnTime: 36, maxSpawnTime: 40 }, // wave 3
+      { type: 'bomber', count: 3, minSpawnTime: 40, maxSpawnTime: 46 },
+      { type: 'stealth', count: 2, minSpawnTime: 40, maxSpawnTime: 46 },
       { type: 'dangerous', count: 2, nightmare: true },
       { type: 'stealth', count: 1, minSpawnTime: 8, maxSpawnTime: 12, nightmare: true },
       { type: 'bomber', count: 1, minSpawnTime: 12, maxSpawnTime: 16, nightmare: true },
@@ -1105,6 +1190,11 @@ export const LEVELS = [
       { type: 'fragile', count: 1 },
       { type: 'bomber', count: 2 },
       { type: 'enemy', count: 5, speed: 90, shotInterval: 0.8, minSpawnTime: 4, maxSpawnTime: 10, hp: 2 },
+      { type: 'large', count: 3, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'enemy', count: 5, speed: 90, shotInterval: 0.8, minSpawnTime: 22, maxSpawnTime: 28, hp: 2 },
+      { type: 'large', count: 3, minSpawnTime: 36, maxSpawnTime: 40 }, // wave 3
+      { type: 'bomber', count: 2, minSpawnTime: 40, maxSpawnTime: 46 },
+      { type: 'enemy', count: 3, speed: 90, shotInterval: 0.8, minSpawnTime: 40, maxSpawnTime: 46, hp: 2 },
       { type: 'blackhole', count: 1, nightmare: true },
       { type: 'stealth', count: 2, minSpawnTime: 8, maxSpawnTime: 14, nightmare: true },
       { type: 'enemy', count: 2, speed: 90, shotInterval: 0.8, minSpawnTime: 10, maxSpawnTime: 16, hp: 2, nightmare: true },
@@ -1168,6 +1258,10 @@ export const LEVELS = [
       { type: 'dangerous', count: 1 },
       { type: 'dangerous', count: 1, minSpawnTime: 14, maxSpawnTime: 20 }, // rifts in
       { type: 'mine', count: 4 },
+      { type: 'large', count: 3, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'enemy', count: 4, speed: 85, shotInterval: 0.8, minSpawnTime: 22, maxSpawnTime: 28, hp: 2 },
+      { type: 'large', count: 3, minSpawnTime: 36, maxSpawnTime: 40 }, // wave 3
+      { type: 'enemy', count: 4, speed: 85, shotInterval: 0.8, minSpawnTime: 40, maxSpawnTime: 46, hp: 2 },
       { type: 'mine', count: 2, nightmare: true },
       { type: 'stealth', count: 2, minSpawnTime: 8, maxSpawnTime: 14, nightmare: true },
       { type: 'drone', count: 4, minSpawnTime: 12, maxSpawnTime: 16, nightmare: true },
@@ -1189,6 +1283,11 @@ export const LEVELS = [
       { type: 'bomber', count: 3 },
       { type: 'stealth', count: 2 },
       { type: 'enemy', count: 6, speed: 85, shotInterval: 0.7, minSpawnTime: 3, maxSpawnTime: 8, hp: 2 },
+      { type: 'large', count: 3, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'enemy', count: 6, speed: 85, shotInterval: 0.7, minSpawnTime: 22, maxSpawnTime: 28, hp: 2 },
+      { type: 'large', count: 3, minSpawnTime: 36, maxSpawnTime: 40 }, // wave 3
+      { type: 'bomber', count: 3, minSpawnTime: 40, maxSpawnTime: 46 },
+      { type: 'stealth', count: 2, minSpawnTime: 40, maxSpawnTime: 46 },
       { type: 'fragile', count: 2, nightmare: true },
       { type: 'bomber', count: 1, minSpawnTime: 8, maxSpawnTime: 12, nightmare: true },
       { type: 'stealth', count: 1, minSpawnTime: 8, maxSpawnTime: 12, nightmare: true },
@@ -1212,6 +1311,10 @@ export const LEVELS = [
       { type: 'doppel', count: 2 },
       { type: 'shielded', count: 2 },
       { type: 'drone', count: 6 },
+      { type: 'large', count: 3, minSpawnTime: 18, maxSpawnTime: 22 }, // wave 2
+      { type: 'doppel', count: 2, minSpawnTime: 22, maxSpawnTime: 28 },
+      { type: 'large', count: 3, minSpawnTime: 36, maxSpawnTime: 40 }, // wave 3
+      { type: 'doppel', count: 2, minSpawnTime: 40, maxSpawnTime: 46 },
       { type: 'comet', count: 1, nightmare: true },
       { type: 'stealth', count: 2, minSpawnTime: 8, maxSpawnTime: 14, nightmare: true },
       { type: 'doppel', count: 1, minSpawnTime: 12, maxSpawnTime: 16, nightmare: true },
